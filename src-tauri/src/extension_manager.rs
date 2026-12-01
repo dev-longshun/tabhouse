@@ -79,6 +79,9 @@ pub struct ExtensionGroup {
   pub sync_enabled: bool,
   #[serde(default)]
   pub last_sync: Option<u64>,
+  /// Loaded into every profile, beside the profile's own group.
+  #[serde(default)]
+  pub is_default: bool,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -1355,6 +1358,7 @@ impl ExtensionManager {
       updated_at: now,
       sync_enabled: crate::sync::is_sync_configured(),
       last_sync: None,
+      is_default: false,
     };
 
     data.groups.push(group.clone());
@@ -1799,18 +1803,67 @@ impl ExtensionManager {
 
   // Launch-time installation
 
+  /// The default groups, then the profile's own group.
+  fn groups_for_profile(
+    &self,
+    profile: &crate::profile::BrowserProfile,
+  ) -> Result<Vec<ExtensionGroup>, Box<dyn std::error::Error>> {
+    let mut groups: Vec<ExtensionGroup> = self
+      .list_groups()?
+      .into_iter()
+      .filter(|g| g.is_default)
+      .collect();
+    if let Some(id) = &profile.extension_group_id {
+      if !groups.iter().any(|g| &g.id == id) {
+        groups.push(self.get_group(id)?);
+      }
+    }
+    Ok(groups)
+  }
+
+  /// Whether a launch has any extension to load.
+  pub fn profile_has_extensions(&self, profile: &crate::profile::BrowserProfile) -> bool {
+    profile.extension_group_id.is_some()
+      || self
+        .list_groups()
+        .is_ok_and(|groups| groups.iter().any(|g| g.is_default))
+  }
+
+  pub fn set_group_default(
+    &self,
+    id: &str,
+    is_default: bool,
+  ) -> Result<ExtensionGroup, Box<dyn std::error::Error>> {
+    let mut data = self.load_groups_data()?;
+    let group = data
+      .groups
+      .iter_mut()
+      .find(|g| g.id == id)
+      .ok_or_else(|| format!("Extension group with id '{id}' not found"))?;
+    group.is_default = is_default;
+    group.updated_at = now_secs();
+    let updated = group.clone();
+    self.save_groups_data(&data)?;
+    if let Err(e) = events::emit_empty("extensions-changed") {
+      log::warn!("Event emit failed event=extensions-changed err=\"{e}\"");
+    }
+    Ok(updated)
+  }
+
   pub fn install_extensions_for_profile(
     &self,
     profile: &crate::profile::BrowserProfile,
     _profile_data_path: &std::path::Path,
   ) -> Result<Vec<String>, Box<dyn std::error::Error>> {
-    let group_id = match &profile.extension_group_id {
-      Some(id) => id,
-      None => return Ok(Vec::new()),
-    };
-
-    let group = self.get_group(group_id)?;
-    if group.extension_ids.is_empty() {
+    let mut extension_ids: Vec<String> = Vec::new();
+    for group in self.groups_for_profile(profile)? {
+      for id in group.extension_ids {
+        if !extension_ids.contains(&id) {
+          extension_ids.push(id);
+        }
+      }
+    }
+    if extension_ids.is_empty() {
       return Ok(Vec::new());
     }
 
@@ -1830,7 +1883,7 @@ impl ExtensionManager {
     }
     fs::create_dir_all(&unpacked_base)?;
 
-    for ext_id in &group.extension_ids {
+    for ext_id in &extension_ids {
       if let Ok(ext) = self.get_extension(ext_id) {
         if !ext.browser_compatibility.contains(&"chromium".to_string()) {
           continue;
@@ -2296,6 +2349,17 @@ pub async fn update_extension_group(
   mgr
     .update_group(&group_id, name, extension_ids)
     .map_err(|e| crate::wrap_backend_error(e, "Failed to update extension group"))
+}
+
+#[tauri::command]
+pub async fn set_extension_group_default(
+  group_id: String,
+  is_default: bool,
+) -> Result<ExtensionGroup, String> {
+  let mgr = EXTENSION_MANAGER.lock().unwrap();
+  mgr
+    .set_group_default(&group_id, is_default)
+    .map_err(|e| e.to_string())
 }
 
 #[tauri::command]

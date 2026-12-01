@@ -1906,7 +1906,10 @@
       "consentTitle": "{{name}} をアップデートしますか?",
       "consentBody": "新しいバージョンは追加のアクセスを求めています: {{permissions}}",
       "update": "アップデート"
-    }
+    },
+    "defaultGroup": "全プロファイル",
+    "defaultGroupHint": "すべてのプロファイルで「{{name}}」の拡張機能を読み込む",
+    "defaultGroupFailed": "デフォルトの拡張機能グループを変更できませんでした"
   },
   "pro": {
     "badge": "PRO",

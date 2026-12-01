@@ -79,6 +79,7 @@ export interface ExtensionGroup {
   updated_at: number;
   sync_enabled?: boolean;
   last_sync?: number;
+  is_default?: boolean;
 }
 
 export type SyncMode = "Disabled" | "Regular" | "Encrypted";

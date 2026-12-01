@@ -60,6 +60,7 @@ import {
 } from "@/components/managed-data-table";
 import { ProfileUsageButton } from "@/components/profile-usage-button";
 import { SortableColumnHeader } from "@/components/table-controls";
+import { AnimatedSwitch } from "@/components/ui/animated-switch";
 import {
   AnimatedTabs,
   AnimatedTabsContent,
@@ -422,6 +423,21 @@ export function ExtensionManagementDialog({
         showActionError(err, t("proxies.management.updateSyncFailed"));
       } finally {
         setIsTogglingGroupSync((prev) => ({ ...prev, [group.id]: false }));
+      }
+    },
+    [loadData, showActionError, t],
+  );
+
+  const handleToggleGroupDefault = useCallback(
+    async (group: ExtensionGroup, isDefault: boolean) => {
+      try {
+        await invoke("set_extension_group_default", {
+          groupId: group.id,
+          isDefault,
+        });
+        void loadData();
+      } catch (err) {
+        showActionError(err, t("extensions.defaultGroupFailed"));
       }
     },
     [loadData, showActionError, t],
@@ -1344,6 +1360,27 @@ export function ExtensionManagementDialog({
         ),
       },
       {
+        id: "default",
+        size: 110,
+        enableSorting: false,
+        header: () => t("extensions.defaultGroup"),
+        cell: ({ row }) => {
+          const group = row.original;
+          return (
+            <AnimatedSwitch
+              aria-label={t("extensions.defaultGroupHint", {
+                name: group.name,
+              })}
+              title={t("extensions.defaultGroupHint", { name: group.name })}
+              checked={Boolean(group.is_default)}
+              onCheckedChange={(checked) =>
+                void handleToggleGroupDefault(group, checked)
+              }
+            />
+          );
+        },
+      },
+      {
         id: "sync",
         size: 80,
         enableSorting: false,
@@ -1401,6 +1438,7 @@ export function ExtensionManagementDialog({
       extSyncStatus,
       isTogglingGroupSync,
       handleToggleGroupSync,
+      handleToggleGroupDefault,
       openGroupEditor,
       trashGroup,
       renderExtensionIcon,

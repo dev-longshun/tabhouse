@@ -1906,7 +1906,10 @@
       "consentTitle": "{{name}}을(를) 업데이트할까요?",
       "consentBody": "새 버전이 더 많은 권한을 요청합니다: {{permissions}}",
       "update": "업데이트"
-    }
+    },
+    "defaultGroup": "모든 프로필",
+    "defaultGroupHint": "모든 프로필에서 \"{{name}}\"의 확장 프로그램 불러오기",
+    "defaultGroupFailed": "기본 확장 프로그램 그룹을 변경하지 못했습니다"
   },
   "pro": {
     "badge": "PRO",

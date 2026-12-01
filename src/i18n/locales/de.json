@@ -1906,7 +1906,10 @@
       "consentTitle": "{{name}} aktualisieren?",
       "consentBody": "Die neue Version verlangt mehr Zugriff: {{permissions}}",
       "update": "Aktualisieren"
-    }
+    },
+    "defaultGroup": "Alle Profile",
+    "defaultGroupHint": "Erweiterungen aus „{{name}}“ in jedes Profil laden",
+    "defaultGroupFailed": "Standard-Erweiterungsgruppe konnte nicht geändert werden"
   },
   "pro": {
     "badge": "PRO",

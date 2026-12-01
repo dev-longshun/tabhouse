@@ -1906,7 +1906,10 @@
       "consentTitle": "更新 {{name}}？",
       "consentBody": "新版本请求更多权限：{{permissions}}",
       "update": "更新"
-    }
+    },
+    "defaultGroup": "所有配置",
+    "defaultGroupHint": "所有配置启动时都加载「{{name}}」里的扩展",
+    "defaultGroupFailed": "设置默认扩展组失败"
   },
   "pro": {
     "badge": "PRO",

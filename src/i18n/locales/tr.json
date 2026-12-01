@@ -1906,7 +1906,10 @@
       "consentTitle": "{{name}} güncellensin mi?",
       "consentBody": "Yeni sürüm daha fazla erişim istiyor: {{permissions}}",
       "update": "Güncelle"
-    }
+    },
+    "defaultGroup": "Tüm profiller",
+    "defaultGroupHint": "\"{{name}}\" içindeki uzantıları her profile yükle",
+    "defaultGroupFailed": "Varsayılan uzantı grubu değiştirilemedi"
   },
   "pro": {
     "badge": "PRO",

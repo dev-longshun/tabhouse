@@ -90,6 +90,7 @@ const TEAM_DATA_COMMANDS: &[&str] = &[
   "create_extension_group",
   "update_extension_group",
   "delete_extension_group",
+  "set_extension_group_default",
   "add_extension_to_group",
   "remove_extension_from_group",
   "set_extension_sync_enabled",

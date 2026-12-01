@@ -1928,7 +1928,10 @@
       "consentTitle": "Обновить {{name}}?",
       "consentBody": "Новая версия запрашивает больше доступа: {{permissions}}",
       "update": "Обновить"
-    }
+    },
+    "defaultGroup": "Все профили",
+    "defaultGroupHint": "Загружать расширения из «{{name}}» во все профили",
+    "defaultGroupFailed": "Не удалось изменить группу расширений по умолчанию"
   },
   "pro": {
     "badge": "PRO",

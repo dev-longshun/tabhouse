@@ -1917,7 +1917,10 @@
       "consentTitle": "¿Actualizar {{name}}?",
       "consentBody": "La nueva versión pide más acceso: {{permissions}}",
       "update": "Actualizar"
-    }
+    },
+    "defaultGroup": "Todos los perfiles",
+    "defaultGroupHint": "Cargar las extensiones de \"{{name}}\" en todos los perfiles",
+    "defaultGroupFailed": "No se pudo cambiar el grupo de extensiones predeterminado"
   },
   "pro": {
     "badge": "PRO",

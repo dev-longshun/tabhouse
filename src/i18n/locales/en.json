@@ -1906,7 +1906,10 @@
       "consentTitle": "Update {{name}}?",
       "consentBody": "The new version asks for more access: {{permissions}}",
       "update": "Update"
-    }
+    },
+    "defaultGroup": "All profiles",
+    "defaultGroupHint": "Load the extensions in \"{{name}}\" into every profile",
+    "defaultGroupFailed": "Could not change the default extension group"
   },
   "pro": {
     "badge": "PRO",

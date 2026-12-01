@@ -806,17 +806,19 @@ impl BrowserRunner {
       }
       emit_launch_stage(profile, "extensions", None);
       let mut extension_paths = Vec::new();
-      if updated_profile.extension_group_id.is_some() {
+      {
         let mgr = crate::extension_manager::EXTENSION_MANAGER.lock().unwrap();
-        match mgr.install_extensions_for_profile(&updated_profile, &profile_data_path) {
-          Ok(paths) => {
-            extension_paths = paths;
-          }
-          Err(e) => {
-            log::warn!(
-              "Extension install failed, launching without them profile={} err=\"{e}\"",
-              updated_profile.id
-            );
+        if mgr.profile_has_extensions(&updated_profile) {
+          match mgr.install_extensions_for_profile(&updated_profile, &profile_data_path) {
+            Ok(paths) => {
+              extension_paths = paths;
+            }
+            Err(e) => {
+              log::warn!(
+                "Extension install failed, launching without them profile={} err=\"{e}\"",
+                updated_profile.id
+              );
+            }
           }
         }
       }

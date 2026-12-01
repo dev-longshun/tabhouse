@@ -1906,7 +1906,10 @@
       "consentTitle": "Cập nhật {{name}}?",
       "consentBody": "Phiên bản mới yêu cầu thêm quyền: {{permissions}}",
       "update": "Cập nhật"
-    }
+    },
+    "defaultGroup": "Mọi hồ sơ",
+    "defaultGroupHint": "Tải tiện ích trong \"{{name}}\" vào mọi hồ sơ",
+    "defaultGroupFailed": "Không thể đổi nhóm tiện ích mặc định"
   },
   "pro": {
     "badge": "PRO",
