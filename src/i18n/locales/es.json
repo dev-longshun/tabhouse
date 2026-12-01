@@ -1024,6 +1024,10 @@
             "label": "Extensiones",
             "description": "Extensiones y grupos de extensiones"
           },
+          "strategy": {
+            "label": "Estrategias",
+            "description": "Leer y editar tus estrategias"
+          },
           "cookies": {
             "label": "Cookies",
             "description": "Importación de cookies y el bot de cookies"
@@ -1163,6 +1167,11 @@
       "credentialForgetDescription": "Tabhouse revoca la credencial y la elimina de este ordenador. Los clientes que la usan dejan de funcionar hasta que crees una nueva.",
       "credentialForgotten": "Credencial olvidada",
       "credentialForgetFailed": "No se pudo olvidar la credencial"
+    },
+    "agentSetup": {
+      "title": "Que un agente se conecte solo",
+      "description": "Copia esto y envíalo a Claude Code, Codex u otro agente: añadirá Tabhouse a su propia configuración. Lleva tu token, que solo funciona en este equipo.",
+      "prompt": "Conecta el servidor MCP del navegador Tabhouse contigo, para todos los proyectos.\nURL: {{url}}\nTransporte: Streamable HTTP\nCabecera: Authorization: Bearer {{token}}\n- Claude Code: ejecuta claude mcp add --transport http --scope user tabhouse \"{{url}}\" --header \"Authorization: Bearer {{token}}\"\n- Codex: añade a ~/.codex/config.toml [mcp_servers.tabhouse] url = \"{{url}}\", http_headers = { Authorization = \"Bearer {{token}}\" }\n- Otro cliente: añade un servidor MCP HTTP a su manera.\nSi ya existe un servidor llamado tabhouse, quítalo antes. Luego llama una vez a list_strategies y dime si se conectó; si necesitas reiniciar para cargarlo, dime cómo."
     }
   },
   "import": {
@@ -3015,7 +3024,14 @@
     "agentHookNotFound": "Esta rutina no tiene webhook.",
     "agentHookBusy": "Demasiadas llamadas de webhook esperan a esta rutina.",
     "agentRoutineDisabled": "La rutina está desactivada.",
-    "agentActionCap": "Se alcanzó el límite diario de acciones."
+    "agentActionCap": "Se alcanzó el límite diario de acciones.",
+    "toolNeedsDonutCloud": "Esa herramienta necesita la nube de Donut, que Tabhouse no usa.",
+    "strategyNotFound": "Esa estrategia ya no existe.",
+    "strategyEmpty": "Una estrategia no puede estar vacía.",
+    "strategyTooLong": "Esa estrategia es demasiado larga.",
+    "strategyChanged": "La estrategia cambió desde que la abriste. Ábrela de nuevo antes de guardar.",
+    "strategyVersionNotFound": "Esa versión ya no existe.",
+    "strategySaveFailed": "No se pudo guardar la estrategia: {{detail}}"
   },
   "rail": {
     "profiles": "Perfiles",
@@ -3046,7 +3062,8 @@
     "cookieBot": "Cookie Bot",
     "cookieBotRunning": "Cookie Bot: en ejecución ahora",
     "agent": "Agente",
-    "agentWaiting": "Agente, solicitudes en espera: {{count}}"
+    "agentWaiting": "Agente, solicitudes en espera: {{count}}",
+    "strategies": "Estrategias"
   },
   "pageTitle": {
     "proxies": "Red",
@@ -3061,7 +3078,8 @@
     "cookieBot": "Cookie Bot",
     "trash": "Papelera",
     "agent": "Agente",
-    "previews": "Vistas previas en vivo"
+    "previews": "Vistas previas en vivo",
+    "strategies": "Estrategias"
   },
   "encryption": {
     "required": {
@@ -5492,5 +5510,30 @@
       "body": "Selecciona perfiles en la tabla y ejecútala desde el menú Agente, o prográmala en la página Agente.",
       "open": "Abrir rutina"
     }
+  },
+  "strategies": {
+    "title": "Estrategias",
+    "description": "Tus notas sobre cómo se configura y comprueba cada tipo de proyecto. Los agentes las leen para configurar perfiles y comprobarlos en los sitios que nombran.",
+    "new": "Nueva estrategia",
+    "untitled": "Sin título",
+    "empty": "Aún no hay estrategias. Crea una aquí o pide a un agente que la escriba contigo.",
+    "profilesHint": "Perfiles que siguen esta estrategia. Un perfil sigue como máximo una estrategia.",
+    "history": "Historial",
+    "edit": "Editar",
+    "delete": "Eliminar estrategia",
+    "changedElsewhere": "Esta estrategia se cambió en otro lugar mientras la editabas. Guardar será rechazado; copia tu texto, cancela y vuelve a editar.",
+    "noHistory": "Aún no hay versiones anteriores.",
+    "versionTitle": "Versión reemplazada el {{when}}",
+    "versionHint": "Al restaurar, el texto actual también queda en el historial.",
+    "restore": "Restaurar esta versión",
+    "restored": "Versión restaurada",
+    "saved": "Estrategia guardada",
+    "deleteTitle": "Eliminar estrategia",
+    "deleteDescription": "¿Eliminar «{{name}}»? Sus perfiles dejarán de seguirla. Su historial se queda en este equipo.",
+    "listMeta_one": "{{count}} perfil · {{when}}",
+    "listMeta_other": "{{count}} perfiles · {{when}}",
+    "profiles_one": "{{count}} perfil",
+    "profiles_other": "{{count}} perfiles",
+    "template": "# Nueva estrategia\n\nPara qué sirve este tipo de proyecto.\n\n## Requisitos\n- \n\n## Comprobaciones\n| Qué | Sitio | Se aprueba si |\n|---|---|---|\n|  |  |  |\n"
   }
 }

@@ -27,6 +27,7 @@ export const OPTIONAL_TOOLSETS = [
   "traffic",
   "fingerprint",
   "extensions",
+  "strategy",
   "cookies",
   "sync",
   "remote",

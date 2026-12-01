@@ -1015,6 +1015,10 @@
             "label": "확장 프로그램",
             "description": "확장 프로그램과 확장 프로그램 그룹"
           },
+          "strategy": {
+            "label": "전략",
+            "description": "전략 읽기 및 편집"
+          },
           "cookies": {
             "label": "쿠키",
             "description": "쿠키 가져오기와 쿠키 봇"
@@ -1154,6 +1158,11 @@
       "credentialForgetDescription": "Tabhouse이 자격 증명을 폐기하고 이 컴퓨터에서 제거합니다. 이를 사용하는 클라이언트는 새로 만들 때까지 작동하지 않습니다.",
       "credentialForgotten": "자격 증명을 삭제했습니다",
       "credentialForgetFailed": "자격 증명을 삭제할 수 없습니다"
+    },
+    "agentSetup": {
+      "title": "에이전트가 직접 연결하게 하기",
+      "description": "이 내용을 복사해 Claude Code, Codex 등 에이전트에게 보내면, 에이전트가 자기 설정에 Tabhouse를 추가합니다. 토큰이 들어 있지만 이 컴퓨터에서만 쓸 수 있습니다.",
+      "prompt": "Tabhouse 브라우저의 MCP 서버를 모든 프로젝트에서 쓸 수 있게 연결해 주세요.\nURL: {{url}}\n전송 방식: Streamable HTTP\n헤더: Authorization: Bearer {{token}}\n- Claude Code라면: 실행 claude mcp add --transport http --scope user tabhouse \"{{url}}\" --header \"Authorization: Bearer {{token}}\"\n- Codex라면: ~/.codex/config.toml에 추가 [mcp_servers.tabhouse] url = \"{{url}}\", http_headers = { Authorization = \"Bearer {{token}}\" }\n- 다른 클라이언트: 그 클라이언트 방식대로 HTTP MCP 서버를 추가.\ntabhouse라는 서버가 이미 있으면 먼저 지우세요. 추가한 뒤 list_strategies를 한 번 호출해 연결됐는지 알려 주세요. 다시 시작해야 쓸 수 있다면 방법도 알려 주세요."
     }
   },
   "import": {
@@ -2995,7 +3004,14 @@
     "agentHookNotFound": "이 루틴에는 웹훅이 없습니다.",
     "agentHookBusy": "이 루틴을 기다리는 웹훅 호출이 너무 많습니다.",
     "agentRoutineDisabled": "루틴이 꺼져 있습니다.",
-    "agentActionCap": "하루 작업 한도에 도달했습니다."
+    "agentActionCap": "하루 작업 한도에 도달했습니다.",
+    "toolNeedsDonutCloud": "이 도구는 Donut 클라우드가 필요하지만 Tabhouse는 사용하지 않습니다.",
+    "strategyNotFound": "해당 전략이 더 이상 없습니다.",
+    "strategyEmpty": "전략은 비워 둘 수 없습니다.",
+    "strategyTooLong": "전략이 너무 깁니다.",
+    "strategyChanged": "연 뒤에 전략이 변경되었습니다. 저장하기 전에 다시 여세요.",
+    "strategyVersionNotFound": "해당 버전이 더 이상 없습니다.",
+    "strategySaveFailed": "전략을 저장하지 못했습니다: {{detail}}"
   },
   "rail": {
     "profiles": "프로필",
@@ -3026,7 +3042,8 @@
     "cookieBot": "Cookie Bot",
     "cookieBotRunning": "Cookie Bot: 실행 중",
     "agent": "에이전트",
-    "agentWaiting": "에이전트, 기다리는 요청: {{count}}"
+    "agentWaiting": "에이전트, 기다리는 요청: {{count}}",
+    "strategies": "전략"
   },
   "pageTitle": {
     "proxies": "네트워크",
@@ -3041,7 +3058,8 @@
     "cookieBot": "Cookie Bot",
     "trash": "휴지통",
     "agent": "에이전트",
-    "previews": "실시간 미리보기"
+    "previews": "실시간 미리보기",
+    "strategies": "전략"
   },
   "encryption": {
     "required": {
@@ -5436,5 +5454,30 @@
       "body": "표에서 프로필을 선택하고 에이전트 메뉴에서 실행하거나, 에이전트 페이지에서 일정을 지정하세요.",
       "open": "루틴 열기"
     }
+  },
+  "strategies": {
+    "title": "전략",
+    "description": "프로젝트 종류별로 어떻게 설정하고 점검하는지 적은 메모입니다. 에이전트가 이를 읽고 프로필을 설정하며, 적힌 사이트에서 점검합니다.",
+    "new": "새 전략",
+    "untitled": "제목 없음",
+    "empty": "아직 전략이 없습니다. 여기서 만들거나 에이전트와 함께 작성하세요.",
+    "profilesHint": "이 전략을 따르는 프로필입니다. 프로필은 최대 하나의 전략을 따릅니다.",
+    "history": "기록",
+    "edit": "편집",
+    "delete": "전략 삭제",
+    "changedElsewhere": "편집하는 동안 이 전략이 다른 곳에서 변경되었습니다. 저장이 거부되니 텍스트를 복사하고 취소한 뒤 다시 편집하세요.",
+    "noHistory": "아직 이전 버전이 없습니다.",
+    "versionTitle": "{{when}}에 교체된 버전",
+    "versionHint": "복원해도 현재 텍스트는 기록에 남습니다.",
+    "restore": "이 버전 복원",
+    "restored": "버전을 복원했습니다",
+    "saved": "전략을 저장했습니다",
+    "deleteTitle": "전략 삭제",
+    "deleteDescription": "\"{{name}}\"을(를) 삭제할까요? 해당 프로필은 더 이상 따르지 않습니다. 기록은 이 컴퓨터에 남습니다.",
+    "listMeta_one": "프로필 {{count}}개 · {{when}}",
+    "listMeta_other": "프로필 {{count}}개 · {{when}}",
+    "profiles_one": "프로필 {{count}}개",
+    "profiles_other": "프로필 {{count}}개",
+    "template": "# 새 전략\n\n이 종류의 프로젝트가 무엇을 위한 것인지.\n\n## 요구 사항\n- \n\n## 점검\n| 항목 | 사이트 | 통과 기준 |\n|---|---|---|\n|  |  |  |\n"
   }
 }

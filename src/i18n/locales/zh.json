@@ -1015,6 +1015,10 @@
             "label": "扩展",
             "description": "扩展和扩展分组"
           },
+          "strategy": {
+            "label": "策略",
+            "description": "读取和编辑你的策略"
+          },
           "cookies": {
             "label": "Cookie",
             "description": "Cookie 导入和 Cookie 机器人"
@@ -1154,6 +1158,11 @@
       "credentialForgetDescription": "Tabhouse 会吊销此凭据并将其从这台电脑上删除。使用它的客户端会停止工作，直到你创建新的凭据。",
       "credentialForgotten": "凭据已删除",
       "credentialForgetFailed": "无法删除凭据"
+    },
+    "agentSetup": {
+      "title": "让 AI 自己接入",
+      "description": "复制下面这段话发给 Claude Code、Codex 等 AI，它会自己把 Tabhouse 加进它的配置。这段话带着令牌，令牌只能在这台电脑上用。",
+      "prompt": "请帮我把 Tabhouse 浏览器的 MCP 服务器接到你这里，接好后所有项目都能用。\n地址：{{url}}\n传输方式：Streamable HTTP\n请求头：Authorization: Bearer {{token}}\n- 如果你是 Claude Code：运行 claude mcp add --transport http --scope user tabhouse \"{{url}}\" --header \"Authorization: Bearer {{token}}\"\n- 如果你是 Codex：在 ~/.codex/config.toml 里加 [mcp_servers.tabhouse] url = \"{{url}}\", http_headers = { Authorization = \"Bearer {{token}}\" }\n- 其他客户端：按它自己的方式加一个 HTTP 类型的 MCP 服务器。\n如果已经有叫 tabhouse 的，先删掉再加。加好后调用一次 list_strategies，告诉我连上没有；如果要重启你才能用，告诉我怎么重启。"
     }
   },
   "import": {
@@ -2995,7 +3004,14 @@
     "agentHookNotFound": "此例程没有 Webhook。",
     "agentHookBusy": "等待此例程的 Webhook 调用过多。",
     "agentRoutineDisabled": "例程已关闭。",
-    "agentActionCap": "已达到每日操作上限。"
+    "agentActionCap": "已达到每日操作上限。",
+    "toolNeedsDonutCloud": "这个工具需要 Donut 云端，Tabhouse 不使用它。",
+    "strategyNotFound": "这条策略已经不存在了。",
+    "strategyEmpty": "策略不能为空。",
+    "strategyTooLong": "这条策略太长了。",
+    "strategyChanged": "打开后这条策略被改过了。请重新打开再保存。",
+    "strategyVersionNotFound": "这个版本已经不存在了。",
+    "strategySaveFailed": "策略保存失败：{{detail}}"
   },
   "rail": {
     "profiles": "配置文件",
@@ -3026,7 +3042,8 @@
     "cookieBot": "Cookie Bot",
     "cookieBotRunning": "Cookie Bot：正在运行",
     "agent": "智能体",
-    "agentWaiting": "智能体，等待处理的请求：{{count}}"
+    "agentWaiting": "智能体，等待处理的请求：{{count}}",
+    "strategies": "策略"
   },
   "pageTitle": {
     "proxies": "网络",
@@ -3041,7 +3058,8 @@
     "cookieBot": "Cookie Bot",
     "trash": "回收站",
     "agent": "智能体",
-    "previews": "实时预览"
+    "previews": "实时预览",
+    "strategies": "策略"
   },
   "encryption": {
     "required": {
@@ -5436,5 +5454,30 @@
       "body": "在表格中选择配置文件，从智能体菜单运行，或在智能体页面设置计划。",
       "open": "打开例程"
     }
+  },
+  "strategies": {
+    "title": "策略",
+    "description": "你记下的每类项目怎么配、怎么查。AI 读它来设置配置，并到它写的网站上检查。",
+    "new": "新建策略",
+    "untitled": "未命名",
+    "empty": "还没有策略。在这里新建，或者让 AI 和你一起写一条。",
+    "profilesHint": "按这条策略走的配置。一个配置最多跟一条策略。",
+    "history": "历史",
+    "edit": "编辑",
+    "delete": "删除策略",
+    "changedElsewhere": "你编辑期间，这条策略在别处被改过了。现在保存会被拒绝；先复制你的文字，取消后重新编辑。",
+    "noHistory": "还没有更早的版本。",
+    "versionTitle": "{{when}} 被替换的版本",
+    "versionHint": "恢复时，当前的文字也会留在历史里。",
+    "restore": "恢复这个版本",
+    "restored": "已恢复该版本",
+    "saved": "策略已保存",
+    "deleteTitle": "删除策略",
+    "deleteDescription": "删除「{{name}}」？用它的配置会不再跟随它。它的历史版本仍留在这台电脑上。",
+    "listMeta_one": "{{count}} 个配置 · {{when}}",
+    "listMeta_other": "{{count}} 个配置 · {{when}}",
+    "profiles_one": "{{count}} 个配置",
+    "profiles_other": "{{count}} 个配置",
+    "template": "# 新策略\n\n这类项目是做什么的。\n\n## 要求\n- \n\n## 检查\n| 查什么 | 网站 | 合格标准 |\n|---|---|---|\n|  |  |  |\n"
   }
 }

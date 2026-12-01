@@ -1015,6 +1015,10 @@
             "label": "Extensions",
             "description": "Extensions and extension groups"
           },
+          "strategy": {
+            "label": "Strategies",
+            "description": "Read and edit your strategies"
+          },
           "cookies": {
             "label": "Cookies",
             "description": "Cookie import and the cookie bot"
@@ -1154,6 +1158,11 @@
       "credentialForgetDescription": "Tabhouse revokes the credential and removes it from this computer. Clients that use it stop working until you create a new one.",
       "credentialForgotten": "Credential forgotten",
       "credentialForgetFailed": "Could not forget the credential"
+    },
+    "agentSetup": {
+      "title": "Let an agent connect itself",
+      "description": "Copy this and send it to Claude Code, Codex or another agent: it adds Tabhouse to its own settings. It carries your token, which only works on this computer.",
+      "prompt": "Please connect the Tabhouse browser's MCP server to yourself, for every project.\nURL: {{url}}\nTransport: Streamable HTTP\nHeader: Authorization: Bearer {{token}}\n- Claude Code: run claude mcp add --transport http --scope user tabhouse \"{{url}}\" --header \"Authorization: Bearer {{token}}\"\n- Codex: add to ~/.codex/config.toml [mcp_servers.tabhouse] url = \"{{url}}\", http_headers = { Authorization = \"Bearer {{token}}\" }\n- Any other client: add an HTTP MCP server its own way.\nIf a server named tabhouse already exists, remove it first. Then call list_strategies once and tell me whether it connected; if you need a restart to load it, tell me how."
     }
   },
   "import": {
@@ -2995,7 +3004,14 @@
     "agentHookNotFound": "This routine has no webhook.",
     "agentHookBusy": "Too many webhook calls wait for this routine.",
     "agentRoutineDisabled": "The routine is off.",
-    "agentActionCap": "The daily action cap was reached."
+    "agentActionCap": "The daily action cap was reached.",
+    "toolNeedsDonutCloud": "That tool needs Donut cloud, which Tabhouse does not use.",
+    "strategyNotFound": "That strategy no longer exists.",
+    "strategyEmpty": "A strategy cannot be empty.",
+    "strategyTooLong": "That strategy is too long.",
+    "strategyChanged": "The strategy changed since you opened it. Open it again before saving.",
+    "strategyVersionNotFound": "That version no longer exists.",
+    "strategySaveFailed": "Could not save the strategy: {{detail}}"
   },
   "rail": {
     "profiles": "Profiles",
@@ -3026,7 +3042,8 @@
     "cookieBot": "Cookie Bot",
     "cookieBotRunning": "Cookie Bot: running",
     "agent": "Agent",
-    "agentWaiting": "Agent, requests waiting: {{count}}"
+    "agentWaiting": "Agent, requests waiting: {{count}}",
+    "strategies": "Strategies"
   },
   "pageTitle": {
     "proxies": "Network",
@@ -3041,7 +3058,8 @@
     "cookieBot": "Cookie Bot",
     "trash": "Trash",
     "agent": "Agent",
-    "previews": "Live previews"
+    "previews": "Live previews",
+    "strategies": "Strategies"
   },
   "encryption": {
     "required": {
@@ -5436,5 +5454,30 @@
       "body": "Select profiles in the table and run it from the Agent menu, or give it a schedule on the Agent page.",
       "open": "Open routine"
     }
+  },
+  "strategies": {
+    "title": "Strategies",
+    "description": "Your notes on how each kind of project is set up and checked. Agents read them to set up profiles and check them on the sites they name.",
+    "new": "New strategy",
+    "untitled": "Untitled",
+    "empty": "No strategy yet. Create one here, or ask an agent to write one with you.",
+    "profilesHint": "Profiles that follow this strategy. A profile follows one strategy at most.",
+    "history": "History",
+    "edit": "Edit",
+    "delete": "Delete strategy",
+    "changedElsewhere": "This strategy was changed elsewhere while you were editing. Saving will be refused; copy your text, cancel and edit again.",
+    "noHistory": "No earlier versions yet.",
+    "versionTitle": "Version replaced {{when}}",
+    "versionHint": "Restoring keeps the current text in the history too.",
+    "restore": "Restore this version",
+    "restored": "Version restored",
+    "saved": "Strategy saved",
+    "deleteTitle": "Delete strategy",
+    "deleteDescription": "Delete \"{{name}}\"? Its profiles stop following it. Its history stays on this computer.",
+    "listMeta_one": "{{count}} profile · {{when}}",
+    "listMeta_other": "{{count}} profiles · {{when}}",
+    "profiles_one": "{{count}} profile",
+    "profiles_other": "{{count}} profiles",
+    "template": "# New strategy\n\nWhat this kind of project is for.\n\n## Requirements\n- \n\n## Checks\n| What | Site | Passes when |\n|---|---|---|\n|  |  |  |\n"
   }
 }

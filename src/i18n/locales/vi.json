@@ -1015,6 +1015,10 @@
             "label": "Tiện ích",
             "description": "Tiện ích và nhóm tiện ích"
           },
+          "strategy": {
+            "label": "Chiến lược",
+            "description": "Đọc và sửa chiến lược của bạn"
+          },
           "cookies": {
             "label": "Cookie",
             "description": "Nhập cookie và bot cookie"
@@ -1154,6 +1158,11 @@
       "credentialForgetDescription": "Tabhouse thu hồi thông tin xác thực và xóa nó khỏi máy tính này. Các ứng dụng khách dùng nó sẽ ngừng hoạt động cho đến khi bạn tạo cái mới.",
       "credentialForgotten": "Đã quên thông tin xác thực",
       "credentialForgetFailed": "Không thể quên thông tin xác thực"
+    },
+    "agentSetup": {
+      "title": "Để agent tự kết nối",
+      "description": "Sao chép đoạn này và gửi cho Claude Code, Codex hoặc agent khác: nó sẽ tự thêm Tabhouse vào cài đặt của mình. Đoạn này chứa token của bạn, token chỉ dùng được trên máy này.",
+      "prompt": "Hãy kết nối máy chủ MCP của trình duyệt Tabhouse với bạn, dùng cho mọi dự án.\nURL: {{url}}\nGiao thức: Streamable HTTP\nHeader: Authorization: Bearer {{token}}\n- Nếu là Claude Code: chạy claude mcp add --transport http --scope user tabhouse \"{{url}}\" --header \"Authorization: Bearer {{token}}\"\n- Nếu là Codex: thêm vào ~/.codex/config.toml [mcp_servers.tabhouse] url = \"{{url}}\", http_headers = { Authorization = \"Bearer {{token}}\" }\n- Client khác: thêm một máy chủ MCP HTTP theo cách của nó.\nNếu đã có máy chủ tên tabhouse thì xóa trước. Sau đó gọi list_strategies một lần và cho tôi biết đã kết nối chưa; nếu cần khởi động lại mới dùng được, hãy nói cách làm."
     }
   },
   "import": {
@@ -2995,7 +3004,14 @@
     "agentHookNotFound": "Quy trình này không có webhook.",
     "agentHookBusy": "Có quá nhiều lệnh gọi webhook đang chờ quy trình này.",
     "agentRoutineDisabled": "Quy trình đang tắt.",
-    "agentActionCap": "Đã đạt giới hạn thao tác hằng ngày."
+    "agentActionCap": "Đã đạt giới hạn thao tác hằng ngày.",
+    "toolNeedsDonutCloud": "Công cụ này cần đám mây Donut, mà Tabhouse không dùng.",
+    "strategyNotFound": "Chiến lược này không còn nữa.",
+    "strategyEmpty": "Chiến lược không được để trống.",
+    "strategyTooLong": "Chiến lược này quá dài.",
+    "strategyChanged": "Chiến lược đã thay đổi từ khi bạn mở. Hãy mở lại trước khi lưu.",
+    "strategyVersionNotFound": "Phiên bản này không còn nữa.",
+    "strategySaveFailed": "Không thể lưu chiến lược: {{detail}}"
   },
   "rail": {
     "profiles": "Profile",
@@ -3026,7 +3042,8 @@
     "cookieBot": "Cookie Bot",
     "cookieBotRunning": "Cookie Bot: đang chạy",
     "agent": "Tác nhân",
-    "agentWaiting": "Tác nhân, yêu cầu đang chờ: {{count}}"
+    "agentWaiting": "Tác nhân, yêu cầu đang chờ: {{count}}",
+    "strategies": "Chiến lược"
   },
   "pageTitle": {
     "proxies": "Mạng",
@@ -3041,7 +3058,8 @@
     "cookieBot": "Cookie Bot",
     "trash": "Thùng rác",
     "agent": "Tác nhân",
-    "previews": "Xem trước trực tiếp"
+    "previews": "Xem trước trực tiếp",
+    "strategies": "Chiến lược"
   },
   "encryption": {
     "required": {
@@ -5436,5 +5454,30 @@
       "body": "Chọn hồ sơ trong bảng và chạy từ menu Tác tử, hoặc đặt lịch trên trang Tác tử.",
       "open": "Mở quy trình"
     }
+  },
+  "strategies": {
+    "title": "Chiến lược",
+    "description": "Ghi chú của bạn về cách thiết lập và kiểm tra từng loại dự án. Agent đọc chúng để thiết lập hồ sơ và kiểm tra trên các trang được nêu.",
+    "new": "Chiến lược mới",
+    "untitled": "Chưa đặt tên",
+    "empty": "Chưa có chiến lược. Tạo ở đây hoặc nhờ agent viết cùng bạn.",
+    "profilesHint": "Các hồ sơ theo chiến lược này. Mỗi hồ sơ theo tối đa một chiến lược.",
+    "history": "Lịch sử",
+    "edit": "Sửa",
+    "delete": "Xóa chiến lược",
+    "changedElsewhere": "Chiến lược này đã được sửa ở nơi khác trong lúc bạn chỉnh. Lưu sẽ bị từ chối; hãy sao chép văn bản, hủy và sửa lại.",
+    "noHistory": "Chưa có phiên bản cũ.",
+    "versionTitle": "Phiên bản bị thay lúc {{when}}",
+    "versionHint": "Khi khôi phục, văn bản hiện tại cũng được giữ trong lịch sử.",
+    "restore": "Khôi phục phiên bản này",
+    "restored": "Đã khôi phục phiên bản",
+    "saved": "Đã lưu chiến lược",
+    "deleteTitle": "Xóa chiến lược",
+    "deleteDescription": "Xóa \"{{name}}\"? Các hồ sơ của nó sẽ không theo nữa. Lịch sử vẫn ở trên máy này.",
+    "listMeta_one": "{{count}} hồ sơ · {{when}}",
+    "listMeta_other": "{{count}} hồ sơ · {{when}}",
+    "profiles_one": "{{count}} hồ sơ",
+    "profiles_other": "{{count}} hồ sơ",
+    "template": "# Chiến lược mới\n\nLoại dự án này dùng để làm gì.\n\n## Yêu cầu\n- \n\n## Kiểm tra\n| Kiểm tra gì | Trang | Đạt khi |\n|---|---|---|\n|  |  |  |\n"
   }
 }

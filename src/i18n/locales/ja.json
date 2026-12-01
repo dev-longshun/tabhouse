@@ -1015,6 +1015,10 @@
             "label": "拡張機能",
             "description": "拡張機能と拡張機能グループ"
           },
+          "strategy": {
+            "label": "戦略",
+            "description": "戦略の閲覧と編集"
+          },
           "cookies": {
             "label": "Cookie",
             "description": "Cookie のインポートと Cookie ボット"
@@ -1154,6 +1158,11 @@
       "credentialForgetDescription": "Tabhouse は認証情報を失効させ、このコンピューターから削除します。これを使うクライアントは、新しい認証情報を作成するまで動作しません。",
       "credentialForgotten": "認証情報を削除しました",
       "credentialForgetFailed": "認証情報を削除できませんでした"
+    },
+    "agentSetup": {
+      "title": "エージェントに自分で接続させる",
+      "description": "これをコピーして Claude Code や Codex などのエージェントに送ると、エージェントが自分の設定に Tabhouse を追加します。トークンが含まれますが、このコンピューターでしか使えません。",
+      "prompt": "Tabhouse ブラウザの MCP サーバーを、すべてのプロジェクトで使えるように接続してください。\nURL：{{url}}\nトランスポート：Streamable HTTP\nヘッダー：Authorization: Bearer {{token}}\n- Claude Code の場合：次を実行 claude mcp add --transport http --scope user tabhouse \"{{url}}\" --header \"Authorization: Bearer {{token}}\"\n- Codex の場合：~/.codex/config.toml に追加 [mcp_servers.tabhouse] url = \"{{url}}\", http_headers = { Authorization = \"Bearer {{token}}\" }\n- その他のクライアント：そのクライアントの方法で HTTP の MCP サーバーを追加。\ntabhouse という名前のサーバーが既にあれば先に削除してください。追加したら list_strategies を一度呼び、接続できたか教えてください。再起動が必要なら、その方法も教えてください。"
     }
   },
   "import": {
@@ -2995,7 +3004,14 @@
     "agentHookNotFound": "このルーティンには Webhook がありません。",
     "agentHookBusy": "このルーティンを待つ Webhook 呼び出しが多すぎます。",
     "agentRoutineDisabled": "ルーティンはオフです。",
-    "agentActionCap": "1日のアクション上限に達しました。"
+    "agentActionCap": "1日のアクション上限に達しました。",
+    "toolNeedsDonutCloud": "このツールには Donut クラウドが必要ですが、Tabhouse は使用しません。",
+    "strategyNotFound": "その戦略はもう存在しません。",
+    "strategyEmpty": "戦略を空にはできません。",
+    "strategyTooLong": "その戦略は長すぎます。",
+    "strategyChanged": "開いた後に戦略が変更されました。保存する前に開き直してください。",
+    "strategyVersionNotFound": "そのバージョンはもう存在しません。",
+    "strategySaveFailed": "戦略を保存できませんでした: {{detail}}"
   },
   "rail": {
     "profiles": "プロファイル",
@@ -3026,7 +3042,8 @@
     "cookieBot": "Cookie Bot",
     "cookieBotRunning": "Cookie Bot：実行中",
     "agent": "エージェント",
-    "agentWaiting": "エージェント、対応待ちのリクエスト: {{count}}"
+    "agentWaiting": "エージェント、対応待ちのリクエスト: {{count}}",
+    "strategies": "戦略"
   },
   "pageTitle": {
     "proxies": "ネットワーク",
@@ -3041,7 +3058,8 @@
     "cookieBot": "Cookie Bot",
     "trash": "ゴミ箱",
     "agent": "エージェント",
-    "previews": "ライブプレビュー"
+    "previews": "ライブプレビュー",
+    "strategies": "戦略"
   },
   "encryption": {
     "required": {
@@ -5436,5 +5454,30 @@
       "body": "表でプロファイルを選び、エージェントメニューから実行するか、エージェントページでスケジュールを設定します。",
       "open": "ルーティンを開く"
     }
+  },
+  "strategies": {
+    "title": "戦略",
+    "description": "プロジェクトの種類ごとの設定方法と確認方法のメモです。エージェントはこれを読んでプロファイルを設定し、記載のサイトで確認します。",
+    "new": "新しい戦略",
+    "untitled": "無題",
+    "empty": "まだ戦略がありません。ここで作成するか、エージェントと一緒に書いてください。",
+    "profilesHint": "この戦略に従うプロファイル。1 つのプロファイルが従う戦略は最大 1 つです。",
+    "history": "履歴",
+    "edit": "編集",
+    "delete": "戦略を削除",
+    "changedElsewhere": "編集中にこの戦略が別の場所で変更されました。保存は拒否されます。テキストをコピーし、キャンセルして編集し直してください。",
+    "noHistory": "以前のバージョンはまだありません。",
+    "versionTitle": "{{when}} に置き換えられたバージョン",
+    "versionHint": "復元すると、現在のテキストも履歴に残ります。",
+    "restore": "このバージョンを復元",
+    "restored": "バージョンを復元しました",
+    "saved": "戦略を保存しました",
+    "deleteTitle": "戦略を削除",
+    "deleteDescription": "「{{name}}」を削除しますか？ そのプロファイルは従わなくなります。履歴はこのコンピューターに残ります。",
+    "listMeta_one": "{{count}} 個のプロファイル · {{when}}",
+    "listMeta_other": "{{count}} 個のプロファイル · {{when}}",
+    "profiles_one": "{{count}} 個のプロファイル",
+    "profiles_other": "{{count}} 個のプロファイル",
+    "template": "# 新しい戦略\n\nこの種類のプロジェクトの用途。\n\n## 要件\n- \n\n## チェック\n| 項目 | サイト | 合格基準 |\n|---|---|---|\n|  |  |  |\n"
   }
 }

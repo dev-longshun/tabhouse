@@ -2091,7 +2091,8 @@ mod tests {
     let tools = payload["result"]["tools"]
       .as_array()
       .expect("tools/list must return an array");
-    assert_eq!(tools.len(), McpServer::instance().get_tools().len());
+    // Less the tools that need Donut cloud, which are never listed.
+    assert_eq!(tools.len(), McpServer::instance().get_tools().len() - 1);
     assert!(tools.iter().any(|tool| tool["name"] == "navigate"));
     assert!(tools
       .iter()

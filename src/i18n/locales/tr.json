@@ -1015,6 +1015,10 @@
             "label": "Uzantılar",
             "description": "Uzantılar ve uzantı grupları"
           },
+          "strategy": {
+            "label": "Stratejiler",
+            "description": "Stratejilerini oku ve düzenle"
+          },
           "cookies": {
             "label": "Çerezler",
             "description": "Çerez içe aktarma ve çerez botu"
@@ -1154,6 +1158,11 @@
       "credentialForgetDescription": "Tabhouse kimlik bilgisini iptal eder ve bu bilgisayardan kaldırır. Onu kullanan istemciler, yenisini oluşturana kadar çalışmaz.",
       "credentialForgotten": "Kimlik bilgisi unutuldu",
       "credentialForgetFailed": "Kimlik bilgisi unutulamadı"
+    },
+    "agentSetup": {
+      "title": "Ajan kendisi bağlansın",
+      "description": "Bunu kopyalayıp Claude Code, Codex veya başka bir ajana gönder: Tabhouse'u kendi ayarlarına ekler. İçinde token'ın var; token yalnızca bu bilgisayarda çalışır.",
+      "prompt": "Tabhouse tarayıcısının MCP sunucusunu tüm projelerde kullanılacak şekilde kendine bağla.\nURL: {{url}}\nAktarım: Streamable HTTP\nBaşlık: Authorization: Bearer {{token}}\n- Claude Code ise şunu çalıştır: claude mcp add --transport http --scope user tabhouse \"{{url}}\" --header \"Authorization: Bearer {{token}}\"\n- Codex ise ~/.codex/config.toml dosyasına ekle: [mcp_servers.tabhouse] url = \"{{url}}\", http_headers = { Authorization = \"Bearer {{token}}\" }\n- Başka bir istemci: kendi yöntemiyle bir HTTP MCP sunucusu ekle.\ntabhouse adlı bir sunucu zaten varsa önce kaldır. Sonra list_strategies'i bir kez çağır ve bağlanıp bağlanmadığını söyle; yüklemek için yeniden başlatman gerekiyorsa nasıl yapılacağını söyle."
     }
   },
   "import": {
@@ -2995,7 +3004,14 @@
     "agentHookNotFound": "Bu rutinin webhook’u yok.",
     "agentHookBusy": "Bu rutini bekleyen çok fazla webhook çağrısı var.",
     "agentRoutineDisabled": "Rutin kapalı.",
-    "agentActionCap": "Günlük eylem sınırına ulaşıldı."
+    "agentActionCap": "Günlük eylem sınırına ulaşıldı.",
+    "toolNeedsDonutCloud": "Bu araç Donut bulutunu gerektirir; Tabhouse onu kullanmaz.",
+    "strategyNotFound": "Bu strateji artık yok.",
+    "strategyEmpty": "Strateji boş olamaz.",
+    "strategyTooLong": "Bu strateji çok uzun.",
+    "strategyChanged": "Strateji açtığından beri değişti. Kaydetmeden önce yeniden aç.",
+    "strategyVersionNotFound": "Bu sürüm artık yok.",
+    "strategySaveFailed": "Strateji kaydedilemedi: {{detail}}"
   },
   "rail": {
     "profiles": "Profiller",
@@ -3026,7 +3042,8 @@
     "cookieBot": "Cookie Bot",
     "cookieBotRunning": "Cookie Bot: şu anda çalışıyor",
     "agent": "Ajan",
-    "agentWaiting": "Ajan, bekleyen istekler: {{count}}"
+    "agentWaiting": "Ajan, bekleyen istekler: {{count}}",
+    "strategies": "Stratejiler"
   },
   "pageTitle": {
     "proxies": "Ağ",
@@ -3041,7 +3058,8 @@
     "cookieBot": "Cookie Bot",
     "trash": "Çöp Kutusu",
     "agent": "Ajan",
-    "previews": "Canlı önizlemeler"
+    "previews": "Canlı önizlemeler",
+    "strategies": "Stratejiler"
   },
   "encryption": {
     "required": {
@@ -5436,5 +5454,30 @@
       "body": "Tabloda profilleri seçip Ajan menüsünden çalıştırın ya da Ajan sayfasında bir zamanlama verin.",
       "open": "Rutini aç"
     }
+  },
+  "strategies": {
+    "title": "Stratejiler",
+    "description": "Her proje türünün nasıl kurulup kontrol edildiğine dair notların. Ajanlar bunları okuyup profilleri kurar ve belirtilen sitelerde kontrol eder.",
+    "new": "Yeni strateji",
+    "untitled": "Başlıksız",
+    "empty": "Henüz strateji yok. Burada oluştur ya da bir ajanla birlikte yaz.",
+    "profilesHint": "Bu stratejiyi izleyen profiller. Bir profil en fazla bir stratejiyi izler.",
+    "history": "Geçmiş",
+    "edit": "Düzenle",
+    "delete": "Stratejiyi sil",
+    "changedElsewhere": "Sen düzenlerken bu strateji başka bir yerde değiştirildi. Kaydetme reddedilecek; metnini kopyala, iptal et ve yeniden düzenle.",
+    "noHistory": "Henüz önceki sürüm yok.",
+    "versionTitle": "{{when}} tarihinde değiştirilen sürüm",
+    "versionHint": "Geri yüklemek mevcut metni de geçmişte tutar.",
+    "restore": "Bu sürümü geri yükle",
+    "restored": "Sürüm geri yüklendi",
+    "saved": "Strateji kaydedildi",
+    "deleteTitle": "Stratejiyi sil",
+    "deleteDescription": "\"{{name}}\" silinsin mi? Profilleri artık onu izlemez. Geçmişi bu bilgisayarda kalır.",
+    "listMeta_one": "{{count}} profil · {{when}}",
+    "listMeta_other": "{{count}} profil · {{when}}",
+    "profiles_one": "{{count}} profil",
+    "profiles_other": "{{count}} profil",
+    "template": "# Yeni strateji\n\nBu tür projenin amacı.\n\n## Gereksinimler\n- \n\n## Kontroller\n| Ne | Site | Geçer, eğer |\n|---|---|---|\n|  |  |  |\n"
   }
 }

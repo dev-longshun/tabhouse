@@ -148,6 +148,19 @@ pub const TOOLSETS: &[(&str, &[&str])] = &[
     ],
   ),
   (
+    "strategy",
+    &[
+      "list_strategies",
+      "get_strategy",
+      "create_strategy",
+      "update_strategy",
+      "list_strategy_history",
+      "get_strategy_version",
+      "restore_strategy_version",
+      "set_profile_strategy",
+    ],
+  ),
+  (
     "cookies",
     &[
       "import_profile_cookies",

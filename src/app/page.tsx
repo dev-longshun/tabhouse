@@ -64,6 +64,7 @@ import { ProxyManagementDialog } from "@/components/proxy-management-dialog";
 import { type AppPage, pageDirection, RailNav } from "@/components/rail-nav";
 import { SettingsDialog } from "@/components/settings-dialog";
 import { ShortcutsPage } from "@/components/shortcuts-page";
+import { StrategiesPage } from "@/components/strategies-page";
 import { SyncAllDialog } from "@/components/sync-all-dialog";
 import { SyncConfigDialog } from "@/components/sync-config-dialog";
 import { SyncFollowerDialog } from "@/components/sync-follower-dialog";
@@ -207,6 +208,7 @@ interface PendingUrl {
 const PAGE_TITLE_KEYS = {
   proxies: "pageTitle.proxies",
   extensions: "pageTitle.extensions",
+  strategies: "pageTitle.strategies",
   groups: "pageTitle.groups",
   cookieBot: "pageTitle.cookieBot",
   agent: "pageTitle.agent",
@@ -523,6 +525,7 @@ export default function Home() {
     string | null
   >(null);
   const [trashPageOpen, setTrashPageOpen] = useState(false);
+  const [strategiesPageOpen, setStrategiesPageOpen] = useState(false);
   const [integrationsDialogOpen, setIntegrationsDialogOpen] = useState(false);
   const [importProfileDialogOpen, setImportProfileDialogOpen] = useState(false);
   const [proxyManagementDialogOpen, setProxyManagementDialogOpen] =
@@ -677,6 +680,7 @@ export default function Home() {
     setCookieBotDialogOpen(false);
     setAgentDialogOpen(false);
     setTrashPageOpen(false);
+    setStrategiesPageOpen(false);
     setSettingsInitialSection(null);
 
     setCurrentPage(page);
@@ -692,6 +696,9 @@ export default function Home() {
         break;
       case "extensions":
         setExtensionManagementDialogOpen(true);
+        break;
+      case "strategies":
+        setStrategiesPageOpen(true);
         break;
       case "groups":
         setGroupManagementDialogOpen(true);
@@ -3372,6 +3379,16 @@ export default function Home() {
                   limitedMode={false}
                   subPage={currentPage === "extensions"}
                   initialTab={extensionManagementInitialTab}
+                />
+              )}
+
+              {strategiesPageOpen && (
+                <StrategiesPage
+                  isOpen={strategiesPageOpen}
+                  onClose={() => {
+                    closeSubPage(() => setStrategiesPageOpen(false));
+                  }}
+                  subPage={currentPage === "strategies"}
                 />
               )}
 

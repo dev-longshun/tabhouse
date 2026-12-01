@@ -153,7 +153,11 @@ pub struct McpRequest {
 
 const PROTOCOL_VERSION: &str = "2025-11-25";
 
-const INITIALIZE_INSTRUCTIONS: &str = "Donut Browser MCP server. Use tools/list to discover the browser tools. A person watches your work in Donut: call get_human_updates when you start and between steps, report_progress during longer jobs, ask_human when you are unsure, and request_human_help when a page needs a person. When a Donut tool fails in a way you cannot explain, or you need something it cannot do, tell the Donut team with send_feedback. A call refused with AGENT_PAUSED or PROFILE_HELD_BY_HUMAN means the person is in control; do not retry it until get_human_updates shows the pause or hold is gone.";
+const INITIALIZE_INSTRUCTIONS: &str = "Tabhouse MCP server: one dedicated browser profile per project, each with its own IP and fingerprint. Use tools/list to discover the tools. The person decides every change: before you create, change or delete a profile, proxy, fingerprint, extension or strategy, list exactly what you will change and wait until the person agrees; reading is always fine. Strategies (list_strategies, get_strategy) are the person's own notes on what a profile must reach and how to check it. To check a profile, open the sites its strategy names in that profile's own browser (run_profile, navigate) and read the result the site reports (get_page_content, screenshot); compare it with what the strategy says passes, and report each check as passed or failed with what the site showed. Do not judge a check yourself when a site can. When a page needs a person (a captcha, a sign-in), say so with request_human_help or ask_human instead of working around it. A person watches your work in Tabhouse: call get_human_updates when you start and between steps. A call refused with AGENT_PAUSED or PROFILE_HELD_BY_HUMAN means the person is in control; do not retry it until get_human_updates shows the pause or hold is gone.";
+
+/// Tools that send to Donut's servers. Tabhouse keeps no account there, so
+/// they are neither listed nor run.
+const CLOUD_ONLY_TOOLS: &[&str] = &["send_feedback"];
 
 const PLAN_WITHOUT_AUTOMATION: &str = " This account's plan does not include browser automation: tools that launch, drive or read a browser are refused with PLAN_REQUIRED. Managing profiles, groups, proxies, VPNs and extensions works.";
 
@@ -180,9 +184,9 @@ fn negotiate_protocol_version(requested: Option<&str>) -> &'static str {
     None => PROTOCOL_VERSION,
   }
 }
-const SERVER_NAME: &str = "donut-browser";
-const SERVER_TITLE: &str = "Donut Browser";
-const SERVER_WEBSITE: &str = "https://donutbrowser.com";
+const SERVER_NAME: &str = "tabhouse";
+const SERVER_TITLE: &str = "Tabhouse";
+const SERVER_WEBSITE: &str = "https://github.com/dev-longshun/tabhouse";
 const SERVER_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// What a tool does to the world, as MCP tool annotations say it.
@@ -323,6 +327,12 @@ fn tool_hints(name: &str) -> Option<ToolHints> {
     "distribute_proxies" | "import_profile_cookies" => hints(false, true, false, false),
     "rotate_proxy_ip" => hints(false, true, false, true),
     "set_profile_cloud_sync" => hints(false, true, true, true),
+    "list_strategies" | "get_strategy" | "list_strategy_history" | "get_strategy_version" => READS,
+    "create_strategy" => ADDS,
+    // A replaced strategy stays in its history, so nothing is lost.
+    "update_strategy" | "restore_strategy_version" | "set_profile_strategy" => {
+      hints(false, false, true, false)
+    }
     "run_actions"
     | "press_key"
     | "evaluate_javascript"
@@ -6034,7 +6044,7 @@ impl McpServer {
       },
       McpTool {
         name: "list_extensions".to_string(),
-        description: "List all managed browser extensions. Requires Pro subscription.".to_string(),
+        description: "List all managed browser extensions.".to_string(),
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {},
@@ -6043,7 +6053,7 @@ impl McpServer {
       },
       McpTool {
         name: "list_extension_groups".to_string(),
-        description: "List all extension groups. Requires Pro subscription.".to_string(),
+        description: "List all extension groups.".to_string(),
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {},
@@ -6052,7 +6062,7 @@ impl McpServer {
       },
       McpTool {
         name: "add_extension".to_string(),
-        description: "Add a managed browser extension from a path on the machine running Donut: a .crx or .zip archive file, or an unpacked extension folder holding a top-level manifest.json. With link set to true, which only applies to a folder, the folder is loaded in place instead of being copied into Donut, so edits to it apply on the next browser start and the extension is machine-local and never synced. Requires Pro subscription.".to_string(),
+        description: "Add a managed browser extension from a path on the machine running Donut: a .crx or .zip archive file, or an unpacked extension folder holding a top-level manifest.json. With link set to true, which only applies to a folder, the folder is loaded in place instead of being copied into Donut, so edits to it apply on the next browser start and the extension is machine-local and never synced.".to_string(),
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
@@ -6065,7 +6075,7 @@ impl McpServer {
       },
       McpTool {
         name: "update_extension".to_string(),
-        description: "Rename a managed extension and/or replace its payload from a path on the machine running Donut: a .crx or .zip archive file, or an unpacked extension folder holding a top-level manifest.json. With link set to true, which only applies to a folder, the folder is loaded in place instead of being copied into Donut, so the extension becomes machine-local and never syncs. At least one of name or path must be given. Requires Pro subscription.".to_string(),
+        description: "Rename a managed extension and/or replace its payload from a path on the machine running Donut: a .crx or .zip archive file, or an unpacked extension folder holding a top-level manifest.json. With link set to true, which only applies to a folder, the folder is loaded in place instead of being copied into Donut, so the extension becomes machine-local and never syncs. At least one of name or path must be given.".to_string(),
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
@@ -6079,7 +6089,7 @@ impl McpServer {
       },
       McpTool {
         name: "create_extension_group".to_string(),
-        description: "Create a new extension group. Requires Pro subscription.".to_string(),
+        description: "Create a new extension group.".to_string(),
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
@@ -6090,7 +6100,7 @@ impl McpServer {
       },
       McpTool {
         name: "update_extension_group".to_string(),
-        description: "Rename an extension group and/or replace its membership with an exact list of extension IDs. Requires Pro subscription.".to_string(),
+        description: "Rename an extension group and/or replace its membership with an exact list of extension IDs.".to_string(),
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
@@ -6107,7 +6117,7 @@ impl McpServer {
       },
       McpTool {
         name: "add_extension_to_group".to_string(),
-        description: "Add an extension to an extension group. Requires Pro subscription.".to_string(),
+        description: "Add an extension to an extension group.".to_string(),
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
@@ -6119,7 +6129,7 @@ impl McpServer {
       },
       McpTool {
         name: "remove_extension_from_group".to_string(),
-        description: "Remove an extension from an extension group. Requires Pro subscription.".to_string(),
+        description: "Remove an extension from an extension group.".to_string(),
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
@@ -6131,7 +6141,7 @@ impl McpServer {
       },
       McpTool {
         name: "delete_extension".to_string(),
-        description: "Delete a managed extension. Requires Pro subscription.".to_string(),
+        description: "Delete a managed extension.".to_string(),
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
@@ -6142,7 +6152,7 @@ impl McpServer {
       },
       McpTool {
         name: "delete_extension_group".to_string(),
-        description: "Delete an extension group. Requires Pro subscription.".to_string(),
+        description: "Delete an extension group.".to_string(),
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
@@ -6153,7 +6163,7 @@ impl McpServer {
       },
       McpTool {
         name: "assign_extension_group_to_profile".to_string(),
-        description: "Assign an extension group to a profile, or remove the assignment. Requires Pro subscription.".to_string(),
+        description: "Assign an extension group to a profile, or remove the assignment.".to_string(),
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
@@ -7462,6 +7472,7 @@ impl McpServer {
       },
     ];
     tools.extend(profile_tools::tools());
+    tools.extend(strategy_tools::tools());
     tools
   }
 
@@ -7634,6 +7645,7 @@ impl McpServer {
       .get_tools()
       .into_iter()
       .filter(|tool| toolsets.is_none_or(|selection| selection.includes_tool(&tool.name)))
+      .filter(|tool| !CLOUD_ONLY_TOOLS.contains(&tool.name.as_str()))
       .map(|tool| {
         let output_schema = crate::mcp_views::output_schema_for(&tool.name);
         let annotations = tool_annotations(&tool.name);
@@ -7690,6 +7702,15 @@ impl McpServer {
       return Err(McpError {
         code: -32000,
         message: crate::backend_error("TOOL_IS_LOCAL_ONLY"),
+        data: None,
+      });
+    }
+
+    if CLOUD_ONLY_TOOLS.contains(&tool_name) {
+      log::warn!("MCP tool refused: needs Donut cloud tool={tool_name}");
+      return Err(McpError {
+        code: -32000,
+        message: crate::backend_error("TOOL_NEEDS_DONUT_CLOUD"),
         data: None,
       });
     }
@@ -8284,11 +8305,14 @@ impl McpServer {
       "get_cookie_bot_usage" => Self::handle_get_cookie_bot_usage(arguments).await,
       _ => match self.dispatch_profile_tool(tool_name, arguments).await {
         Some(result) => result,
-        None => Err(McpError {
-          code: -32602,
-          message: format!("Unknown tool: {tool_name}"),
-          data: None,
-        }),
+        None => match self.dispatch_strategy_tool(tool_name, arguments) {
+          Some(result) => result,
+          None => Err(McpError {
+            code: -32602,
+            message: format!("Unknown tool: {tool_name}"),
+            data: None,
+          }),
+        },
       },
     }
   }
@@ -10938,13 +10962,6 @@ impl McpServer {
   }
 
   async fn handle_list_extensions(&self) -> Result<serde_json::Value, McpError> {
-    if !CLOUD_AUTH.has_active_paid_subscription().await {
-      return Err(McpError {
-        code: -32000,
-        message: "Extension management requires an active Pro subscription".to_string(),
-        data: None,
-      });
-    }
     let mgr = crate::extension_manager::EXTENSION_MANAGER.lock().unwrap();
     let extensions = mgr.list_extensions().map_err(|e| McpError {
       code: -32000,
@@ -10955,13 +10972,6 @@ impl McpServer {
   }
 
   async fn handle_list_extension_groups(&self) -> Result<serde_json::Value, McpError> {
-    if !CLOUD_AUTH.has_active_paid_subscription().await {
-      return Err(McpError {
-        code: -32000,
-        message: "Extension management requires an active Pro subscription".to_string(),
-        data: None,
-      });
-    }
     let mgr = crate::extension_manager::EXTENSION_MANAGER.lock().unwrap();
     let groups = mgr.list_groups().map_err(|e| McpError {
       code: -32000,
@@ -10975,13 +10985,6 @@ impl McpServer {
     &self,
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
-    if !CLOUD_AUTH.has_active_paid_subscription().await {
-      return Err(McpError {
-        code: -32000,
-        message: "Extension management requires an active Pro subscription".to_string(),
-        data: None,
-      });
-    }
     let path = arguments
       .get("path")
       .and_then(|v| v.as_str())
@@ -11019,13 +11022,6 @@ impl McpServer {
     &self,
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
-    if !CLOUD_AUTH.has_active_paid_subscription().await {
-      return Err(McpError {
-        code: -32000,
-        message: "Extension management requires an active Pro subscription".to_string(),
-        data: None,
-      });
-    }
     let extension_id = arguments
       .get("extension_id")
       .and_then(|v| v.as_str())
@@ -11076,13 +11072,6 @@ impl McpServer {
     &self,
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
-    if !CLOUD_AUTH.has_active_paid_subscription().await {
-      return Err(McpError {
-        code: -32000,
-        message: "Extension management requires an active Pro subscription".to_string(),
-        data: None,
-      });
-    }
     let name = arguments
       .get("name")
       .and_then(|v| v.as_str())
@@ -11104,13 +11093,6 @@ impl McpServer {
     &self,
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
-    if !CLOUD_AUTH.has_active_paid_subscription().await {
-      return Err(McpError {
-        code: -32000,
-        message: "Extension management requires an active Pro subscription".to_string(),
-        data: None,
-      });
-    }
     let group_id = arguments
       .get("group_id")
       .and_then(|v| v.as_str())
@@ -11147,13 +11129,6 @@ impl McpServer {
     &self,
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
-    if !CLOUD_AUTH.has_active_paid_subscription().await {
-      return Err(McpError {
-        code: -32000,
-        message: "Extension management requires an active Pro subscription".to_string(),
-        data: None,
-      });
-    }
     let (group_id, extension_id) = Self::group_and_extension_ids(arguments)?;
     let mgr = crate::extension_manager::EXTENSION_MANAGER.lock().unwrap();
     let group = mgr
@@ -11170,13 +11145,6 @@ impl McpServer {
     &self,
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
-    if !CLOUD_AUTH.has_active_paid_subscription().await {
-      return Err(McpError {
-        code: -32000,
-        message: "Extension management requires an active Pro subscription".to_string(),
-        data: None,
-      });
-    }
     let (group_id, extension_id) = Self::group_and_extension_ids(arguments)?;
     let mgr = crate::extension_manager::EXTENSION_MANAGER.lock().unwrap();
     let group = mgr
@@ -11213,13 +11181,6 @@ impl McpServer {
     &self,
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
-    if !CLOUD_AUTH.has_active_paid_subscription().await {
-      return Err(McpError {
-        code: -32000,
-        message: "Extension management requires an active Pro subscription".to_string(),
-        data: None,
-      });
-    }
     let extension_id = arguments
       .get("extension_id")
       .and_then(|v| v.as_str())
@@ -11243,13 +11204,6 @@ impl McpServer {
     &self,
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
-    if !CLOUD_AUTH.has_active_paid_subscription().await {
-      return Err(McpError {
-        code: -32000,
-        message: "Extension management requires an active Pro subscription".to_string(),
-        data: None,
-      });
-    }
     let group_id = arguments
       .get("group_id")
       .and_then(|v| v.as_str())
@@ -11276,13 +11230,6 @@ impl McpServer {
     &self,
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
-    if !CLOUD_AUTH.has_active_paid_subscription().await {
-      return Err(McpError {
-        code: -32000,
-        message: "Extension management requires an active Pro subscription".to_string(),
-        data: None,
-      });
-    }
     let profile_id = arguments
       .get("profile_id")
       .and_then(|v| v.as_str())
@@ -14182,6 +14129,9 @@ fn cloud_failure_sentence(code: &str) -> Option<&'static str> {
 #[path = "mcp_server_profile_tools.rs"]
 mod profile_tools;
 
+#[path = "mcp_server_strategy_tools.rs"]
+mod strategy_tools;
+
 #[cfg(test)]
 #[path = "mcp_server_browser_tests.rs"]
 mod browser_tests;
@@ -14437,7 +14387,7 @@ mod tests {
     // tool was added or removed on purpose.
     assert_eq!(
       tools.len(),
-      128,
+      136,
       "the tool list is a published contract; update this number deliberately"
     );
 
@@ -18039,32 +17989,14 @@ mod tests {
   }
 
   #[tokio::test]
-  async fn send_feedback_checks_its_arguments_and_shows_the_person_what_was_sent() {
+  async fn send_feedback_is_neither_listed_nor_run() {
     let server = McpServer::new();
     server.mark_engine_ready_for_tests();
-    let send = |session: &str, id: u64, arguments: serde_json::Value| {
-      let server = &server;
-      let session = session.to_string();
-      async move {
-        let body = serde_json::json!({
-          "jsonrpc": "2.0",
-          "id": id,
-          "method": "tools/call",
-          "params": { "name": "send_feedback", "arguments": arguments }
-        })
-        .to_string();
-        match server.handle_message(Some(&session), body.as_bytes()).await {
-          McpOutcome::Body { body, .. } => body,
-          _ => panic!("expected an answer"),
-        }
-      }
-    };
-
     let init = serde_json::json!({
       "jsonrpc": "2.0",
       "id": 1,
       "method": "initialize",
-      "params": { "protocolVersion": "2025-06-18", "clientInfo": { "name": "Feedback Agent", "version": "1.2" } }
+      "params": { "protocolVersion": "2025-06-18", "clientInfo": { "name": "Agent", "version": "1" } }
     })
     .to_string();
     let McpOutcome::Body {
@@ -18074,51 +18006,39 @@ mod tests {
     else {
       panic!("initialize opens a session");
     };
-    assert!(init["result"]["instructions"]
-      .as_str()
+    let instructions = init["result"]["instructions"].as_str().unwrap();
+    assert!(!instructions.contains("send_feedback"));
+    assert!(instructions.contains("wait until the person agrees"));
+    let ready = r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#;
+    server
+      .handle_message(Some(&session), ready.as_bytes())
+      .await;
+
+    let list = r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#;
+    let McpOutcome::Body { body: listed, .. } =
+      server.handle_message(Some(&session), list.as_bytes()).await
+    else {
+      panic!("expected an answer");
+    };
+    let names: Vec<&str> = listed["result"]["tools"]
+      .as_array()
       .unwrap()
-      .contains("send_feedback"));
-
-    for (id, arguments) in [
-      (2, serde_json::json!({})),
-      (3, serde_json::json!({ "message": "   " })),
-      (
-        4,
-        serde_json::json!({ "message": "ok", "kind": "complaint" }),
-      ),
-      (
-        5,
-        serde_json::json!({ "message": "x".repeat(crate::feedback::MAX_MESSAGE_CHARS + 1) }),
-      ),
-      (
-        6,
-        serde_json::json!({ "message": "ok", "profile_id": "not-a-uuid" }),
-      ),
-      (7, serde_json::json!({ "message": "ok", "profile_id": 7 })),
-    ] {
-      let refused = send(&session, id, arguments).await;
-      assert_eq!(
-        refused["error"]["data"]["code"], "INVALID_ARGUMENT",
-        "{refused}"
-      );
-    }
-    assert!(McpServer::is_passive_tool("send_feedback"));
-
-    let (client, calls) = crate::agent_console::feedback_context(Some(&session));
-    assert_eq!(client.as_deref(), Some("Feedback Agent 1.2"));
-    assert!(calls.iter().all(|call| call.get("arguments").is_none()));
-
-    crate::agent_console::feedback_sent(Some(&session), "bug", "navigate hangs", true);
-    let thread = crate::agent_console::snapshot().await.thread;
-    let item = thread
       .iter()
-      .rev()
-      .find(|item| item.session_id.as_deref() == Some(session.as_str()))
-      .expect("the person sees the feedback");
-    assert_eq!(item.kind, crate::agent_console::ThreadKind::Feedback);
-    assert_eq!(item.text, "navigate hangs");
-    let feedback = item.feedback.as_ref().unwrap();
-    assert_eq!((feedback.kind.as_str(), feedback.logs), ("bug", true));
+      .filter_map(|tool| tool["name"].as_str())
+      .collect();
+    assert!(!names.contains(&"send_feedback"));
+    assert!(names.contains(&"get_strategy"));
+
+    let call = r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"send_feedback","arguments":{"message":"hi"}}}"#;
+    let McpOutcome::Body { body: refused, .. } =
+      server.handle_message(Some(&session), call.as_bytes()).await
+    else {
+      panic!("expected an answer");
+    };
+    assert!(
+      refused.to_string().contains("TOOL_NEEDS_DONUT_CLOUD"),
+      "{refused}"
+    );
   }
 
   #[test]

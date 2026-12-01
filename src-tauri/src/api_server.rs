@@ -1110,7 +1110,12 @@ impl ApiServer {
       .map_err(|e| crate::backend_error_with_detail("INTERNAL_ERROR", e))?
       .port();
 
-    let v1_routes = build_v1_router();
+    let v1_routes = build_v1_router().route(
+      "/mcp",
+      axum::routing::post(local_mcp_post)
+        .get(local_mcp_get)
+        .delete(local_mcp_delete),
+    );
     #[cfg(feature = "e2e")]
     let v1_routes = v1_routes.route("/v1/e2e/mcp", axum::routing::post(e2e_mcp_message));
 
@@ -1166,6 +1171,76 @@ impl ApiServer {
 
     self.port = None;
     Ok(())
+  }
+}
+
+#[derive(Deserialize)]
+struct LocalMcpQuery {
+  toolsets: Option<String>,
+}
+
+fn mcp_session_header(headers: &HeaderMap) -> Option<&str> {
+  headers
+    .get("mcp-session-id")
+    .and_then(|value| value.to_str().ok())
+}
+
+/// The MCP tool engine for agents on this computer (Claude Code, Codex), over
+/// streamable HTTP. Behind the same bearer token as the REST API and bound to
+/// 127.0.0.1 with it, so nothing off this machine reaches it. Every answer is
+/// a single JSON body; the server never opens a stream of its own.
+async fn local_mcp_post(
+  headers: HeaderMap,
+  Query(query): Query<LocalMcpQuery>,
+  body: axum::body::Bytes,
+) -> Response {
+  use crate::mcp_server::{McpOutcome, McpServer};
+  match McpServer::instance()
+    .handle_message_with(
+      mcp_session_header(&headers),
+      &body,
+      query.toolsets.as_deref(),
+    )
+    .await
+  {
+    McpOutcome::Body {
+      body,
+      new_session_id,
+    } => {
+      let mut response = Json(body).into_response();
+      if let Some(session) = new_session_id
+        .as_deref()
+        .and_then(|id| header::HeaderValue::from_str(id).ok())
+      {
+        response.headers_mut().insert("mcp-session-id", session);
+      }
+      response
+    }
+    McpOutcome::Accepted => StatusCode::ACCEPTED.into_response(),
+    McpOutcome::UnknownSession => StatusCode::NOT_FOUND.into_response(),
+    McpOutcome::BadRequest => StatusCode::BAD_REQUEST.into_response(),
+    McpOutcome::RateLimited { retry_after_secs } => (
+      StatusCode::TOO_MANY_REQUESTS,
+      [(header::RETRY_AFTER, retry_after_secs.to_string())],
+    )
+      .into_response(),
+  }
+}
+
+/// No server-initiated stream: the spec's answer for that is 405.
+async fn local_mcp_get() -> StatusCode {
+  StatusCode::METHOD_NOT_ALLOWED
+}
+
+async fn local_mcp_delete(headers: HeaderMap) -> StatusCode {
+  match mcp_session_header(&headers) {
+    Some(session) => {
+      crate::mcp_server::McpServer::instance()
+        .end_session(session)
+        .await;
+      StatusCode::NO_CONTENT
+    }
+    None => StatusCode::BAD_REQUEST,
   }
 }
 

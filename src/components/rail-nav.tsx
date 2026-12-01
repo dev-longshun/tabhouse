@@ -14,6 +14,7 @@ import {
   LuMessageSquareHeart,
   LuPlug,
   LuPuzzle,
+  LuScrollText,
   LuSettings,
   LuTrash2,
   LuUser,
@@ -39,6 +40,7 @@ export type AppPage =
   | "profiles"
   | "proxies"
   | "extensions"
+  | "strategies"
   | "groups"
   | "cookieBot"
   | "agent"
@@ -232,6 +234,7 @@ export const PAGE_ICONS: Record<AppPage, PageIcon> = {
   proxies: LuWifi,
   vpns: LuWifi,
   extensions: LuPuzzle,
+  strategies: LuScrollText,
   groups: LuUsers,
   cookieBot: LuCookie,
   agent: LuBot,
@@ -249,6 +252,7 @@ const PAGE_ORDER: AppPage[] = [
   "profiles",
   "proxies",
   "extensions",
+  "strategies",
   "groups",
   "cookieBot",
   "agent",
@@ -401,6 +405,11 @@ const TOP_ITEMS: RailItem[] = [
     page: "extensions",
     labelKey: "rail.extensions",
     anchor: "rail-extensions",
+  },
+  {
+    page: "strategies",
+    labelKey: "rail.strategies",
+    anchor: "rail-strategies",
   },
   { page: "groups", labelKey: "rail.groups", anchor: "rail-groups" },
   { page: "cookieBot", labelKey: "rail.cookieBot", anchor: "rail-cookieBot" },

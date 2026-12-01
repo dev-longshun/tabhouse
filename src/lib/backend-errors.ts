@@ -21,6 +21,13 @@ export type BackendErrorCode =
   | "PROFILE_PAIRED_TWICE"
   | "URL_SCHEME_NOT_ALLOWED"
   | "TOOL_IS_LOCAL_ONLY"
+  | "TOOL_NEEDS_DONUT_CLOUD"
+  | "STRATEGY_NOT_FOUND"
+  | "STRATEGY_EMPTY"
+  | "STRATEGY_TOO_LONG"
+  | "STRATEGY_CHANGED"
+  | "STRATEGY_VERSION_NOT_FOUND"
+  | "STRATEGY_SAVE_FAILED"
   | "TYPING_TOO_LONG"
   | "PROFILE_EPHEMERAL"
   | "PROFILE_MISSING_SALT"
@@ -541,6 +548,22 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       return t("backendErrors.profileAlreadyProtected");
     case "TOOL_IS_LOCAL_ONLY":
       return t("backendErrors.toolIsLocalOnly");
+    case "TOOL_NEEDS_DONUT_CLOUD":
+      return t("backendErrors.toolNeedsDonutCloud");
+    case "STRATEGY_NOT_FOUND":
+      return t("backendErrors.strategyNotFound");
+    case "STRATEGY_EMPTY":
+      return t("backendErrors.strategyEmpty");
+    case "STRATEGY_TOO_LONG":
+      return t("backendErrors.strategyTooLong");
+    case "STRATEGY_CHANGED":
+      return t("backendErrors.strategyChanged");
+    case "STRATEGY_VERSION_NOT_FOUND":
+      return t("backendErrors.strategyVersionNotFound");
+    case "STRATEGY_SAVE_FAILED":
+      return t("backendErrors.strategySaveFailed", {
+        detail: parsed.params?.detail ?? "",
+      });
     case "TYPING_TOO_LONG":
       return t("backendErrors.typingTooLong", {
         seconds: parsed.params?.seconds ?? "",

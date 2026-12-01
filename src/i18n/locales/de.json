@@ -1015,6 +1015,10 @@
             "label": "Erweiterungen",
             "description": "Erweiterungen und Erweiterungsgruppen"
           },
+          "strategy": {
+            "label": "Strategien",
+            "description": "Strategien lesen und bearbeiten"
+          },
           "cookies": {
             "label": "Cookies",
             "description": "Cookie-Import und der Cookie-Bot"
@@ -1154,6 +1158,11 @@
       "credentialForgetDescription": "Tabhouse widerruft den Zugangsschlüssel und entfernt ihn von diesem Computer. Clients, die ihn nutzen, funktionieren erst wieder, wenn du einen neuen erstellst.",
       "credentialForgotten": "Zugangsschlüssel vergessen",
       "credentialForgetFailed": "Der Zugangsschlüssel konnte nicht vergessen werden"
+    },
+    "agentSetup": {
+      "title": "Agent selbst verbinden lassen",
+      "description": "Kopiere das und schicke es an Claude Code, Codex oder einen anderen Agenten: Er trägt Tabhouse selbst in seine Einstellungen ein. Es enthält dein Token, das nur auf diesem Computer funktioniert.",
+      "prompt": "Bitte verbinde den MCP-Server des Tabhouse-Browsers mit dir, für alle Projekte.\nURL: {{url}}\nTransport: Streamable HTTP\nHeader: Authorization: Bearer {{token}}\n- Claude Code: führe aus claude mcp add --transport http --scope user tabhouse \"{{url}}\" --header \"Authorization: Bearer {{token}}\"\n- Codex: in ~/.codex/config.toml eintragen [mcp_servers.tabhouse] url = \"{{url}}\", http_headers = { Authorization = \"Bearer {{token}}\" }\n- Andere Clients: auf eigene Weise einen HTTP-MCP-Server hinzufügen.\nGibt es schon einen Server namens tabhouse, entferne ihn zuerst. Rufe dann einmal list_strategies auf und sag mir, ob die Verbindung steht; wenn du einen Neustart brauchst, sag mir wie."
     }
   },
   "import": {
@@ -2995,7 +3004,14 @@
     "agentHookNotFound": "Diese Routine hat keinen Webhook.",
     "agentHookBusy": "Zu viele Webhook-Aufrufe warten auf diese Routine.",
     "agentRoutineDisabled": "Die Routine ist aus.",
-    "agentActionCap": "Das tägliche Aktionslimit ist erreicht."
+    "agentActionCap": "Das tägliche Aktionslimit ist erreicht.",
+    "toolNeedsDonutCloud": "Dieses Werkzeug braucht die Donut-Cloud, die Tabhouse nicht nutzt.",
+    "strategyNotFound": "Diese Strategie gibt es nicht mehr.",
+    "strategyEmpty": "Eine Strategie darf nicht leer sein.",
+    "strategyTooLong": "Diese Strategie ist zu lang.",
+    "strategyChanged": "Die Strategie wurde seit dem Öffnen geändert. Öffne sie erneut, bevor du speicherst.",
+    "strategyVersionNotFound": "Diese Version gibt es nicht mehr.",
+    "strategySaveFailed": "Strategie konnte nicht gespeichert werden: {{detail}}"
   },
   "rail": {
     "profiles": "Profile",
@@ -3026,7 +3042,8 @@
     "cookieBot": "Cookie Bot",
     "cookieBotRunning": "Cookie Bot: läuft gerade",
     "agent": "Agent",
-    "agentWaiting": "Agent, wartende Anfragen: {{count}}"
+    "agentWaiting": "Agent, wartende Anfragen: {{count}}",
+    "strategies": "Strategien"
   },
   "pageTitle": {
     "proxies": "Netzwerk",
@@ -3041,7 +3058,8 @@
     "cookieBot": "Cookie Bot",
     "trash": "Papierkorb",
     "agent": "Agent",
-    "previews": "Live-Vorschau"
+    "previews": "Live-Vorschau",
+    "strategies": "Strategien"
   },
   "encryption": {
     "required": {
@@ -5436,5 +5454,30 @@
       "body": "Wählen Sie Profile in der Tabelle aus und führen Sie sie über das Menü Agent aus, oder planen Sie sie auf der Seite Agent.",
       "open": "Routine öffnen"
     }
+  },
+  "strategies": {
+    "title": "Strategien",
+    "description": "Deine Notizen, wie jede Art von Projekt eingerichtet und geprüft wird. Agenten lesen sie, um Profile einzurichten und auf den genannten Websites zu prüfen.",
+    "new": "Neue Strategie",
+    "untitled": "Ohne Titel",
+    "empty": "Noch keine Strategie. Lege hier eine an oder schreibe eine zusammen mit einem Agenten.",
+    "profilesHint": "Profile, die dieser Strategie folgen. Ein Profil folgt höchstens einer Strategie.",
+    "history": "Verlauf",
+    "edit": "Bearbeiten",
+    "delete": "Strategie löschen",
+    "changedElsewhere": "Diese Strategie wurde woanders geändert, während du sie bearbeitet hast. Speichern wird abgelehnt; kopiere deinen Text, brich ab und bearbeite erneut.",
+    "noHistory": "Noch keine früheren Versionen.",
+    "versionTitle": "Version ersetzt am {{when}}",
+    "versionHint": "Beim Wiederherstellen bleibt der aktuelle Text ebenfalls im Verlauf.",
+    "restore": "Diese Version wiederherstellen",
+    "restored": "Version wiederhergestellt",
+    "saved": "Strategie gespeichert",
+    "deleteTitle": "Strategie löschen",
+    "deleteDescription": "„{{name}}“ löschen? Ihre Profile folgen ihr dann nicht mehr. Ihr Verlauf bleibt auf diesem Computer.",
+    "listMeta_one": "{{count}} Profil · {{when}}",
+    "listMeta_other": "{{count}} Profile · {{when}}",
+    "profiles_one": "{{count}} Profil",
+    "profiles_other": "{{count}} Profile",
+    "template": "# Neue Strategie\n\nWofür diese Art von Projekt da ist.\n\n## Anforderungen\n- \n\n## Prüfungen\n| Was | Website | Bestanden, wenn |\n|---|---|---|\n|  |  |  |\n"
   }
 }

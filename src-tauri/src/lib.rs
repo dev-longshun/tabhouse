@@ -240,6 +240,7 @@ mod remote_session;
 mod settings_manager;
 mod site_storage;
 pub mod socks5_local;
+mod strategy;
 pub mod sync;
 mod synchronizer;
 mod system_proxy;
@@ -3581,6 +3582,15 @@ pub fn run_with_builder(
       confirm_quit,
       hide_to_tray,
       tray::update_tray_menu,
+      strategy::list_strategies,
+      strategy::get_strategy,
+      strategy::create_strategy,
+      strategy::update_strategy,
+      strategy::delete_strategy,
+      strategy::list_strategy_history,
+      strategy::get_strategy_version,
+      strategy::restore_strategy_version,
+      strategy::set_profile_strategy,
       autostart::take_reopen_profiles,
       get_supported_browsers,
       is_browser_supported_on_platform,

@@ -668,6 +668,9 @@ export function IntegrationsDialog({
   const apiBaseUrl = `http://127.0.0.1:${apiServerPort ?? settings.api_port}`;
   const apiToken = settings.api_token ?? "";
   const maskedApiToken = maskToken(apiToken);
+  // The tools an agent needs to set up and check a profile by its strategy;
+  // the core tools (profiles, browser control) are always listed.
+  const localMcpUrl = `${apiBaseUrl}/mcp?toolsets=network,fingerprint,extensions,strategy`;
   // The local token is this machine's own, so a copied example carries it
   // and runs as pasted; the page itself shows only its ends.
   const apiDisplayTarget = { baseUrl: apiBaseUrl, token: maskedApiToken };
@@ -1176,6 +1179,31 @@ export function IntegrationsDialog({
                         )}
                         highlights={[maskedApiToken]}
                         copyLabel={t("integrations.apiExampleRequest")}
+                        successMessage={t("common.buttons.copied")}
+                      />
+                    </section>
+
+                    <section className="flex flex-col gap-2">
+                      <h3 className={SECTION_LABEL_CLASS}>
+                        {t("integrations.agentSetup.title")}
+                      </h3>
+                      <p className="text-xs leading-relaxed text-muted-foreground">
+                        {t("integrations.agentSetup.description")}
+                      </p>
+                      <CodeSnippet
+                        multiline
+                        wrap
+                        data-testid="integrations-agent-setup"
+                        code={t("integrations.agentSetup.prompt", {
+                          url: localMcpUrl,
+                          token: maskedApiToken,
+                        })}
+                        copyText={t("integrations.agentSetup.prompt", {
+                          url: localMcpUrl,
+                          token: apiToken || "TOKEN",
+                        })}
+                        highlights={[maskedApiToken]}
+                        copyLabel={t("integrations.agentSetup.title")}
                         successMessage={t("common.buttons.copied")}
                       />
                     </section>

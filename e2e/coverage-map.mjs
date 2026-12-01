@@ -160,6 +160,21 @@ export const commandCoverage = {
       "get_extension_group_for_profile",
     ],
   },
+  strategies: {
+    suite: "entities",
+    level: "integration",
+    commands: [
+      "strategy::list_strategies",
+      "strategy::get_strategy",
+      "strategy::create_strategy",
+      "strategy::update_strategy",
+      "strategy::delete_strategy",
+      "strategy::list_strategy_history",
+      "strategy::get_strategy_version",
+      "strategy::restore_strategy_version",
+      "strategy::set_profile_strategy",
+    ],
+  },
   vpn: {
     suite: "entities",
     level: "integration",
