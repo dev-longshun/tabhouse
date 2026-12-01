@@ -285,6 +285,9 @@
       "launchAtLoginDescription": "Tabhouse démarre quand vous ouvrez une session sur votre ordinateur.",
       "reopenRunning": "Rouvrir les profils actifs au démarrage",
       "reopenRunningDescription": "Les profils actifs à la fermeture de Tabhouse redémarrent à son ouverture.",
+      "closeAction": "À la fermeture de la fenêtre",
+      "closeActionDescription": "Ce que fait le bouton de fermeture de la fenêtre. Réduite, l'app continue de tourner ; rouvrez-la depuis le Dock ou l'icône de la barre d'état.",
+      "closeActionAsk": "Toujours demander",
       "notifications": "Notifications système",
       "notificationsDescription": "Quand Tabhouse est en arrière-plan, votre système d'exploitation vous signale des événements comme un lancement échoué ou une question d'un agent."
     },
@@ -3320,7 +3323,8 @@
     "title": "Fermer Tabhouse ?",
     "description": "Voulez-vous envoyer l'application dans la zone de notification ou quitter ?",
     "minimize": "Réduire dans la barre d'état",
-    "quit": "Quitter"
+    "quit": "Quitter",
+    "remember": "Mémoriser mon choix et ne plus demander"
   },
   "tray": {
     "show": "Afficher Tabhouse",

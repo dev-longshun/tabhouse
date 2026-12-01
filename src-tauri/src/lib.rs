@@ -330,11 +330,12 @@ use downloaded_browsers_registry::{
 use downloader::{cancel_download, download_browser};
 
 use settings_manager::{
-  complete_onboarding, dismiss_window_resize_warning, get_app_settings, get_onboarding_completed,
-  get_sync_settings, get_system_info, get_system_language, get_table_preferences, get_tips_state,
-  get_window_resize_warning_dismissed, mark_tip_seen, note_tip_feature_used, observe_cloud_plan,
-  open_log_directory, read_log_files, release_inline_tip, save_app_settings, save_sync_settings,
-  save_table_preferences, set_tips_auto_show, show_inline_tip,
+  complete_onboarding, dismiss_window_resize_warning, get_app_settings, get_close_action,
+  get_onboarding_completed, get_sync_settings, get_system_info, get_system_language,
+  get_table_preferences, get_tips_state, get_window_resize_warning_dismissed, mark_tip_seen,
+  note_tip_feature_used, observe_cloud_plan, open_log_directory, read_log_files,
+  release_inline_tip, save_app_settings, save_sync_settings, save_table_preferences,
+  set_close_action, set_tips_auto_show, show_inline_tip,
 };
 
 use sync::{
@@ -2821,9 +2822,10 @@ pub fn run_with_builder(
         }
       }
 
-      // Intercept the window close so the frontend can ask the user whether
-      // to minimize or quit. The app exits when `confirm_quit` flips
-      // QUIT_CONFIRMED — until then, every CloseRequested is held back.
+      // Intercept the window close. A remembered choice (`close_action`)
+      // hides to the tray or quits at once; otherwise the frontend asks. The
+      // app exits when QUIT_CONFIRMED is set — until then, every
+      // CloseRequested is held back.
       {
         let app_handle = app.handle().clone();
         window.on_window_event(move |event| {
@@ -2832,8 +2834,18 @@ pub fn run_with_builder(
               return;
             }
             api.prevent_close();
-            if let Err(e) = app_handle.emit("close-confirm-requested", ()) {
-              log::warn!("Emit close-confirm-requested failed err=\"{e}\"");
+            match settings_manager::close_action().as_str() {
+              "minimize" => {
+                if let Err(e) = hide_to_tray(app_handle.clone()) {
+                  log::warn!("Hide to tray failed err=\"{e}\"");
+                }
+              }
+              "quit" => confirm_quit(app_handle.clone()),
+              _ => {
+                if let Err(e) = app_handle.emit("close-confirm-requested", ()) {
+                  log::warn!("Emit close-confirm-requested failed err=\"{e}\"");
+                }
+              }
             }
           }
         });
@@ -3670,6 +3682,8 @@ pub fn run_with_builder(
       get_system_language,
       get_system_info,
       dismiss_window_resize_warning,
+      get_close_action,
+      set_close_action,
       get_window_resize_warning_dismissed,
       get_onboarding_completed,
       complete_onboarding,

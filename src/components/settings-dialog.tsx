@@ -887,6 +887,7 @@ export function SettingsDialog({
                       </RowIcon>
                     }
                   />
+                  <CloseActionRow />
                   <SwitchRow
                     id="settings-system-notifications"
                     label={t("settings.system.notifications")}
@@ -1269,6 +1270,59 @@ export function SettingsDialog({
         onClose={() => setDnsBlocklistDialogOpen(false)}
       />
     </>
+  );
+}
+
+type CloseAction = "ask" | "minimize" | "quit";
+
+/** What the window's close button does; the close dialog can set it too. */
+function CloseActionRow() {
+  const { t } = useTranslation();
+  const [action, setAction] = useState<CloseAction>("ask");
+
+  useEffect(() => {
+    void invoke<CloseAction>("get_close_action")
+      .then(setAction)
+      .catch((error: unknown) => {
+        console.error("Failed to read close action:", error);
+      });
+  }, []);
+
+  const pick = (next: CloseAction) => {
+    const previous = action;
+    setAction(next);
+    invoke("set_close_action", { action: next }).catch((error: unknown) => {
+      setAction(previous);
+      showErrorToast(t("appFeedback.saveFailed"), {
+        description: translateBackendError(t, error),
+      });
+    });
+  };
+
+  return (
+    <SettingRow
+      htmlFor="settings-close-action"
+      label={t("settings.system.closeAction")}
+      description={t("settings.system.closeActionDescription")}
+      icon={
+        <RowIcon tone={action === "ask" ? "muted" : "primary"}>
+          <LuX />
+        </RowIcon>
+      }
+    >
+      <SegmentedControl
+        id="settings-close-action"
+        slot="settings-close-action"
+        label={t("settings.system.closeAction")}
+        value={action}
+        onValueChange={pick}
+        options={[
+          { value: "ask", label: t("settings.system.closeActionAsk") },
+          { value: "minimize", label: t("closeConfirm.minimize") },
+          { value: "quit", label: t("closeConfirm.quit") },
+        ]}
+      />
+    </SettingRow>
   );
 }
 

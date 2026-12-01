@@ -416,6 +416,11 @@ pub struct AppSettings {
   /// Written only by `set_interface_zoom`.
   #[serde(default = "default_interface_zoom")]
   pub interface_zoom: u16,
+  /// What closing the main window does: `"ask"` shows the dialog,
+  /// `"minimize"` hides the window to the tray, `"quit"` quits. Any other
+  /// value is read as `"ask"`. Written only by `set_close_action`.
+  #[serde(default = "default_close_action")]
+  pub close_action: String,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Default)]
@@ -482,6 +487,12 @@ pub const DEFAULT_INTERFACE_ZOOM: u16 = 100;
 
 fn default_interface_zoom() -> u16 {
   DEFAULT_INTERFACE_ZOOM
+}
+
+pub const CLOSE_ACTIONS: [&str; 3] = ["ask", "minimize", "quit"];
+
+fn default_close_action() -> String {
+  "ask".to_string()
 }
 
 /// The offered size nearest to `zoom`.
@@ -633,6 +644,7 @@ impl Default for AppSettings {
       launch_at_login: false,
       reopen_running_profiles: false,
       interface_zoom: DEFAULT_INTERFACE_ZOOM,
+      close_action: default_close_action(),
     }
   }
 }
@@ -1022,6 +1034,7 @@ pub async fn save_app_settings(
       keep_tips_state(&mut settings, &current);
       settings.window_resize_warning_dismissed = current.window_resize_warning_dismissed;
       settings.interface_zoom = current.interface_zoom;
+      settings.close_action = current.close_action;
       settings.mcp_remote_enabled = current.mcp_remote_enabled;
       settings.mcp_remote_key_id = current.mcp_remote_key_id;
       settings.feedback_sent_at = current.feedback_sent_at;
@@ -1299,6 +1312,38 @@ pub async fn dismiss_window_resize_warning() -> Result<(), String> {
     .load_settings()
     .map_err(|e| format!("Failed to load settings: {e}"))?;
   settings.window_resize_warning_dismissed = true;
+  manager
+    .save_settings(&settings)
+    .map_err(|e| format!("Failed to save settings: {e}"))
+}
+
+/// What closing the main window does, as `set_close_action` stored it.
+pub fn close_action() -> String {
+  SettingsManager::instance()
+    .load_settings()
+    .map(|s| s.close_action)
+    .ok()
+    .filter(|action| CLOSE_ACTIONS.contains(&action.as_str()))
+    .unwrap_or_else(default_close_action)
+}
+
+#[tauri::command]
+pub async fn get_close_action() -> Result<String, String> {
+  Ok(close_action())
+}
+
+/// Remember what closing the main window does: `"ask"`, `"minimize"` or
+/// `"quit"`.
+#[tauri::command]
+pub async fn set_close_action(action: String) -> Result<(), String> {
+  if !CLOSE_ACTIONS.contains(&action.as_str()) {
+    return Err(format!("Unknown close action: {action}"));
+  }
+  let manager = SettingsManager::instance();
+  let mut settings = manager
+    .load_settings()
+    .map_err(|e| format!("Failed to load settings: {e}"))?;
+  settings.close_action = action;
   manager
     .save_settings(&settings)
     .map_err(|e| format!("Failed to save settings: {e}"))
@@ -2233,6 +2278,7 @@ mod tests {
       launch_at_login: false,
       reopen_running_profiles: false,
       interface_zoom: DEFAULT_INTERFACE_ZOOM,
+      close_action: default_close_action(),
     };
 
     let save_result = manager.save_settings(&test_settings);

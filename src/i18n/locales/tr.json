@@ -284,6 +284,9 @@
       "launchAtLoginDescription": "Bilgisayarınızda oturum açtığınızda Tabhouse başlar.",
       "reopenRunning": "Başlangıçta çalışan profilleri yeniden aç",
       "reopenRunningDescription": "Tabhouse kapanırken çalışan profiller, Tabhouse açıldığında yeniden başlar.",
+      "closeAction": "Pencere kapatılırken",
+      "closeActionDescription": "Pencerenin kapatma düğmesinin ne yaptığı. Küçültülünce uygulama çalışmaya devam eder; Dock'tan veya tepsi simgesinden yeniden açın.",
+      "closeActionAsk": "Her seferinde sor",
       "notifications": "Sistem bildirimleri",
       "notificationsDescription": "Tabhouse arka plandayken işletim sisteminiz başarısız bir başlatma veya bir ajandan gelen soru gibi olayları bildirir."
     },
@@ -3300,7 +3303,8 @@
     "title": "Tabhouse kapatılsın mı?",
     "description": "Uygulamayı sistem tepsisine göndermek mi yoksa çıkmak mı istersiniz?",
     "minimize": "Tepsiye Küçült",
-    "quit": "Çık"
+    "quit": "Çık",
+    "remember": "Seçimimi hatırla ve bir daha sorma"
   },
   "tray": {
     "show": "Tabhouse'ı Göster",

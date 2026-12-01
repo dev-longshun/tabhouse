@@ -284,6 +284,9 @@
       "launchAtLoginDescription": "登录电脑时自动启动 Tabhouse。",
       "reopenRunning": "启动时重新打开运行中的配置文件",
       "reopenRunningDescription": "Tabhouse 关闭时正在运行的配置文件会在它打开时再次启动。",
+      "closeAction": "关闭窗口时",
+      "closeActionDescription": "点窗口关闭按钮时的做法。最小化后软件继续运行，从程序坞或托盘图标再打开。",
+      "closeActionAsk": "每次询问",
       "notifications": "系统通知",
       "notificationsDescription": "Tabhouse 在后台时，操作系统会通知你启动失败或代理提问等事件。"
     },
@@ -3300,7 +3303,8 @@
     "title": "关闭 Tabhouse？",
     "description": "您想将应用最小化到系统托盘还是退出？",
     "minimize": "最小化到托盘",
-    "quit": "退出"
+    "quit": "退出",
+    "remember": "记住我的选择，不再询问"
   },
   "tray": {
     "show": "显示 Tabhouse",

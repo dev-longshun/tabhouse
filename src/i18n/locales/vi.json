@@ -284,6 +284,9 @@
       "launchAtLoginDescription": "Tabhouse khởi động khi bạn đăng nhập vào máy tính.",
       "reopenRunning": "Mở lại các hồ sơ đang chạy khi khởi động",
       "reopenRunningDescription": "Các hồ sơ đang chạy khi Tabhouse đóng sẽ khởi động lại khi Tabhouse mở.",
+      "closeAction": "Khi đóng cửa sổ",
+      "closeActionDescription": "Nút đóng cửa sổ sẽ làm gì. Khi thu nhỏ, ứng dụng vẫn chạy; mở lại từ Dock hoặc biểu tượng khay.",
+      "closeActionAsk": "Luôn hỏi",
       "notifications": "Thông báo hệ thống",
       "notificationsDescription": "Khi Tabhouse chạy nền, hệ điều hành báo cho bạn các sự kiện như khởi chạy thất bại hoặc câu hỏi từ một agent."
     },
@@ -3300,7 +3303,8 @@
     "title": "Đóng Tabhouse?",
     "description": "Bạn muốn thu nhỏ ứng dụng vào khay hệ thống hay thoát?",
     "minimize": "Thu nhỏ vào khay",
-    "quit": "Thoát"
+    "quit": "Thoát",
+    "remember": "Ghi nhớ lựa chọn và không hỏi lại"
   },
   "tray": {
     "show": "Hiển thị Tabhouse",

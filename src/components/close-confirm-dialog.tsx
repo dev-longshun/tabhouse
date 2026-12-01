@@ -10,14 +10,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Checkbox } from "./ui/checkbox";
+import { Label } from "./ui/label";
 import { RippleButton } from "./ui/ripple";
 
 export function CloseConfirmDialog() {
   const { t, i18n } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
+  const [remember, setRemember] = useState(false);
 
   useEffect(() => {
     const unlistenPromise = listen("close-confirm-requested", () => {
+      setRemember(false);
       setIsOpen(true);
     });
     return () => {
@@ -45,8 +49,19 @@ export function CloseConfirmDialog() {
     };
   }, [t, i18n]);
 
+  // Saved before acting, so a quit still leaves the choice on disk.
+  const rememberChoice = async (action: "minimize" | "quit") => {
+    if (!remember) return;
+    try {
+      await invoke("set_close_action", { action });
+    } catch (error) {
+      console.error("Failed to remember close action:", error);
+    }
+  };
+
   const handleMinimize = async () => {
     setIsOpen(false);
+    await rememberChoice("minimize");
     try {
       await invoke("hide_to_tray");
     } catch (error) {
@@ -56,6 +71,7 @@ export function CloseConfirmDialog() {
 
   const handleQuit = async () => {
     setIsOpen(false);
+    await rememberChoice("quit");
     try {
       await invoke("confirm_quit");
     } catch (error) {
@@ -70,6 +86,19 @@ export function CloseConfirmDialog() {
           <DialogTitle>{t("closeConfirm.title")}</DialogTitle>
           <DialogDescription>{t("closeConfirm.description")}</DialogDescription>
         </DialogHeader>
+        <div className="flex items-center gap-2">
+          <Checkbox
+            id="close-confirm-remember"
+            checked={remember}
+            onCheckedChange={(v) => setRemember(v === true)}
+          />
+          <Label
+            htmlFor="close-confirm-remember"
+            className="cursor-pointer text-sm font-normal text-muted-foreground"
+          >
+            {t("closeConfirm.remember")}
+          </Label>
+        </div>
         <DialogFooter>
           <RippleButton
             variant="outline"

@@ -285,6 +285,9 @@
       "launchAtLoginDescription": "O Tabhouse inicia quando você entra no computador.",
       "reopenRunning": "Reabrir perfis em execução ao iniciar",
       "reopenRunningDescription": "Os perfis que estavam em execução quando o Tabhouse fechou iniciam de novo quando ele abre.",
+      "closeAction": "Ao fechar a janela",
+      "closeActionDescription": "O que o botão de fechar da janela faz. Minimizado, o app continua rodando; abra de novo pelo Dock ou pelo ícone da bandeja.",
+      "closeActionAsk": "Perguntar sempre",
       "notifications": "Notificações do sistema",
       "notificationsDescription": "Enquanto o Tabhouse está em segundo plano, o sistema operacional avisa sobre eventos como uma inicialização com falha ou uma pergunta de um agente."
     },
@@ -3320,7 +3323,8 @@
     "title": "Fechar Tabhouse?",
     "description": "Você deseja enviar o aplicativo para a bandeja do sistema ou sair?",
     "minimize": "Minimizar para a bandeja",
-    "quit": "Sair"
+    "quit": "Sair",
+    "remember": "Lembrar minha escolha e não perguntar novamente"
   },
   "tray": {
     "show": "Mostrar Tabhouse",

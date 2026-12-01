@@ -26,6 +26,8 @@ export const commandCoverage = {
       "get_system_language",
       "get_system_info",
       "dismiss_window_resize_warning",
+      "get_close_action",
+      "set_close_action",
       "get_window_resize_warning_dismissed",
       "window_decorations::get_window_decoration_layout",
       "get_onboarding_completed",

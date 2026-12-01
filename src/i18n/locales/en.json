@@ -284,6 +284,9 @@
       "launchAtLoginDescription": "Tabhouse starts when you sign in to your computer.",
       "reopenRunning": "Reopen running profiles at start",
       "reopenRunningDescription": "Profiles that were running when Tabhouse closed start again when it opens.",
+      "closeAction": "When closing the window",
+      "closeActionDescription": "What the window's close button does. Minimized, the app keeps running; open it again from the Dock or the tray icon.",
+      "closeActionAsk": "Ask every time",
       "notifications": "System notifications",
       "notificationsDescription": "While Tabhouse is in the background, your operating system tells you about events such as a failed launch or a question from an agent."
     },
@@ -3300,7 +3303,8 @@
     "title": "Close Tabhouse?",
     "description": "Would you like to send the app to the system tray or quit?",
     "minimize": "Minimize to Tray",
-    "quit": "Quit"
+    "quit": "Quit",
+    "remember": "Remember my choice and don't ask again"
   },
   "tray": {
     "show": "Show Tabhouse",

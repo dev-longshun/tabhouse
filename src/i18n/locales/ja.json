@@ -284,6 +284,9 @@
       "launchAtLoginDescription": "コンピューターにサインインすると Tabhouse が起動します。",
       "reopenRunning": "起動時に実行中だったプロファイルを再度開く",
       "reopenRunningDescription": "Tabhouse を閉じたときに実行中だったプロファイルが、次に開いたときに再び起動します。",
+      "closeAction": "ウィンドウを閉じるとき",
+      "closeActionDescription": "ウィンドウの閉じるボタンの動作です。最小化してもアプリは動き続け、Dock かトレイアイコンから再び開けます。",
+      "closeActionAsk": "毎回確認",
       "notifications": "システム通知",
       "notificationsDescription": "Tabhouse がバックグラウンドにある間、起動の失敗やエージェントからの質問などを OS が通知します。"
     },
@@ -3300,7 +3303,8 @@
     "title": "Tabhouse を閉じますか？",
     "description": "アプリをシステムトレイに格納しますか、それとも終了しますか？",
     "minimize": "トレイに格納",
-    "quit": "終了"
+    "quit": "終了",
+    "remember": "選択を記憶して、次回から確認しない"
   },
   "tray": {
     "show": "Tabhouse を表示",
