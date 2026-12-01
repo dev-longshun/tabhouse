@@ -1305,12 +1305,10 @@ pub async fn dismiss_window_resize_warning() -> Result<(), String> {
 }
 
 #[tauri::command]
+/// fingerprint-chromium shows the real screen, so resizing the window gives
+/// nothing away and the warning never applies.
 pub async fn get_window_resize_warning_dismissed() -> Result<bool, String> {
-  let manager = SettingsManager::instance();
-  let settings = manager
-    .load_settings()
-    .map_err(|e| format!("Failed to load settings: {e}"))?;
-  Ok(settings.window_resize_warning_dismissed)
+  Ok(true)
 }
 
 #[tauri::command]

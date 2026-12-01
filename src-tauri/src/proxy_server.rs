@@ -1883,6 +1883,12 @@ pub async fn run_proxy_server(config: ProxyConfig) -> Result<(), Box<dyn std::er
     Some(updated_config.upstream_url.clone())
   };
 
+  let bound_interface = if upstream_url.is_none() {
+    crate::physical_route::bind_direct_connections()
+  } else {
+    None
+  };
+
   // The worker's traffic loop. Every 2 s it collects the counters and, when
   // they changed, rewrites the small session snapshot the GUI reads. The
   // whole stats file is written at most once a minute with new traffic, and
@@ -1989,7 +1995,12 @@ pub async fn run_proxy_server(config: ProxyConfig) -> Result<(), Box<dyn std::er
 
   // Fail closed: a worker that ignored the profile's DNS server would quietly
   // send every name to the proxy's resolver instead.
-  let resolver = match config.dns_server.as_deref() {
+  let dns_server = config.dns_server.as_deref().or(
+    bound_interface
+      .as_ref()
+      .map(|_| crate::physical_route::DEFAULT_DNS),
+  );
+  let resolver = match dns_server {
     None => None,
     Some(value) => match crate::profile_dns::DnsServer::parse(value) {
       Ok(server) => Some(crate::profile_dns::ProfileResolver::new(
@@ -2002,12 +2013,13 @@ pub async fn run_proxy_server(config: ProxyConfig) -> Result<(), Box<dyn std::er
 
   // `dns` names the transport only: a DoH path can carry an account id.
   log::info!(
-    "Worker started kind=proxy id={} pid={} listen=127.0.0.1:{actual_port} serve={local_protocol} upstream={} profile={} dns={} blocklist={} bypass_rules={} record_domains={} connections={connection_limit} elapsed_ms={}",
+    "Worker started kind=proxy id={} pid={} listen=127.0.0.1:{actual_port} serve={local_protocol} upstream={} interface={} profile={} dns={} blocklist={} bypass_rules={} record_domains={} connections={connection_limit} elapsed_ms={}",
     config.id,
     std::process::id(),
     upstream_url
       .as_deref()
       .map_or_else(|| "direct".to_string(), redacted_upstream),
+    bound_interface.as_ref().map_or("system", |i| i.name.as_str()),
     config.profile_id.as_deref().unwrap_or("-"),
     resolver
       .as_ref()

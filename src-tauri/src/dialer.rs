@@ -387,7 +387,7 @@ pub(crate) async fn connect_addrs(
     attempt_timeout: ATTEMPT_TIMEOUT,
     deadline,
   };
-  match race(addrs, &plan, TcpStream::connect).await {
+  match race(addrs, &plan, crate::physical_route::connect).await {
     Ok((stream, addr)) => {
       let _ = stream.set_nodelay(true);
       Ok((stream, addr))

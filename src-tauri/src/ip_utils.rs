@@ -42,6 +42,11 @@ const OVERALL_DEADLINE: std::time::Duration = std::time::Duration::from_secs(30)
 
 /// Fetch public IP address, optionally through a proxy.
 pub async fn fetch_public_ip(proxy: Option<&str>) -> Result<String, IpError> {
+  if proxy.is_none() {
+    if let Some(ip) = crate::physical_route::public_ip().await {
+      return Ok(ip);
+    }
+  }
   let client_builder = reqwest::Client::builder().timeout(REQUEST_TIMEOUT);
   let client = if let Some(proxy_url) = proxy {
     let proxy = reqwest::Proxy::all(proxy_url)

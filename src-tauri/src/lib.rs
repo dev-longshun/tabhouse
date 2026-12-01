@@ -210,6 +210,7 @@ mod legacy_autostart;
 mod log_redaction;
 pub mod log_streak;
 mod log_viewer;
+mod physical_route;
 mod platform_browser;
 mod portable_update;
 mod process_report;

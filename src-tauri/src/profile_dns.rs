@@ -40,6 +40,15 @@ struct KnownResolver {
 
 const KNOWN_RESOLVERS: &[KnownResolver] = &[
   KnownResolver {
+    name: "dns.alidns.com",
+    addresses: &[
+      "223.5.5.5",
+      "223.6.6.6",
+      "2400:3200::1",
+      "2400:3200:baba::1",
+    ],
+  },
+  KnownResolver {
     name: "cloudflare-dns.com",
     addresses: &[
       "1.1.1.1",
