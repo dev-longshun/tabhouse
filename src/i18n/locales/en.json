@@ -1477,7 +1477,7 @@
       "tcp_only": "Proxy exit only",
       "block": "Blocked"
     },
-    "webrtcModeDescription": "Automatic lets sites see the proxy's exit address when the route carries WebRTC, and hides everything otherwise. Proxy exit only always publishes a single address: the exit of the proxy. Blocked gives sites no WebRTC address at all.",
+    "webrtcModeDescription": "In this browser engine WebRTC can only use the profile's proxy, so whichever setting you choose, sites never see an address of this computer: at most the proxy's exit.",
     "personaLabel": "Persona",
     "personaDescription": "The person this profile fills forms with. Every value comes from the profile's own seed, so it is the same on every launch and different for every profile. Edit a field to pin your own value.",
     "personaReset": "Reset to generated",

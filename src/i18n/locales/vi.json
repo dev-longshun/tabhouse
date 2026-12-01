@@ -1477,7 +1477,7 @@
       "tcp_only": "Chỉ đầu ra proxy",
       "block": "Chặn"
     },
-    "webrtcModeDescription": "Tự động cho phép trang web thấy địa chỉ đầu ra của proxy khi tuyến đường mang WebRTC, và ẩn mọi thứ khác. Chỉ đầu ra proxy luôn công bố một địa chỉ duy nhất: đầu ra của proxy. Chặn không cung cấp cho trang web bất kỳ địa chỉ WebRTC nào.",
+    "webrtcModeDescription": "Trong engine trình duyệt này WebRTC chỉ có thể đi qua proxy của hồ sơ, nên dù chọn gì, trang web cũng không thấy địa chỉ của máy này, nhiều nhất là lối ra của proxy.",
     "personaLabel": "Nhân dạng",
     "personaDescription": "Người mà hồ sơ này dùng để điền biểu mẫu. Mọi giá trị đều sinh ra từ hạt giống của chính hồ sơ, nên giống nhau ở mỗi lần khởi động và khác nhau giữa các hồ sơ. Sửa một trường để cố định giá trị của bạn.",
     "personaReset": "Đặt lại về giá trị sinh ra",

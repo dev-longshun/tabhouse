@@ -592,14 +592,26 @@ impl WebRtcMode {
   }
 }
 
+/// fingerprint-chromium's switch for which routes WebRTC may use.
+///
+/// `disable_non_proxied_udp` lets WebRTC reach the network only through the
+/// profile's proxy. Chromium carries no UDP over a proxy, so a page gathers no
+/// address of this computer at all, only a TURN relay over TCP through the
+/// proxy, which shows the proxy's exit. Every mode gets it: this engine cannot
+/// route WebRTC UDP through a profile's route, and anything less strict
+/// would announce an address that is not the profile's exit (with Clash's TUN
+/// on, the UDP would leave through Clash). It is also the engine's default,
+/// passed anyway so a later engine with another default changes nothing.
+pub const ENGINE_WEBRTC_SWITCH: &str = "--webrtc-ip-handling-policy=disable_non_proxied_udp";
+
 /// The WebRTC switches for a launch: the mode always, and the exit IP whenever
 /// one is known and the mode can use it. A value the browser will not accept
 /// costs only the synthetic server-reflexive candidate that makes a TCP-only
-/// route look natural, never a leak. Pre-152 browsers do not read these, and
-/// get nothing.
+/// route look natural, never a leak. Engines before Wayfern 152 (Tabhouse's
+/// fingerprint-chromium) read none of these and get [`ENGINE_WEBRTC_SWITCH`].
 pub fn webrtc_switches(version: &str, mode: WebRtcMode, exit_ip: Option<&str>) -> Vec<String> {
   if !supports_wayfern_152(version) {
-    return Vec::new();
+    return vec![ENGINE_WEBRTC_SWITCH.to_string()];
   }
   let mut switches = vec![format!("--wayfern-webrtc-mode={}", mode.switch_value())];
   if mode != WebRtcMode::Block {
@@ -5501,7 +5513,13 @@ mod tests {
 
   #[test]
   fn the_webrtc_switches_carry_the_exit_only_when_it_can_be_used() {
-    assert!(webrtc_switches("151.0.7922.76", WebRtcMode::Block, Some("8.8.8.8")).is_empty());
+    for mode in [WebRtcMode::Auto, WebRtcMode::TcpOnly, WebRtcMode::Block] {
+      assert_eq!(
+        webrtc_switches("148.0.7778.215", mode, Some("8.8.8.8")),
+        vec![ENGINE_WEBRTC_SWITCH.to_string()],
+        "fingerprint-chromium never lets WebRTC off the proxy"
+      );
+    }
     assert_eq!(
       webrtc_switches("152.0.7977.64", WebRtcMode::Block, Some("8.8.8.8")),
       vec!["--wayfern-webrtc-mode=block".to_string()]

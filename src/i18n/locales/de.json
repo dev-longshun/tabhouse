@@ -1477,7 +1477,7 @@
       "tcp_only": "Nur Proxy-Exit",
       "block": "Blockiert"
     },
-    "webrtcModeDescription": "„Automatisch“ zeigt Websites die Exit-Adresse des Proxys, wenn die Route WebRTC überträgt, und verbirgt sonst alles. „Nur Proxy-Exit“ gibt immer genau eine Adresse preis: den Exit des Proxys. „Blockiert“ gibt Websites überhaupt keine WebRTC-Adresse.",
+    "webrtcModeDescription": "In dieser Browser-Engine kann WebRTC nur den Proxy des Profils nutzen. Egal welche Einstellung: Websites sehen nie eine Adresse dieses Computers, höchstens den Ausgang des Proxys.",
     "personaLabel": "Persona",
     "personaDescription": "Die Person, mit der dieses Profil Formulare ausfüllt. Jeder Wert stammt aus dem eigenen Seed des Profils: Er ist bei jedem Start gleich und für jedes Profil anders. Bearbeiten Sie ein Feld, um einen eigenen Wert festzulegen.",
     "personaReset": "Auf generierte Werte zurücksetzen",

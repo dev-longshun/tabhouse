@@ -1477,7 +1477,7 @@
       "tcp_only": "Yalnızca proxy çıkışı",
       "block": "Engellendi"
     },
-    "webrtcModeDescription": "Otomatik, rota WebRTC taşıdığında sitelerin proxy çıkış adresini görmesine izin verir, aksi halde her şeyi gizler. Yalnızca proxy çıkışı her zaman tek bir adres yayınlar: proxy'nin çıkışı. Engellendi sitelere hiçbir WebRTC adresi vermez.",
+    "webrtcModeDescription": "Bu tarayıcı motorunda WebRTC yalnızca profilin proxy'sini kullanabilir; hangi ayarı seçersen seç siteler bu bilgisayarın adresini asla görmez, en fazla proxy'nin çıkışını görür.",
     "personaLabel": "Persona",
     "personaDescription": "Bu profilin formları doldururken kullandığı kişi. Her değer profilin kendi tohumundan gelir, bu yüzden her açılışta aynıdır ve her profilde farklıdır. Kendi değerinizi sabitlemek için bir alanı düzenleyin.",
     "personaReset": "Üretilene sıfırla",

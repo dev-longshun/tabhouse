@@ -1488,7 +1488,7 @@
       "tcp_only": "Somente saída do proxy",
       "block": "Bloqueado"
     },
-    "webrtcModeDescription": "Automático deixa os sites verem o endereço de saída do proxy quando a rota transporta WebRTC e esconde todo o resto. Somente saída do proxy publica sempre um único endereço: a saída do proxy. Bloqueado não dá aos sites nenhum endereço WebRTC.",
+    "webrtcModeDescription": "Neste motor de navegador o WebRTC só pode usar o proxy do perfil, então, qualquer que seja a opção, os sites nunca veem um endereço deste computador: no máximo a saída do proxy.",
     "personaLabel": "Persona",
     "personaDescription": "A pessoa com quem este perfil preenche formulários. Cada valor vem da semente do próprio perfil, por isso é igual em todos os inícios e diferente em cada perfil. Edite um campo para fixar o seu próprio valor.",
     "personaReset": "Repor o valor gerado",
