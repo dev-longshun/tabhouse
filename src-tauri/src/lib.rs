@@ -206,6 +206,7 @@ mod indexed_db;
 mod ip_utils;
 mod launch_gate;
 mod launch_gate_prefs;
+mod launch_tabs;
 mod legacy_autostart;
 mod log_redaction;
 pub mod log_streak;

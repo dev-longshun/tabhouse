@@ -52,6 +52,12 @@ pub const GCM_KEY_LEN: usize = 32;
 /// The `os_crypt_key` name, at the root of the user-data dir.
 pub const KEY_FILE_NAME: &str = "os_crypt_key";
 
+/// The password macOS Chromium reads from its keychain under
+/// `--use-mock-keychain` (`crypto/mock_apple_keychain.cc`). fingerprint-chromium
+/// has no `os_crypt_key` file, so it seals its `v10` records with
+/// PBKDF2(this, "saltysalt", 1003).
+pub const MOCK_KEYCHAIN_PASSWORD: &[u8] = b"mock_password";
+
 /// `PBKDF2-HMAC-SHA1(password = "", salt = "saltysalt", iterations = 1)`.
 ///
 /// Chromium retries every failed AES-128-CBC decrypt with this key

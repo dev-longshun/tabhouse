@@ -14,7 +14,9 @@ use std::path::Path;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KeyFile {
-  Missing,
+  /// No key file: the engine seals cookies with the mock keychain's password
+  /// ([`os_crypt::MOCK_KEYCHAIN_PASSWORD`]).
+  MockKeychain,
   Blank,
   Present(u64),
 }
@@ -22,7 +24,7 @@ pub enum KeyFile {
 impl KeyFile {
   fn of(contents: Option<&[u8]>) -> Self {
     match contents {
-      None => Self::Missing,
+      None => Self::MockKeychain,
       Some(bytes) if bytes.iter().all(|byte| *byte == 0) => Self::Blank,
       Some(bytes) => Self::Present(bytes.len() as u64),
     }
@@ -30,7 +32,7 @@ impl KeyFile {
 
   fn label(self) -> &'static str {
     match self {
-      Self::Missing => "missing",
+      Self::MockKeychain => "mock_keychain",
       Self::Blank => "blank",
       Self::Present(_) => "present",
     }
@@ -257,14 +259,14 @@ pub fn report(
   let default = CookieStore::default();
   let store = store.unwrap_or(&default);
   let undecryptable = store.undecryptable_total();
-  let level =
-    if store.encrypted > 0 && (store.newest_ok == Some(false) || key != KeyFile::Present(32)) {
-      log::Level::Error
-    } else if change == KeyChange::Changed || undecryptable > 0 {
-      log::Level::Warn
-    } else {
-      log::Level::Debug
-    };
+  let unusable_key = !matches!(key, KeyFile::Present(32) | KeyFile::MockKeychain);
+  let level = if store.encrypted > 0 && (store.newest_ok == Some(false) || unusable_key) {
+    log::Level::Error
+  } else if change == KeyChange::Changed || undecryptable > 0 {
+    log::Level::Warn
+  } else {
+    log::Level::Debug
+  };
   (
     level,
     format!(
@@ -296,7 +298,11 @@ pub fn log_before_launch(profile_id: &str, profile_data_dir: &Path) {
     Err(_) => KeyChange::First,
   };
   let cookies_path = crate::cookie_manager::CookieManager::wayfern_cookie_path(profile_data_dir);
-  let usable_key = contents.as_deref().filter(|_| key != KeyFile::Blank);
+  let usable_key = match key {
+    KeyFile::Blank => None,
+    KeyFile::MockKeychain => Some(os_crypt::MOCK_KEYCHAIN_PASSWORD),
+    KeyFile::Present(_) => contents.as_deref(),
+  };
   let store = cookies_path
     .exists()
     .then(|| inspect_cookies(&cookies_path, usable_key))
@@ -433,5 +439,24 @@ mod tests {
     assert_eq!(level, log::Level::Debug);
     assert!(line.contains("key=present key_bytes=32 key_changed=no"));
     assert!(line.contains("undecryptable_tags=-"));
+  }
+
+  #[test]
+  fn a_profile_without_a_key_file_opens_with_the_mock_keychain() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = dir.path().join("Cookies");
+    let key = os_crypt::derive_key(os_crypt::MOCK_KEYCHAIN_PASSWORD, os_crypt::MAC_ITERATIONS);
+    let mut sealed = b"v10".to_vec();
+    sealed.extend(
+      os_crypt::CryptoKey::Aes128Cbc(key)
+        .encrypt(b"value")
+        .unwrap(),
+    );
+    cookie_db(&db, &[(1, sealed)]);
+    let store = inspect_cookies(&db, Some(os_crypt::MOCK_KEYCHAIN_PASSWORD)).unwrap();
+    assert_eq!(store.newest_ok, Some(true));
+    let (level, line) = report("p", KeyFile::of(None), KeyChange::Same, Some(&store));
+    assert_eq!(level, log::Level::Debug);
+    assert!(line.contains("key=mock_keychain"));
   }
 }

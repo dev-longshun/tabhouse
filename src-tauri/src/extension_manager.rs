@@ -272,7 +272,7 @@ fn extension_id_for_key(key: &[u8]) -> String {
 }
 
 /// Whether two spellings name the same directory, as the browser records it.
-fn same_dir(recorded: &str, dir: &Path) -> bool {
+pub(crate) fn same_dir(recorded: &str, dir: &Path) -> bool {
   let recorded = Path::new(recorded);
   let canonical = dir.canonicalize().ok();
   [Some(dir.to_path_buf()), canonical]
