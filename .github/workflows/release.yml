@@ -81,12 +81,28 @@ jobs:
           spctl --assess --type execute -v "$APP"
 
       # Tauri's own DMG has no Finder layout in CI; rebuild it from the
-      # notarized app with the layout written directly.
+      # notarized app with the layout written directly. Tauri deleted its
+      # keychain after the build, so the image is signed from a keychain of
+      # its own.
       - name: Rebuild DMG with the install layout
         env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
           PYTHON: ${{ steps.python.outputs.python-path }}
         run: |
+          KEYCHAIN="$RUNNER_TEMP/dmg-signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -hex 16)"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 3600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          printf '%s' "$APPLE_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$KEYCHAIN" \
+            -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          rm -f "$RUNNER_TEMP/certificate.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" >/dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+
           BUNDLE="src-tauri/target/release/bundle"
           shopt -s nullglob
           DMGS=("$BUNDLE"/dmg/*.dmg)
