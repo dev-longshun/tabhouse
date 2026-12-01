@@ -96,7 +96,21 @@ const DEFAULT_PAID: Capabilities = {
  * fields when it's missing (older cached state). The fallback mirrors the
  * capability matrix the API resolves.
  */
+/**
+ * Browser automation and any-OS fingerprints are features of the local
+ * engine (fingerprint-chromium), not of a Donut plan.
+ */
 export function getEntitlements(
+  user: CloudUser | null | undefined,
+): Entitlements {
+  return {
+    ...getCloudEntitlements(user),
+    browserAutomation: true,
+    crossOsFingerprints: true,
+  };
+}
+
+function getCloudEntitlements(
   user: CloudUser | null | undefined,
 ): Entitlements {
   if (user?.entitlements) {

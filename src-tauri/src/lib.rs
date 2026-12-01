@@ -248,6 +248,7 @@ mod wayfern_persona;
 mod wayfern_terms;
 mod whats_new;
 mod window_decorations;
+mod zhiwen_engine;
 // mod theme_detector; // removed: theme detection handled in webview via CSS prefers-color-scheme
 mod agent_console;
 mod agent_schedules;

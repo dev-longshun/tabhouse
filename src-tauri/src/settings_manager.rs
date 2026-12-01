@@ -431,7 +431,7 @@ fn default_theme() -> String {
 }
 
 fn default_api_port() -> u16 {
-  10108
+  10118
 }
 
 fn default_tips_auto_show() -> bool {
@@ -590,7 +590,7 @@ impl Default for AppSettings {
       theme: "system".to_string(),
       custom_theme: None,
       api_enabled: false,
-      api_port: 10108,
+      api_port: 10118,
       api_token: None,
       sync_server_url: None,
       account_sync_server_url: None,
@@ -2192,7 +2192,7 @@ mod tests {
       theme: "dark".to_string(),
       custom_theme: None,
       api_enabled: false,
-      api_port: 10108,
+      api_port: 10118,
       api_token: None,
       sync_server_url: None,
       account_sync_server_url: None,

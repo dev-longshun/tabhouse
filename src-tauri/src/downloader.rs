@@ -369,6 +369,10 @@ impl Downloader {
       .into()
     };
 
+    if let Some(digest) = crate::zhiwen_engine::known_digest(download_url) {
+      return Ok(digest);
+    }
+
     let sidecar_url = checksum_sidecar_url(download_url);
     let response = match self
       .client

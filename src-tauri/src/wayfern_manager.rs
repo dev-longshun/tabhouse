@@ -115,6 +115,7 @@ pub fn has_screen_choice(os: &str) -> bool {
 }
 
 /// Ask `Wayfern.createIdentity` for `screen`, for a claim that has the choice.
+#[allow(dead_code)] // Wayfern only
 fn add_screen(params: &mut serde_json::Value, screen: Option<ScreenSize>, os: &str) {
   let Some(screen) = screen.filter(|_| has_screen_choice(os)) else {
     return;
@@ -1303,10 +1304,12 @@ impl HeadlessWayfern {
     Ok(session)
   }
 
+  #[allow(dead_code)] // Wayfern only
   pub(crate) fn page_ws_url(&self) -> &str {
     &self.page_ws_url
   }
 
+  #[allow(dead_code)] // Wayfern only
   fn is_running(&mut self) -> bool {
     matches!(self.child.try_wait(), Ok(None))
   }
@@ -1615,6 +1618,7 @@ impl WayfernManager {
 
   /// Normalize fingerprint data from Wayfern CDP format to our storage format.
   /// Wayfern returns fields like fonts, webglParameters as JSON strings which we keep as-is.
+  #[allow(dead_code)] // Wayfern only
   fn normalize_fingerprint(fingerprint: serde_json::Value) -> serde_json::Value {
     // Our storage format matches what Wayfern returns:
     // - fonts, plugins, mimeTypes, voices are JSON strings
@@ -2533,6 +2537,7 @@ impl WayfernManager {
 
   /// The location parameters of `Wayfern.createIdentity`, so the engine
   /// builds the device for the exit's country rather than for this machine.
+  #[allow(dead_code)] // Wayfern only
   fn identity_location(geo: &crate::geolocation::Geolocation) -> serde_json::Value {
     json!({
       "timezone": geo.timezone,
@@ -2796,6 +2801,7 @@ impl WayfernManager {
 
   /// Ask the engine for a device: the identity API returns it from one call,
   /// the legacy pair mints it with refresh and reads it back with get.
+  #[allow(dead_code)] // Wayfern only
   async fn generate_device(
     &self,
     ws_url: &str,
@@ -2835,57 +2841,9 @@ impl WayfernManager {
     profile: &BrowserProfile,
     config: &WayfernConfig,
   ) -> Result<GeneratedFingerprint, Box<dyn std::error::Error + Send + Sync>> {
-    let wayfern_token = crate::cloud_auth::CLOUD_AUTH.get_wayfern_token().await;
-    let session = match take_screen_helper(&profile.version).await {
-      Some(mut helper) => {
-        helper.label = format!("purpose=generation profile={}", profile.id);
-        log::info!(
-          "Headless browser reused pid={} {}",
-          helper.child.id().unwrap_or_default(),
-          helper.label
-        );
-        helper
-      }
-      None => {
-        HeadlessWayfern::start(
-          self,
-          profile,
-          wayfern_token.as_deref(),
-          &format!("purpose=generation profile={}", profile.id),
-        )
-        .await?
-      }
-    };
-    let ws_url = session.page_ws_url().to_string();
-
-    // A profile without an explicit claim keeps the OS of the machine that
-    // created it, wherever it is regenerated.
     let native_os = profile.native_os();
     let os = config.os.as_deref().unwrap_or(&native_os);
 
-    // Include wayfern token if available (enables cross-OS fingerprinting for paid users)
-    let mut generate_params = json!({ "operatingSystem": os });
-    if let Some(ref token) = wayfern_token {
-      generate_params
-        .as_object_mut()
-        .unwrap()
-        .insert("wayfernToken".to_string(), json!(token));
-    }
-
-    let use_identity_api = supports_wayfern_152(&profile.version);
-
-    // Build a transport that genuinely carries the probe through this
-    // profile's upstream, or none at all. `probe_route` decides which:
-    // reqwest where it can proxy the scheme itself, a temporary local
-    // donut-proxy worker for the schemes that worker speaks (including
-    // every remote SOCKS one, because reqwest's SOCKS connector corrupts
-    // its parse buffer when a proxy splits a handshake reply across TCP
-    // segments), an Xray-core sidecar behind such a worker for VLESS, and
-    // nothing for an upstream none of them can speak.
-    //
-    // No transport is built when the probe would not leave this machine
-    // anyway: `resolve_geolocation` ignores `proxy` entirely when geolocation
-    // is off or the location comes from a pinned geoip IP.
     let probe_leaves_this_machine = !matches!(
       config.geoip.as_ref(),
       Some(serde_json::Value::Bool(false)) | Some(serde_json::Value::String(_))
@@ -2923,130 +2881,26 @@ impl WayfernManager {
 
     transport.shutdown().await;
 
-    // The exit's location goes into the mint, resolved here through the
-    // profile's own route, because the headless browser has no proxy and would
-    // resolve this machine instead. The engine then builds the device for the
-    // exit's country. Without a location the call is the same as before, and
-    // the launch-time refresh resolves the location later.
-    if use_identity_api {
-      if let (Some(geo), Some(params)) = (&exit_location, generate_params.as_object_mut()) {
-        if let Some(location) = Self::identity_location(geo).as_object() {
-          params.extend(location.clone());
-        }
+    let mut fingerprint = crate::zhiwen_engine::generate_device(os, &profile.version);
+    let geolocation_applied = match &exit_location {
+      Some(geo) => {
+        Self::write_geolocation(&mut fingerprint, geo);
+        true
       }
-      add_screen(&mut generate_params, config.screen, os);
-    }
-    let mut generate_result = self
-      .generate_device(&ws_url, use_identity_api, generate_params.clone())
-      .await;
-    // The server drops a token on a plan change and after a day, and the engine
-    // then reads a paid account as one without a plan. One new token, one try.
-    let refused_for_plan = generate_result.as_ref().is_err_and(|e| {
-      wayfern_failure(&e.to_string(), "", Some(os)).contains("\"WAYFERN_CROSS_OS_REQUIRES_PLAN\"")
-    });
-    if refused_for_plan {
-      if let Some(fresh) = crate::cloud_auth::CLOUD_AUTH
-        .wayfern_token_after_refusal(wayfern_token.as_deref())
-        .await
-      {
-        log::info!(
-          "Fingerprint generation retried with a new Wayfern token profile={}",
-          profile.id
-        );
-        generate_params["wayfernToken"] = json!(fresh);
-        generate_result = self
-          .generate_device(&ws_url, use_identity_api, generate_params)
-          .await;
-      }
-    }
-
-    let (fingerprint, identity_id, geolocation_applied) = match generate_result {
-      Ok(result) => {
-        // createIdentity returns { identityId, identity }; getFingerprint
-        // returns { fingerprint: {...} }. A bare object is tolerated so a
-        // response-shape change does not lose the device outright; an identity
-        // response missing identityId is rejected below instead, because a view
-        // with no UUID behind it is not reproducible.
-        let identity_id = result
-          .get("identityId")
-          .and_then(|v| v.as_str())
-          .map(str::to_string);
-        let fp = result
-          .get("identity")
-          .or_else(|| result.get("fingerprint"))
-          .cloned()
-          .unwrap_or(result);
-        // Normalize the fingerprint: convert JSON string fields to proper types
-        let mut normalized = Self::normalize_fingerprint(fp);
-
-        let geolocation_applied = match &exit_location {
-          Some(geo) => {
-            Self::write_geolocation(&mut normalized, geo);
-            true
-          }
-          None => false,
-        };
-
-        (normalized, identity_id, geolocation_applied)
-      }
-      Err(e) => {
-        session.stop().await;
-        let what = if use_identity_api {
-          "create identity"
-        } else {
-          "get fingerprint"
-        };
-        let detail = e.to_string();
-        let coded = explain_cross_os_refusal(wayfern_failure(
-          &detail,
-          "WAYFERN_FINGERPRINT_GENERATION_FAILED",
-          config.os.as_deref(),
-        ));
-        log::warn!(
-          "Fingerprint generation refused profile={} step=\"{what}\" err=\"{}\"",
-          profile.id,
-          crate::log_redaction::Plain(&cdp_error_message(&detail))
-        );
-        return Err(coded.into());
-      }
+      None => false,
     };
-
-    session.stop().await;
-
     let fingerprint_json = serde_json::to_string(&fingerprint)
       .map_err(|e| format!("Failed to serialize fingerprint: {e}"))?;
-
-    // The produced platform beside the requested OS: a device that came back
-    // as something else is only visible when both are on the line.
     log::info!(
-      "Fingerprint generated profile={} os={} platform={} identity={} geolocation={}",
+      "Fingerprint generated profile={} os={os} engine={} geolocation={geolocation_applied}",
       profile.id,
-      crate::log_redaction::Plain(os),
-      crate::log_redaction::Plain(
-        fingerprint
-          .get("platform")
-          .and_then(|p| p.as_str())
-          .unwrap_or("none")
-      ),
-      identity_id.is_some(),
-      if geolocation_applied {
-        "applied"
-      } else {
-        "skipped"
-      }
+      crate::zhiwen_engine::ENGINE_NAME
     );
-
-    if use_identity_api && identity_id.is_none() {
-      // Without the handle the stored fingerprint is not reproducible, which
-      // would leave a profile that silently changes device on every launch.
-      // The headless browser is already torn down by the `cleanup()` above.
-      return Err("Wayfern.createIdentity returned no identityId".into());
-    }
 
     Ok(GeneratedFingerprint {
       location: fingerprint.as_object().and_then(Self::location_of),
       fingerprint: fingerprint_json,
-      identity_id,
+      identity_id: None,
       geolocation_applied,
     })
   }
@@ -3058,7 +2912,18 @@ impl WayfernManager {
   /// stays for the profile creation that follows (`take_screen_helper`), so
   /// the create dialog holds one browser seat, and its identity is minted
   /// where the sizes are already measured.
+  /// fingerprint-chromium keeps the real screen, so there is no size to
+  /// choose.
   pub async fn screen_options(
+    &self,
+    _version: &str,
+    _os: &str,
+  ) -> Result<Option<Vec<ScreenSize>>, String> {
+    Ok(None)
+  }
+
+  #[allow(dead_code)]
+  async fn wayfern_screen_options(
     &self,
     version: &str,
     os: &str,
@@ -3442,45 +3307,6 @@ impl WayfernManager {
     // certain. An unrecognised `os`, a platform that maps to nothing, and a
     // profile with no stored device all fall through and let the browser
     // decide, so a mistake here can only ever cost the clearer error message.
-    if wayfern_token.is_none() {
-      let stored_device = config
-        .fingerprint
-        .as_deref()
-        .and_then(Self::fingerprint_object);
-      // An identity profile with no stored `os` claims the OS of the machine
-      // that created it, which is what its launch document names.
-      let identity_claim = (config.fingerprint.is_none()
-        && config
-          .identity_id
-          .as_deref()
-          .is_some_and(|id| !id.trim().is_empty()))
-      .then(|| profile.native_os());
-      let claimed = Self::claimed_operating_system(config, stored_device.as_ref())
-        .map(str::to_string)
-        .or(identity_claim);
-      if let Some(claimed) = claimed {
-        let host_os = crate::profile::types::get_host_os();
-        if claimed != host_os {
-          return Err(
-            crate::backend_error_with_detail("WAYFERN_CROSS_OS_REQUIRES_PLAN", &claimed).into(),
-          );
-        }
-      }
-    }
-
-    if wayfern_token.is_none()
-      && !Self::stored_object(config.identity_overrides.as_deref()).is_empty()
-      && crate::cloud_auth::CLOUD_AUTH
-        .can_use_cross_os_fingerprints()
-        .await
-    {
-      log::warn!(
-        "Launch refused, fingerprint edits need a Wayfern token that is not available profile={}",
-        profile.id
-      );
-      return Err(crate::backend_error("WAYFERN_PLAN_CHECK_UNAVAILABLE").into());
-    }
-
     if let Some(proxy) = proxy_url {
       // Map the local proxy scheme to the matching PAC directive. SOCKS5 lets
       // Chromium route UDP (QUIC/WebRTC) and resolve DNS through the proxy;
@@ -3644,6 +3470,16 @@ impl WayfernManager {
       config,
     ));
 
+    if let Some(device) = config
+      .fingerprint
+      .as_deref()
+      .and_then(Self::fingerprint_object)
+    {
+      args.extend(crate::zhiwen_engine::launch_switches(
+        &device,
+        config.os.as_deref(),
+      ));
+    }
     apply_launch_args(&mut args, &custom_launch_args);
     let mut command = TokioCommand::new(&executable_path);
     command
@@ -3912,78 +3748,12 @@ impl WayfernManager {
           Self::apply_failure_error(&detail, Self::claimed_operating_system(config, None)).into(),
         );
       }
-    } else if let Some(fingerprint_json) = &config.fingerprint {
-      Self::warn_on_screen_over_host(fingerprint_json, profile, _app_handle);
-
-      // Both stored shapes, the bare object and the legacy
-      // `{"fingerprint": {...}}` wrapper, are resolved by the same accessor the
-      // consistency gate reads, and nothing is defaulted in. A profile that
-      // declares no timezone is launched with none, which is exactly what the
-      // gate reports to the user.
-      let fingerprint_for_cdp = Self::launch_fingerprint_payload(fingerprint_json)?;
-
-      // Include wayfern token if available (enables cross-OS fingerprinting for paid users)
-      let wayfern_token = crate::cloud_auth::CLOUD_AUTH.get_wayfern_token().await;
-
-      // The device as donut holds it, for the diagnostic below.
-      let stored = fingerprint_for_cdp.as_object().cloned().unwrap_or_default();
-
-      let mut apply_params = fingerprint_for_cdp.clone();
-      if let Some(ref token) = wayfern_token {
-        if let Some(obj) = apply_params.as_object_mut() {
-          obj.insert("wayfernToken".to_string(), json!(token));
-        }
-      }
-
-      // An apply that never lands is the worst outcome this launch has: the
-      // window opens on an unmanaged device while every surface in the app
-      // still shows the profile's stored one. Track it so the launch can fail
-      // instead of reporting success.
-      let mut applied_ok = false;
-      let mut last_apply_error: Option<String> = None;
-
-      for target in &page_targets {
-        if let Some(ws_url) = &target.websocket_debugger_url {
-          match self
-            .send_cdp_command(ws_url, "Wayfern.setFingerprint", apply_params.clone())
-            .await
-          {
-            Ok(_) => {
-              applied_ok = true;
-            }
-            Err(e) => {
-              log::warn!(
-                "Fingerprint apply to a page failed profile={} err=\"{e}\"",
-                profile.id
-              );
-              last_apply_error = Some(e.to_string());
-            }
-          }
-        }
-      }
-
-      if !applied_ok {
-        // Includes `page_targets` being empty: there was no target to send to,
-        // so the device was never applied either. Kill the browser rather than
-        // leave a window running a device the user did not choose and the app
-        // does not know about.
-        let detail = last_apply_error
-          .unwrap_or_else(|| "the browser exposed no page target to apply it to".to_string());
-        log::warn!(
-          "Browser killed during launch profile={} pid={process_id:?} reason=fingerprint_not_applied",
-          profile.id
-        );
-        if let Some(pid) = process_id {
-          kill_browser_process(pid);
-        }
-        return Err(
-          Self::apply_failure_error(
-            &detail,
-            Self::claimed_operating_system(config, Some(&stored)),
-          )
-          .into(),
-        );
-      }
+    } else if config.fingerprint.is_some() {
+      log::debug!(
+        "Device applied by launch switches engine={} profile={}",
+        crate::zhiwen_engine::ENGINE_NAME,
+        profile.id
+      );
     } else {
       log::warn!(
         "No fingerprint stored, browser uses its default device profile={}",
@@ -4549,6 +4319,7 @@ struct ScreenChoice {
   kept: u64,
 }
 
+#[allow(dead_code)] // Wayfern only
 struct ScreenHelper {
   version: String,
   id: u64,
@@ -4585,6 +4356,7 @@ const SCREEN_HELPER_IDLE: Duration = Duration::from_secs(5 * 60);
 /// The helper browser for a creation on `version`, when one runs. Waits for
 /// sizes being read. A helper of another version is stopped, so a creation
 /// never runs beside it.
+#[allow(dead_code)] // Wayfern only
 pub(crate) async fn take_screen_helper(version: &str) -> Option<HeadlessWayfern> {
   let helper = SCREEN_CHOICE.lock().await.helper.take()?;
   let mut session = helper.session;

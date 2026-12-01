@@ -1529,7 +1529,7 @@ pub async fn start_api_server(
   port: Option<u16>,
   app_handle: tauri::AppHandle,
 ) -> Result<u16, String> {
-  let actual_port = port.unwrap_or(10108);
+  let actual_port = port.unwrap_or(10118);
   start_api_server_internal(actual_port, &app_handle).await
 }
 

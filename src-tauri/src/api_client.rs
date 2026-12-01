@@ -141,6 +141,9 @@ pub struct WayfernVersionInfo {
   /// gets its own install directory and counts as an update.
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub revision: Option<u32>,
+  /// SHA-256 of each download, by URL, as the release listing reports it.
+  #[serde(default, skip_serializing_if = "std::collections::HashMap::is_empty")]
+  pub digests: std::collections::HashMap<String, String>,
 }
 
 impl WayfernVersionInfo {
@@ -323,40 +326,29 @@ impl ApiClient {
           "Wayfern version from cache version={}",
           cached_version.version
         );
+        crate::zhiwen_engine::remember_digests(&cached_version);
         return Ok(cached_version);
       }
     }
 
-    let url = "https://donutbrowser.com/wayfern.json";
+    let (os, arch) = Self::get_platform_info();
+    let slot = format!("{os}-{arch}");
 
     let mut last_err = None;
     let mut proxy_err = None;
     let mut version_info: Option<WayfernVersionInfo> = None;
 
     for attempt in 1..=3 {
-      match self
-        .client
-        .get(url)
-        .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36")
-        .send()
-        .await
-      {
-        Ok(response) => {
-          if !response.status().is_success() {
-            last_err = Some(format!("HTTP {}", response.status().as_u16()));
-          } else {
-            match response.json::<WayfernVersionInfo>().await {
-              Ok(info) => {
-                version_info = Some(info);
-                break;
-              }
-              Err(e) => last_err = Some(format!("Failed to parse response: {e}")),
-            }
-          }
+      match crate::zhiwen_engine::fetch_manifest(&self.client, &slot).await {
+        Ok(info) => {
+          version_info = Some(info);
+          break;
         }
         Err(e) => {
-          log::debug!("Wayfern version fetch attempt failed attempt={attempt} err=\"{e}\"");
-          proxy_err = crate::system_proxy::explain(&e);
+          log::debug!("Engine version fetch attempt failed attempt={attempt} err=\"{e}\"");
+          if let Some(reqwest_err) = e.downcast_ref::<reqwest::Error>() {
+            proxy_err = crate::system_proxy::explain(reqwest_err);
+          }
           last_err = Some(e.to_string());
         }
       }

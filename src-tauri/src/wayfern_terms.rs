@@ -74,7 +74,14 @@ impl WayfernTermsManager {
     }
   }
 
+  /// fingerprint-chromium has no license prompt; Wayfern's terms do not
+  /// apply to it.
   pub fn is_terms_accepted(&self) -> bool {
+    true
+  }
+
+  #[allow(dead_code)]
+  fn wayfern_license_accepted(&self) -> bool {
     let license_file = self.get_license_file_path();
 
     if !license_file.exists() {
@@ -126,6 +133,11 @@ impl WayfernTermsManager {
   }
 
   pub async fn accept_terms(&self) -> Result<(), String> {
+    Ok(())
+  }
+
+  #[allow(dead_code)]
+  async fn run_wayfern_accept(&self) -> Result<(), String> {
     let executable_path = self.get_any_wayfern_executable().ok_or_else(|| {
       "No Wayfern browser downloaded. Please download a Wayfern browser version first.".to_string()
     })?;

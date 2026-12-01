@@ -38,7 +38,7 @@ const DEFAULTS: AppSettings = {
   set_as_default_browser: false,
   theme: "system",
   api_enabled: false,
-  api_port: 10108,
+  api_port: 10118,
 };
 
 /** A stored palette, or Tokyo Night when none is stored yet. */

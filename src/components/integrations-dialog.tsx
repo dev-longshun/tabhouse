@@ -132,7 +132,7 @@ export function IntegrationsDialog({
   const { t } = useTranslation();
   const [settings, setSettings] = useState<AppSettings>({
     api_enabled: false,
-    api_port: 10108,
+    api_port: 10118,
     api_token: undefined,
     mcp_remote_enabled: false,
   });
@@ -144,7 +144,7 @@ export function IntegrationsDialog({
   const [isAddingAll, setIsAddingAll] = useState(false);
   const [isSavingToolsets, setIsSavingToolsets] = useState(false);
   const [busyAgentIds, setBusyAgentIds] = useState<Set<string>>(new Set());
-  const [apiPortDraft, setApiPortDraft] = useState<string>("10108");
+  const [apiPortDraft, setApiPortDraft] = useState<string>("10118");
   const [remote, setRemote] = useState<McpRemoteStatus | null>(null);
   const [isRemoteStarting, setIsRemoteStarting] = useState(false);
   const [credential, setCredential] = useState<McpRemoteCredential | null>(

@@ -260,6 +260,12 @@ impl AppAutoUpdater {
     &self,
     manual: bool,
   ) -> Result<Option<AppUpdateInfo>, Box<dyn std::error::Error + Send + Sync>> {
+    // Upstream Donut releases would replace this fork, so there is nothing
+    // to update to.
+    if !cfg!(test) {
+      log::debug!("App update check skipped reason=fork manual={manual}");
+      return Ok(None);
+    }
     let started = std::time::Instant::now();
     let current_version = Self::get_current_version();
     let channel = if Self::is_nightly_build() {
