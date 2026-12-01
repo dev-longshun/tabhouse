@@ -376,6 +376,46 @@ fn give_portable_id(dir: &Path, profile_id: &str, ext_id: &str, profile_data_pat
   }
 }
 
+/// Whether the profile already has the extension staged at `dir`: its id
+/// (from the manifest `key`, or the path id it keeps) is in the profile's
+/// extension settings. Read before the launch, while those still describe the
+/// last one.
+pub(crate) fn installed_before(dir: &Path, profile_data_path: &Path) -> bool {
+  use base64::Engine;
+
+  let id = read_manifest_from_dir(dir)
+    .and_then(|manifest| manifest.get("key")?.as_str().map(str::to_string))
+    .and_then(|key| base64::engine::general_purpose::STANDARD.decode(key).ok())
+    .map(|key| extension_id_for_key(&key));
+  for file in ["Preferences", "Secure Preferences"] {
+    let Ok(contents) = fs::read_to_string(profile_data_path.join("Default").join(file)) else {
+      continue;
+    };
+    let Ok(prefs) = serde_json::from_str::<serde_json::Value>(&contents) else {
+      continue;
+    };
+    let Some(settings) = prefs
+      .pointer("/extensions/settings")
+      .and_then(|v| v.as_object())
+    else {
+      continue;
+    };
+    let known = match &id {
+      Some(id) => settings.contains_key(id),
+      None => settings.values().any(|entry| {
+        entry
+          .get("path")
+          .and_then(|p| p.as_str())
+          .is_some_and(|p| same_dir(p, dir))
+      }),
+    };
+    if known {
+      return true;
+    }
+  }
+  false
+}
+
 pub(crate) fn read_manifest_from_dir(dir: &Path) -> Option<serde_json::Value> {
   let contents = fs::read_to_string(dir.join("manifest.json")).ok()?;
   serde_json::from_str(&contents).ok()
@@ -2451,6 +2491,31 @@ pub async fn get_extension_group_for_profile(
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn an_extension_counts_as_installed_once_its_id_is_in_the_profile() {
+    use base64::Engine;
+    let root = tempfile::tempdir().unwrap();
+    let ext = root.path().join("ext");
+    fs::create_dir_all(&ext).unwrap();
+    let key = portable_manifest_key("p", "e");
+    let manifest = serde_json::json!({
+      "key": base64::engine::general_purpose::STANDARD.encode(&key)
+    });
+    fs::write(ext.join("manifest.json"), manifest.to_string()).unwrap();
+    let data = root.path().join("profile");
+    fs::create_dir_all(data.join("Default")).unwrap();
+    assert!(!installed_before(&ext, &data));
+    let prefs = serde_json::json!({
+      "extensions": { "settings": { extension_id_for_key(&key): { "path": "/elsewhere" } } }
+    });
+    fs::write(
+      data.join("Default").join("Secure Preferences"),
+      prefs.to_string(),
+    )
+    .unwrap();
+    assert!(installed_before(&ext, &data));
+  }
 
   #[test]
   fn extension_ids_follow_the_browser_derivation() {
