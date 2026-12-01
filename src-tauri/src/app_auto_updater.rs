@@ -39,7 +39,7 @@ The updater automatically detects how the application was installed:
 
 ## Update Process
 
-1. **Check**: Fetches releases from GitHub and from Donut's copy on donutbrowser.com, every hour
+1. **Check**: Fetches releases from this repository on GitHub, every hour
 2. **Filter**: Filters releases based on build type (stable vs nightly)
 3. **Compare**: Compares versions using semantic versioning or commit hashes
 4. **Download**: Downloads appropriate asset with progress tracking
@@ -115,11 +115,7 @@ fn null_as_empty<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<St
 }
 
 /// GitHub's API for this repository.
-const GITHUB_REPO_API: &str = "https://api.github.com/repos/donutbrowser/donutbrowser";
-/// Donut's copy of the newest stable and nightly releases, which the cloud
-/// reads from GitHub with a token. It still answers when GitHub refuses an
-/// address that many installs share (60 unauthenticated requests an hour).
-const DONUT_RELEASES_URL: &str = "https://api.donutbrowser.com/api/app-releases";
+const GITHUB_REPO_API: &str = "https://api.github.com/repos/dev-longshun/tabhouse";
 /// One release list is small; a source slower than this is skipped.
 const SOURCE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 /// How long after a check the next one runs.
@@ -260,12 +256,6 @@ impl AppAutoUpdater {
     &self,
     manual: bool,
   ) -> Result<Option<AppUpdateInfo>, Box<dyn std::error::Error + Send + Sync>> {
-    // Upstream Donut releases would replace this fork, so there is nothing
-    // to update to.
-    if !cfg!(test) {
-      log::debug!("App update check skipped reason=fork manual={manual}");
-      return Ok(None);
-    }
     let started = std::time::Instant::now();
     let current_version = Self::get_current_version();
     let channel = if Self::is_nightly_build() {
@@ -344,7 +334,7 @@ impl AppAutoUpdater {
     }
 
     let release_page_url = format!(
-      "https://github.com/donutbrowser/donutbrowser/releases/tag/{}",
+      "https://github.com/dev-longshun/tabhouse/releases/tag/{}",
       latest_release.tag_name
     );
 
@@ -437,19 +427,15 @@ impl AppAutoUpdater {
   }
 
   /// The releases of this build's channel from every source that answers,
-  /// newest first: GitHub and Donut's copy, asked at the same time. Fails
-  /// only when neither answers.
+  /// newest first, from GitHub.
   async fn fetch_app_releases(
     &self,
     nightly: bool,
   ) -> Result<Vec<AppRelease>, Box<dyn std::error::Error + Send + Sync>> {
-    let (github, donut) = tokio::join!(
-      self.fetch_github_releases(nightly),
-      self.fetch_donut_releases()
-    );
+    let github = self.fetch_github_releases(nightly).await;
     let mut lists = Vec::new();
     let mut failures = Vec::new();
-    for (source, fetched) in [("github", github), ("donutbrowser.com", donut)] {
+    for (source, fetched) in [("github", github)] {
       match fetched {
         Ok(releases) => lists.push((source, releases)),
         Err(e) => failures.push((source, e.to_string())),
@@ -501,25 +487,6 @@ impl AppAutoUpdater {
     } else {
       Ok(vec![response.json().await?])
     }
-  }
-
-  async fn fetch_donut_releases(
-    &self,
-  ) -> Result<Vec<AppRelease>, Box<dyn std::error::Error + Send + Sync>> {
-    let response = self
-      .client
-      .get(DONUT_RELEASES_URL)
-      .header(
-        "User-Agent",
-        format!("DonutBrowser/{}", Self::get_current_version()),
-      )
-      .timeout(SOURCE_TIMEOUT)
-      .send()
-      .await?;
-    if !response.status().is_success() {
-      return Err(format!("Donut releases request failed: {}", response.status()).into());
-    }
-    Ok(response.json().await?)
   }
 
   /// Determine if an update should be performed
