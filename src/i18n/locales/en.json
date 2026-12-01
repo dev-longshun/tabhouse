@@ -138,17 +138,17 @@
     "defaultBrowser": {
       "title": "Default Browser",
       "setAsDefault": "Set as default browser",
-      "description": "When set as default, Donut Browser will handle web links and allow you to choose which profile to use.",
-      "setSuccess": "Donut Browser is now your default browser",
+      "description": "When set as default, Tabhouse will handle web links and allow you to choose which profile to use.",
+      "setSuccess": "Tabhouse is now your default browser",
       "setFailed": "Could not set the default browser",
       "finishInSystemSettings": "Finish in Windows Settings",
-      "finishInSystemSettingsDescription": "Donut Browser is registered. Windows Settings is open: choose Donut Browser under Web browser to finish.",
-      "isDefault": "Donut Browser is your default browser",
-      "notDefault": "Donut Browser is not your default browser"
+      "finishInSystemSettingsDescription": "Tabhouse is registered. Windows Settings is open: choose Tabhouse under Web browser to finish.",
+      "isDefault": "Tabhouse is your default browser",
+      "notDefault": "Tabhouse is not your default browser"
     },
     "permissions": {
       "title": "System permissions",
-      "description": "These permissions allow browsers launched from Donut Browser to access system resources. Each website will still ask for your permission individually.",
+      "description": "These permissions allow browsers launched from Tabhouse to access system resources. Each website will still ask for your permission individually.",
       "microphone": "Microphone",
       "microphoneDescription": "Access to microphone for browser applications",
       "camera": "Camera",
@@ -194,7 +194,7 @@
       "trialExpired": "Trial expired",
       "trialExpiredDescription": "Personal use remains free. Commercial use requires a license.",
       "subscriptionActive": "{{plan}} plan is active",
-      "subscriptionActiveDescription": "Your Donut Browser subscription is active. Commercial use is licensed for the duration of your plan."
+      "subscriptionActiveDescription": "Your Tabhouse subscription is active. Commercial use is licensed for the duration of your plan."
     },
     "advanced": {
       "title": "Advanced",
@@ -208,7 +208,7 @@
       "logs": "Logs"
     },
     "disableAutoUpdates": "Disable app auto updates",
-    "disableAutoUpdatesDescription": "Donut Browser does not download or install its updates by itself. It still shows when a new version is available. Browser updates are not affected.",
+    "disableAutoUpdatesDescription": "Tabhouse does not download or install its updates by itself. It still shows when a new version is available. Browser updates are not affected.",
     "keepDecryptedProfilesInRam": "Keep decrypted profiles in RAM",
     "keepDecryptedProfilesInRamDescription": "Preserve the decrypted in-RAM copy of password-protected profiles between launches for faster startup. The on-disk copy stays encrypted regardless.",
     "privacy": {
@@ -244,7 +244,7 @@
       "title": "Sounds",
       "description": "Short, quiet sounds that tell you what happened.",
       "enabled": "Interface sounds",
-      "enabledDescription": "Sounds play only while the Donut window is in front.",
+      "enabledDescription": "Sounds play only while the Tabhouse window is in front.",
       "volume": "Volume",
       "preview": "Preview",
       "pack": "Sound pack",
@@ -280,17 +280,17 @@
     },
     "system": {
       "title": "System",
-      "launchAtLogin": "Open Donut at login",
-      "launchAtLoginDescription": "Donut starts when you sign in to your computer.",
+      "launchAtLogin": "Open Tabhouse at login",
+      "launchAtLoginDescription": "Tabhouse starts when you sign in to your computer.",
       "reopenRunning": "Reopen running profiles at start",
-      "reopenRunningDescription": "Profiles that were running when Donut closed start again when it opens.",
+      "reopenRunningDescription": "Profiles that were running when Tabhouse closed start again when it opens.",
       "notifications": "System notifications",
-      "notificationsDescription": "While Donut is in the background, your operating system tells you about events such as a failed launch or a question from an agent."
+      "notificationsDescription": "While Tabhouse is in the background, your operating system tells you about events such as a failed launch or a question from an agent."
     },
     "launches": {
       "title": "Launches",
       "delay": "Pause between launches",
-      "delayDescription": "How long Donut waits before it starts the next profile when you launch several.",
+      "delayDescription": "How long Tabhouse waits before it starts the next profile when you launch several.",
       "concurrency": "Profiles starting at once",
       "concurrencyDescription": "How many profiles can start at the same time. A lower number puts less load on your computer.",
       "seconds": "{{value}} s"
@@ -314,7 +314,7 @@
       "extensions": "Extensions"
     },
     "newProfile": "New",
-    "donutLogo": "Donut Browser logo",
+    "donutLogo": "Tabhouse logo",
     "scrollGroupsLeft": "Scroll groups left",
     "scrollGroupsRight": "Scroll groups right",
     "allGroups": "All groups"
@@ -445,9 +445,9 @@
       "stopFollower": "Following actions of {{leaderName}}",
       "desyncedTooltip": "Synchronization failed at {{url}}",
       "paidFeature": "Synchronizer is a paid feature",
-      "wayfernOnly": "Only Wayfern profiles can be synchronized",
+      "wayfernOnly": "Only Chromium profiles can be synchronized",
       "selectFollowers": "Select Follower Profiles",
-      "selectFollowersDesc": "Choose profiles that will mirror the actions of the leader profile. Only stopped Wayfern profiles can be selected.",
+      "selectFollowersDesc": "Choose profiles that will mirror the actions of the leader profile. Only stopped Chromium profiles can be selected.",
       "leader": "Leader",
       "follower": "Follower",
       "startSession": "Start Sync Session",
@@ -556,7 +556,7 @@
     "antiDetect": {
       "title": "Anti-Detect Browser",
       "description": "Choose a browser with anti-detection capabilities",
-      "chromium": "Wayfern",
+      "chromium": "Chromium",
       "badge": "Anti-Detect Browser"
     },
     "regular": {
@@ -593,7 +593,7 @@
       "createWhenReady": "The profile is created when {{browser}} finishes downloading."
     },
     "chromiumLabel": "Chromium",
-    "chromiumSubtitle": "Powered by Wayfern",
+    "chromiumSubtitle": "Powered by Chromium",
     "platformUnavailable": "{{browser}} is not available on your platform yet.",
     "passwordProtect": {
       "label": "Password protect this profile",
@@ -606,7 +606,7 @@
     "hourlyLimit": {
       "reached": "Your plan allows {{limit}} new profiles per hour. You can create the next one in about {{minutes}} min.",
       "warningTitle": "You're creating profiles too quickly",
-      "warning": "Wait a little. Creating too many profiles in one hour causes a block of 24 hours or more. During the block you cannot generate new identities. For a higher hourly limit, support Donut with a paid plan."
+      "warning": "Wait a little. Creating too many profiles in one hour causes a block of 24 hours or more. During the block you cannot generate new identities. For a higher hourly limit, support Tabhouse with a paid plan."
     },
     "group": {
       "notFound": "No groups found."
@@ -978,10 +978,10 @@
       "onThisComputer": "On this computer",
       "addToAll_one": "Add to all {{count}}",
       "addToAll_other": "Add to all {{count}}",
-      "addedToMany_one": "Added Donut to {{count}} app",
-      "addedToMany_other": "Added Donut to {{count}} apps",
-      "addFailed": "Could not add Donut to {{names}}.",
-      "noneFound": "No AI apps found on this computer. You can still add Donut to any of these.",
+      "addedToMany_one": "Added Tabhouse to {{count}} app",
+      "addedToMany_other": "Added Tabhouse to {{count}} apps",
+      "addFailed": "Could not add Tabhouse to {{names}}.",
+      "noneFound": "No AI apps found on this computer. You can still add Tabhouse to any of these.",
       "showMore_one": "Show {{count}} more client",
       "showMore_other": "Show {{count}} more clients",
       "showFewer": "Show fewer clients",
@@ -993,7 +993,7 @@
         "title": "Tools agents see",
         "description": "An agent loads a description of every tool it can see. Choose only the groups it needs, and it starts faster and has more room to work. Connected apps update at once.",
         "core": "Profiles, browser control and the tools that keep you in the loop are always on.",
-        "failed": "Could not update {{names}}. Remove Donut there and add it again.",
+        "failed": "Could not update {{names}}. Remove Tabhouse there and add it again.",
         "names": {
           "organize": {
             "label": "Organize",
@@ -1051,7 +1051,7 @@
     "apiToggleFailed": "Could not toggle API server",
     "apiStartFailed": "Could not start API server",
     "tokenCopied": "Token copied",
-    "mcpAcceptTermsFirst": "(Accept Wayfern terms in Settings first)",
+    "mcpAcceptTermsFirst": "(Accept Chromium terms in Settings first)",
     "apiRunningOn": "Running on",
     "apiExampleRequest": "Example request",
     "examples": {
@@ -1119,8 +1119,8 @@
     "tabRemote": "Remote MCP",
     "remote": {
       "enableLabel": "Remote control",
-      "enableDescription": "Let Donut cloud drive this browser, so an agent on donutbrowser.com can control it. Nothing listens for incoming connections: this app dials out and can hang up at any time.",
-      "signInRequired": "Sign in to your Donut account to use remote control.",
+      "enableDescription": "Let Tabhouse cloud drive this browser, so an agent on donutbrowser.com can control it. Nothing listens for incoming connections: this app dials out and can hang up at any time.",
+      "signInRequired": "Sign in to your Tabhouse account to use remote control.",
       "connected": "Connected as",
       "connecting": "Connecting as",
       "notConnected": "Not connected",
@@ -1151,7 +1151,7 @@
       "fxExportLabel": "fx export line",
       "credentialForget": "Forget",
       "credentialForgetTitle": "Forget the credential?",
-      "credentialForgetDescription": "Donut revokes the credential and removes it from this computer. Clients that use it stop working until you create a new one.",
+      "credentialForgetDescription": "Tabhouse revokes the credential and removes it from this computer. Clients that use it stop working until you create a new one.",
       "credentialForgotten": "Credential forgotten",
       "credentialForgetFailed": "Could not forget the credential"
     }
@@ -1168,7 +1168,7 @@
   },
   "config": {
     "wayfern": {
-      "title": "Wayfern Configuration",
+      "title": "Chromium Configuration",
       "fingerprint": {
         "title": "Fingerprint",
         "randomize": "Randomize on Launch",
@@ -1221,7 +1221,7 @@
       "sourcePlaceholder": "Select a profile to copy cookies from",
       "running": "(running)",
       "targetProfiles": "Target Profiles ({{count}})",
-      "noOtherTargets": "No other Wayfern profiles selected",
+      "noOtherTargets": "No other Chromium profiles selected",
       "selectSourceFirst": "Select a source profile first",
       "selectionStatus": "({{selected}} of {{total}} selected)",
       "searchPlaceholder": "Search domains or cookies...",
@@ -1443,7 +1443,7 @@
     "renameProfileFailed": "Could not rename profile: {{error}}",
     "killBrowserFailed": "Could not kill browser: {{error}}",
     "deleteSelectedProfilesFailed": "Could not delete selected profiles: {{error}}",
-    "cookieCopyUnsupportedBrowser": "Cookie copy only works with Wayfern profiles",
+    "cookieCopyUnsupportedBrowser": "Cookie copy only works with Chromium profiles",
     "updateSyncSettingsFailed": "Could not update sync settings",
     "cloneProfileFailed": "Could not clone profile: {{error}}",
     "loadSupportedBrowsersFailed": "Could not load supported browsers",
@@ -1460,7 +1460,7 @@
     "setProfilePasswordFailed": "Could not set profile password: {{error}}"
   },
   "browser": {
-    "wayfern": "Wayfern"
+    "wayfern": "Chromium"
   },
   "fingerprint": {
     "crossOsWarning": "Spoofing fingerprint for a different operating system is less reliable because it is impossible to perfectly mimic all underlying components. Use with caution.",
@@ -1586,7 +1586,7 @@
     "addFontsPlaceholder": "Add fonts...",
     "enterAsJson": "Enter {{title}} as JSON",
     "launchArgs": "Launch arguments",
-    "launchArgsDescription": "Enter one argument per line, as --name or --name=value. Only supported arguments are accepted, for example --disable-gpu, --mute-audio or --disable-features=Name. Donut controls the profile, proxy, window and debugging arguments.",
+    "launchArgsDescription": "Enter one argument per line, as --name or --name=value. Only supported arguments are accepted, for example --disable-gpu, --mute-audio or --disable-features=Name. Tabhouse controls the profile, proxy, window and debugging arguments.",
     "launchArgsSkipped": "Custom launch arguments were not used for {{profile}}. {{reason}}",
     "readingDevice": "Reading this profile's fingerprint…"
   },
@@ -1710,7 +1710,7 @@
       "security": "Encrypt the profile data with a password.",
       "launchHook": "Send a GET request to this URL every time the profile launches.",
       "requests": "Requests the browser makes while it runs. Credentials are hidden.",
-      "logs": "Donut's log lines about this profile."
+      "logs": "Tabhouse's log lines about this profile."
     },
     "badges": {
       "locked": "Locked",
@@ -1728,7 +1728,7 @@
       "unlockedDescription": "Its data stays decrypted until you lock it."
     },
     "fingerprint": {
-      "notSupported": "Fingerprint editing is only available for Wayfern profiles.",
+      "notSupported": "Fingerprint editing is only available for Chromium profiles.",
       "lockedTitle": "Viewing & editing the fingerprint is a Pro feature",
       "lockedDescription": "Your device information is protected in every profile. Viewing and editing a profile's fingerprint requires an active paid plan.",
       "customValuesKept": "Your custom fingerprint values are kept. They apply when the account has an active Pro plan."
@@ -1781,7 +1781,7 @@
   },
   "profileTransfer": {
     "exportTitle": "Export profile",
-    "archiveFilter": "Donut profile archive",
+    "archiveFilter": "Tabhouse profile archive",
     "exportDescription": "Write this profile to a file another machine can read. The archive carries its configuration and, if you ask for it, its browser data: cookies, logins and extension state.",
     "includeData": "Include the browser data",
     "protectedNotice": "This profile is password protected, so its data stays on this machine. The archive carries its configuration only.",
@@ -1854,8 +1854,8 @@
     "selectedFolder": "Selected folder",
     "selectFolder": "Choose folder",
     "linkFolder": "Load in place from this folder",
-    "linkFolderOff": "The folder is copied into Donut. The extension is portable and syncs to your other devices.",
-    "linkFolderOn": "Donut loads the extension straight from this folder on every launch. Your edits apply on the next browser start, but the extension stays on this machine and never syncs.",
+    "linkFolderOff": "The folder is copied into Tabhouse. The extension is portable and syncs to your other devices.",
+    "linkFolderOn": "Tabhouse loads the extension straight from this folder on every launch. Your edits apply on the next browser start, but the extension stays on this machine and never syncs.",
     "replaceSource": "Replace source",
     "linkedNoSync": "Linked extensions stay on this machine and can't sync.",
     "uploadFailed": "Could not add extension",
@@ -1888,7 +1888,7 @@
     "fromUrl": "From link",
     "fromUrlTooltip": "Add an extension from a Chrome Web Store link, an extension ID, or a direct .crx or .zip link",
     "urlPlaceholder": "Web Store link, extension ID, or .crx link",
-    "urlHint": "Donut downloads the package over HTTPS and reads its name and version before anything is saved.",
+    "urlHint": "Tabhouse downloads the package over HTTPS and reads its name and version before anything is saved.",
     "fetchExtension": "Fetch",
     "fetching": "Fetching…",
     "fetchedIdentity": "{{name}} · version {{version}}",
@@ -1963,7 +1963,7 @@
       "https": "Encrypted with DNS over HTTPS ({{server}}). Queries go through this profile's proxy or VPN. If the server does not answer, pages do not load.",
       "tls": "Encrypted with DNS over TLS ({{server}}). Queries go through this profile's proxy or VPN. If the server does not answer, pages do not load.",
       "tcp": "Not encrypted: plain DNS to {{server}}. The proxy can read and change the answers. If the server does not answer, pages do not load.",
-      "upgraded": "This address also serves encrypted DNS, so Donut uses it. Start with tcp:// to keep plain DNS."
+      "upgraded": "This address also serves encrypted DNS, so Tabhouse uses it. Start with tcp:// to keep plain DNS."
     }
   },
   "profileStatuses": {
@@ -1990,12 +1990,12 @@
     "deleteDescription": "Profiles with this status will have no status. You cannot undo this."
   },
   "startPages": {
-    "description": "Pages that every launch from Donut opens, one per line, instead of the last session. A run with its own URL opens only that URL.",
+    "description": "Pages that every launch from Tabhouse opens, one per line, instead of the last session. A run with its own URL opens only that URL.",
     "placeholder": "https://mail.example.com\nhttps://shop.example.com"
   },
   "totp": {
     "toolTitle": "2FA code",
-    "toolDescription": "Paste a 2FA key to see its current code. Donut does not keep the key.",
+    "toolDescription": "Paste a 2FA key to see its current code. Tabhouse does not keep the key.",
     "keyLabel": "2FA key",
     "keyPlaceholder": "Secret key or otpauth:// link",
     "expiresIn": "Changes in {{seconds}} s",
@@ -2125,7 +2125,7 @@
     "title": "Import browser profile",
     "autoDetect": "Auto-detect",
     "manualImport": "Manual import",
-    "donutArchive": "Donut archive",
+    "donutArchive": "Tabhouse archive",
     "detectedProfilesTitle": "Detected browser profiles",
     "scanning": "Scanning for browser profiles...",
     "noneFound": "No browser profiles found on your system.",
@@ -2293,8 +2293,8 @@
     }
   },
   "wayfernTerms": {
-    "title": "Wayfern Terms and Conditions",
-    "description": "Before using Donut Browser, you must read and agree to Wayfern's Terms and Conditions.",
+    "title": "Chromium Terms and Conditions",
+    "description": "Before using Tabhouse, you must read and agree to Chromium's Terms and Conditions.",
     "reviewLabel": "Read the Terms and Conditions at:",
     "agreeNotice": "By clicking \"I Accept\", you agree to be bound by these terms.",
     "acceptButton": "I Accept",
@@ -2305,7 +2305,7 @@
   "commercialTrial": {
     "title": "Commercial Trial Expired",
     "description": "Your 2-week commercial trial period has ended.",
-    "body": "If you are using Donut Browser for business purposes, you need to purchase a commercial license to continue. You can still use it for personal use for free.",
+    "body": "If you are using Tabhouse for business purposes, you need to purchase a commercial license to continue. You can still use it for personal use for free.",
     "understandButton": "I Understand",
     "failed": "Could not save acknowledgment",
     "tryAgain": "Try again"
@@ -2313,10 +2313,10 @@
   "permissionDialog": {
     "titleMicrophone": "Microphone Access Required",
     "titleCamera": "Camera Access Required",
-    "descMicrophone": "Donut Browser needs access to your microphone to enable microphone functionality in web browsers. Each website that wants to use your microphone will still ask for your permission individually.",
-    "descCamera": "Donut Browser needs access to your camera to enable camera functionality in web browsers. Each website that wants to use your camera will still ask for your permission individually.",
-    "grantedMicrophone": "Permission granted. Browsers launched from Donut Browser can now use your microphone.",
-    "grantedCamera": "Permission granted. Browsers launched from Donut Browser can now use your camera.",
+    "descMicrophone": "Tabhouse needs access to your microphone to enable microphone functionality in web browsers. Each website that wants to use your microphone will still ask for your permission individually.",
+    "descCamera": "Tabhouse needs access to your camera to enable camera functionality in web browsers. Each website that wants to use your camera will still ask for your permission individually.",
+    "grantedMicrophone": "Permission granted. Browsers launched from Tabhouse can now use your microphone.",
+    "grantedCamera": "Permission granted. Browsers launched from Tabhouse can now use your camera.",
     "notGrantedMicrophone": "Permission not granted. Click the button below to request access to your microphone.",
     "notGrantedCamera": "Permission not granted. Click the button below to request access to your camera.",
     "doneButton": "Done",
@@ -2492,7 +2492,7 @@
   },
   "appUpdate": {
     "toast": {
-      "updateFailed": "Could not update Donut Browser",
+      "updateFailed": "Could not update Tabhouse",
       "restartFailed": "Could not restart",
       "updateReady": "Update ready, restart to apply",
       "manualDownloadRequired": "Manual download required",
@@ -2609,7 +2609,7 @@
     "extensionNotADirectory": "That path is not a folder.",
     "extensionManifestMissing": "There is no manifest.json in that folder. Choose the folder that holds the extension's manifest.json.",
     "extensionManifestInvalid": "The manifest.json in that folder could not be read.",
-    "extensionDirTooLarge": "That folder is too large to copy into Donut (the limit is 256 MB and 20,000 files). Link it in place instead.",
+    "extensionDirTooLarge": "That folder is too large to copy into Tabhouse (the limit is 256 MB and 20,000 files). Link it in place instead.",
     "extensionPathHasComma": "That folder's path contains a comma, which Chromium cannot load. Rename or move the folder.",
     "extensionLinkRequiresDirectory": "Only a folder can be loaded in place. Turn linking off to add an archive.",
     "extensionLinkedCannotSync": "This extension is loaded from a folder on this machine, so there is nothing to sync.",
@@ -2624,18 +2624,18 @@
     "cookieImportProfileProtected": "Cannot import cookies into a password-protected profile. Remove the password first.",
     "cookieImportRemoteSession": "Cannot import cookies while a remote session owns this profile. Wait for it to finish syncing.",
     "cookieImportNoCookies": "No cookies were found in what you pasted.",
-    "selfHostedRequiresLogout": "Sign out of your Donut account before configuring a self-hosted server.",
+    "selfHostedRequiresLogout": "Sign out of your Tabhouse account before configuring a self-hosted server.",
     "fingerprintRequiresPro": "Viewing or editing the fingerprint requires an active paid plan. Protection is included on all plans.",
     "proxyNotWorking": "The selected proxy isn't working, so the profile wasn't created.",
     "proxyPaymentRequired": "The selected proxy requires payment (402). Its subscription may have expired. The profile was not created.",
     "vpnNotWorking": "The selected VPN isn't working, so the profile wasn't created.",
-    "camoufoxImportDeprecated": "Importing this profile type is no longer supported. Use Wayfern instead.",
+    "camoufoxImportDeprecated": "Importing this profile type is no longer supported. Use Chromium instead.",
     "updateChecksumsUnavailable": "The update {{version}} could not be verified because its checksum file could not be retrieved. The update was not installed; it will be retried later.",
     "updateChecksumMismatch": "The downloaded update file {{file}} failed checksum verification and was discarded. Try again.",
     "browserChecksumUnavailable": "{{browser}} {{version}} could not be verified because its checksum file could not be retrieved. The download was stopped; it will be retried later.",
     "browserChecksumMismatch": "The downloaded {{browser}} {{version}} archive failed checksum verification and was discarded. Try again.",
     "nameCannotBeEmpty": "Name cannot be empty",
-    "wayfernVersionNotAvailable": "Wayfern version {{requested}} is not available for download. The current version is {{current}}.",
+    "wayfernVersionNotAvailable": "Chromium version {{requested}} is not available for download. The current version is {{current}}.",
     "profileNameExists": "A profile named \"{{name}}\" already exists",
     "importSourceNotFound": "The source path does not exist",
     "importNoItems": "Nothing selected to import",
@@ -2650,25 +2650,25 @@
     "dnsRulesSaveFailed": "Could not save the DNS rules.",
     "dnsRulesExportFailed": "Could not export the DNS rules.",
     "fingerprintMatchFailed": "Couldn't match the fingerprint to the proxy.",
-    "proxySidecarVersionMismatch": "Some Donut Browser files are from different versions. Reinstall the latest update; your profiles will stay safe.",
-    "proxySidecarNotResponding": "The Donut proxy helper (donut-proxy) did not finish within {{seconds}} seconds. Security software may be holding it: allow donut-proxy in your antivirus, then try again.",
-    "wayfernNotResponding": "Wayfern started but did not answer within {{seconds}} seconds. Security software may be holding it, or it could not open its window. Allow Wayfern in your antivirus, then try again.",
+    "proxySidecarVersionMismatch": "Some Tabhouse files are from different versions. Reinstall the latest update; your profiles will stay safe.",
+    "proxySidecarNotResponding": "The Tabhouse proxy helper (donut-proxy) did not finish within {{seconds}} seconds. Security software may be holding it: allow donut-proxy in your antivirus, then try again.",
+    "wayfernNotResponding": "Chromium started but did not answer within {{seconds}} seconds. Security software may be holding it, or it could not open its window. Allow Chromium in your antivirus, then try again.",
     "updateProfilesRunning": "Stop all running profiles before installing the update.",
-    "updatePreparationFailed": "Donut Browser could not safely stop a background network process. Restart your computer, then try the update again.",
-    "portableUpdateFailed": "Donut Browser could not replace its files in the portable folder and kept the current version. Close programs that use files in that folder, then restart again.",
-    "wayfernTermsRequired": "Accept the Wayfern Terms and Conditions to use Wayfern.",
+    "updatePreparationFailed": "Tabhouse could not safely stop a background network process. Restart your computer, then try the update again.",
+    "portableUpdateFailed": "Tabhouse could not replace its files in the portable folder and kept the current version. Close programs that use files in that folder, then restart again.",
+    "wayfernTermsRequired": "Accept the Chromium Terms and Conditions to use Chromium.",
     "apiPortUnavailable": "The API server could not find an available port.",
     "mcpAgentUnknown": "This MCP client is not supported.",
-    "mcpAgentInstallFailed": "Could not add Donut Browser to the MCP client: {{detail}}",
-    "mcpAgentRemoveFailed": "Could not remove Donut Browser from the MCP client: {{detail}}",
+    "mcpAgentInstallFailed": "Could not add Tabhouse to the MCP client: {{detail}}",
+    "mcpAgentRemoveFailed": "Could not remove Tabhouse from the MCP client: {{detail}}",
     "vlessConfigInvalid": "The share link is invalid.",
     "xrayUnavailable": "Xray-core is unavailable on this system.",
     "xrayUnsupportedOs": "VLESS, VMess, Trojan and Hysteria2 proxies require macOS 12 or newer.",
     "xrayStartFailed": "Xray-core could not start.",
-    "cloudNotSignedIn": "Sign in to your Donut Browser account to use this.",
-    "cloudUnreachable": "Could not reach Donut Browser's servers. Check your connection and try again.",
+    "cloudNotSignedIn": "Sign in to your Tabhouse account to use this.",
+    "cloudUnreachable": "Could not reach Tabhouse's servers. Check your connection and try again.",
     "cloudRequestFailed": "The request failed. Try again in a moment.",
-    "cloudBrowserUpdating": "The cloud browser is updating to your Wayfern version. Try again in a few minutes.",
+    "cloudBrowserUpdating": "The cloud browser is updating to your Chromium version. Try again in a few minutes.",
     "remoteRateLimited": "Too many requests. Wait a moment and try again.",
     "remoteNoCapacity": "No remote host is free right now. Try again in a few minutes.",
     "remoteNotEntitled": "Your plan does not include remote execution.",
@@ -2712,20 +2712,20 @@
     "vpnWorkerStartFailed": "Couldn't start the VPN connection: {{detail}}",
     "exitProbeFailed": "Couldn't reach the proxy exit node to check its location.",
     "vlessUnsupported": {
-      "security": "This link uses a security setting Donut does not support. Donut supports none, TLS and REALITY, and REALITY only over RAW (TCP), gRPC or XHTTP.",
-      "flow": "This link uses a flow Donut does not support. XTLS Vision works only with VLESS over RAW (TCP) with TLS or REALITY.",
-      "transport": "This link uses a transport, or a transport mode, that Donut does not support. Donut supports RAW (TCP), WebSocket, gRPC, HTTPUpgrade and XHTTP, but not mKCP, HTTP/2 or QUIC.",
-      "encryption": "This link uses an encryption setting Donut does not support.",
-      "headerType": "This link uses a header obfuscation Donut does not support.",
-      "fingerprint": "This link asks for a TLS fingerprint Donut does not support.",
+      "security": "This link uses a security setting Tabhouse does not support. Tabhouse supports none, TLS and REALITY, and REALITY only over RAW (TCP), gRPC or XHTTP.",
+      "flow": "This link uses a flow Tabhouse does not support. XTLS Vision works only with VLESS over RAW (TCP) with TLS or REALITY.",
+      "transport": "This link uses a transport, or a transport mode, that Tabhouse does not support. Tabhouse supports RAW (TCP), WebSocket, gRPC, HTTPUpgrade and XHTTP, but not mKCP, HTTP/2 or QUIC.",
+      "encryption": "This link uses an encryption setting Tabhouse does not support.",
+      "headerType": "This link uses a header obfuscation Tabhouse does not support.",
+      "fingerprint": "This link asks for a TLS fingerprint Tabhouse does not support.",
       "sni": "The link is missing a valid server name (sni).",
       "publicKey": "The link is missing the REALITY public key (pbk).",
-      "obfs": "This Hysteria2 link uses an obfuscation Donut does not support. Donut supports Salamander only.",
+      "obfs": "This Hysteria2 link uses an obfuscation Tabhouse does not support. Tabhouse supports Salamander only.",
       "scheme": "That is not a supported share link. It must start with vless://, vmess://, trojan://, hysteria2:// or hy2://.",
-      "parameter": "The link contains an option Donut does not support.",
+      "parameter": "The link contains an option Tabhouse does not support.",
       "malformed": "The share link is invalid."
     },
-    "camoufoxRemoved": "Camoufox is no longer supported. Recreate this profile with Wayfern.",
+    "camoufoxRemoved": "Camoufox is no longer supported. Recreate this profile with Chromium.",
     "noE2ePasswordSet": "No end-to-end encryption password is set. Set one before syncing encrypted data.",
     "importSourceNotChromium": "This folder is not a Chromium browser profile",
     "importSourceNotChromiumNamed": "{{family}} profiles cannot be imported; only Chromium-based browsers are supported",
@@ -2734,7 +2734,7 @@
     "wayfernFingerprintGenerationFailed": "Could not create a fingerprint for this profile. {{detail}}",
     "wayfernGenerationLimitReached": "Temporary fingerprint generation limit reached. Try again later.",
     "wayfernCrossOsRequiresPlan": "This profile runs as {{detail}}, and this computer runs another operating system. Opening it here needs a Pro or Team plan.",
-    "wayfernCrossOsPrimaryDevice": "This profile runs as {{detail}}. Profiles for another operating system run only on your primary device. Sign out of Donut Browser on your other computers, then try again.",
+    "wayfernCrossOsPrimaryDevice": "This profile runs as {{detail}}. Profiles for another operating system run only on your primary device. Sign out of Tabhouse on your other computers, then try again.",
     "wayfernIdentityRefused": "The browser did not start on this profile's identity, so it was closed. {{detail}}",
     "wayfernInstanceLimitReached": "Too many browsers are open for your plan. Close a browser and try again.",
     "tooManyBrowsersRunning": "Close one browser window to continue.",
@@ -2750,20 +2750,20 @@
     "profileExportFailed": "This profile could not be exported. {{detail}}",
     "profileExportTooLarge": "This profile is too large to export. Clear some of its browsing data and try again.",
     "profileImportFailed": "This archive could not be read. {{detail}}",
-    "profileImportTooNew": "This archive was written by a newer version of Donut Browser. Update the app and try again.",
+    "profileImportTooNew": "This archive was written by a newer version of Tabhouse. Update the app and try again.",
     "profileImportUnsafeArchive": "This archive tries to write outside the profile folder, so it was refused.",
     "recordingAlreadyRunning": "A recording is already running. Stop it before starting another.",
     "profileNotRunning": "This profile's browser is not running. Start it first.",
-    "wayfern152Required": "Recording needs Wayfern 152 or newer. Update the browser for this profile.",
+    "wayfern152Required": "Recording needs Chromium 152 or newer. Update the browser for this profile.",
     "recordingFailed": "The recording could not be started. {{detail}}",
-    "mcpRemoteRequiresSignIn": "Sign in to your Donut account before enabling remote control.",
-    "mcpRemoteUnauthorized": "Donut cloud refused this device's credentials. Sign out and sign in again.",
-    "mcpRemoteSlotTaken": "Another Donut instance on this account is already connected. Only one at a time can be controlled remotely.",
+    "mcpRemoteRequiresSignIn": "Sign in to your Tabhouse account before enabling remote control.",
+    "mcpRemoteUnauthorized": "Tabhouse cloud refused this device's credentials. Sign out and sign in again.",
+    "mcpRemoteSlotTaken": "Another Tabhouse instance on this account is already connected. Only one at a time can be controlled remotely.",
     "mcpRemoteNotEntitled": "Your plan does not include remote MCP.",
-    "mcpRemoteUnreachable": "Cannot reach Donut cloud right now. Reconnecting automatically.",
+    "mcpRemoteUnreachable": "Cannot reach Tabhouse cloud right now. Reconnecting automatically.",
     "mcpRemoteKeyMissing": "This device has no remote MCP credential yet. Create one first, then add the client again.",
     "mcpRemoteKeyLimit": "This account already has the most MCP credentials it can hold. Revoke one on the account page and try again.",
-    "mcpRemoteKeyUnavailable": "Donut cloud could not issue an MCP credential right now. Try again in a moment.",
+    "mcpRemoteKeyUnavailable": "Tabhouse cloud could not issue an MCP credential right now. Try again in a moment.",
     "urlSchemeNotAllowed": "Only http and https addresses can be opened.",
     "toolIsLocalOnly": "That action needs a file on this computer, so it cannot be done remotely.",
     "typingTooLong": "That text would take about {{seconds}} seconds to type, and a single request may take at most {{limit}}. Send it in smaller pieces.",
@@ -2810,12 +2810,12 @@
     "syncDisplayTooSmall": "The display is too small for {{windows}} windows in that layout.",
     "syncArrangeFailed": "No window could be moved.",
     "extensionPathInvalid": "That path is not allowed: it contains '..'.",
-    "systemProxyUnreachable": "Donut could not connect through the system proxy {{proxy}}. Fix or turn off the proxy in your system network settings, then try again.",
+    "systemProxyUnreachable": "Tabhouse could not connect through the system proxy {{proxy}}. Fix or turn off the proxy in your system network settings, then try again.",
     "profileRouteRequired": "This profile has no proxy or VPN. Launches without one are blocked in Settings, under Privacy.",
     "profileRouteUnavailable": "The proxy or VPN of this profile is not available, so the launch was stopped to keep your IP address hidden. Assign a working proxy or VPN to the profile.",
     "wayfernLaunchArgsRequiresPro": "Custom launch arguments require Pro or a higher plan. Clear the arguments or upgrade your plan.",
     "wayfernLaunchArgInvalid": "Use --name or --name=value for each argument. Control characters are not permitted.",
-    "wayfernLaunchArgReserved": "Donut controls {{argument}}. Remove this argument.",
+    "wayfernLaunchArgReserved": "Tabhouse controls {{argument}}. Remove this argument.",
     "wayfernLaunchArgNotAllowed": "{{argument}} is not a supported launch argument. Remove it.",
     "wayfernLaunchArgValueInvalid": "The value of {{argument}} is not supported.",
     "wayfernLaunchArgsLimit": "Use at most {{count}} launch arguments, each up to {{length}} characters.",
@@ -2839,7 +2839,7 @@
     "proxyRotationUrlMissing": "This proxy has no change IP link. Add one when you edit the proxy.",
     "proxyRotationFailed": "The provider refused the IP change (HTTP {{status}}).",
     "proxyRotationTimeout": "The provider did not answer the IP change within 30 seconds.",
-    "proxyRotationUnreachable": "Donut could not reach the provider's change IP link.",
+    "proxyRotationUnreachable": "Tabhouse could not reach the provider's change IP link.",
     "startUrlInvalid": "\"{{url}}\" is not a web page. Start pages must be http:// or https:// addresses.",
     "bypassRuleInvalid": "\"{{rule}}\" is not a valid bypass rule. Use a domain, an IP address, a range such as 10.0.0.0/8, or a regex.",
     "startUrlsTooMany": "A profile can have at most 20 start pages.",
@@ -2868,7 +2868,7 @@
     "localStorageBrowserRunning": "Close the browser before you import a storage state.",
     "localStorageRemoteSession": "A remote session owns this profile. Wait until its work is back here.",
     "scheduledAutomationNotEntitled": "Scheduled recipes are part of Solo, Pro, Team and Enterprise.",
-    "agentScheduleInvalid": "Donut cloud did not accept this schedule. Check the days, the time and the profiles.",
+    "agentScheduleInvalid": "Tabhouse cloud did not accept this schedule. Check the days, the time and the profiles.",
     "agentScheduleNotFound": "This schedule no longer exists.",
     "teamRoleReadOnly": "Your team role can open profiles but not change them. Ask a team owner or admin.",
     "teamActivityForbidden": "Only team owners and admins can see the team's activity.",
@@ -2889,18 +2889,18 @@
     "restorePointsUnsupported": "The sync server is too old for restore points. Update it.",
     "restorePointFailed": "The restore point failed: {{detail}}",
     "restorePointsNeedSync": "Restore points need sync on for this profile.",
-    "accountSyncSignInRequired": "Sign in to your Donut account to use your own sync server.",
+    "accountSyncSignInRequired": "Sign in to your Tabhouse account to use your own sync server.",
     "accountSyncPlanRequired": "Your own sync server needs a paid plan.",
     "syncServerUrlInvalid": "Enter the full server address, for example https://sync.example.com.",
     "syncServerUnreachable": "Could not connect to the sync server.",
     "syncServerStorageUnreachable": "The sync server answers, but this computer cannot connect to its storage at {{endpoint}}.",
-    "syncServerNoAccounts": "This server does not accept Donut accounts. Set SYNC_PUBLIC_URL on the server.",
+    "syncServerNoAccounts": "This server does not accept Tabhouse accounts. Set SYNC_PUBLIC_URL on the server.",
     "syncServerAddressMismatch": "The server's address is {{address}}. Enter that address.",
-    "remoteNeedsDonutSync": "Remote sessions and Cookie Bot get profiles from Donut cloud sync. This computer syncs with your own server.",
-    "accountSyncUnavailable": "Donut cannot sign in to your own server yet. Try again later.",
+    "remoteNeedsDonutSync": "Remote sessions and Cookie Bot get profiles from Tabhouse cloud sync. This computer syncs with your own server.",
+    "accountSyncUnavailable": "Tabhouse cannot sign in to your own server yet. Try again later.",
     "selfHostedTeamSeat": "Team accounts cannot sync with a server that uses a sync token.",
     "agentTargetInvalid": "Choose where the recipe runs: on this computer or on the remote fleet.",
-    "agentTargetOffline": "This computer is not connected to Donut cloud. Turn on remote control in Integrations, then try again.",
+    "agentTargetOffline": "This computer is not connected to Tabhouse cloud. Turn on remote control in Integrations, then try again.",
     "agentPlatformInvalid": "The remote fleet cannot run this profile's operating system.",
     "agentRunLimitReached": "Too many runs are in progress. Wait for one to finish, then try again.",
     "remoteRequiresCloudSync": "Turn on cloud sync for this profile first. A remote host has no other way to get it.",
@@ -2936,7 +2936,7 @@
     "agentNotEntitled": "The agent is not available on this account.",
     "noCredits": "No credits are left for the agent.",
     "taskBudget": "The task reached its credit cap.",
-    "agentUnsupported": "This browser version cannot run the agent. Update Wayfern.",
+    "agentUnsupported": "This browser version cannot run the agent. Update Chromium.",
     "agentBusy": "This profile is already running a task.",
     "agentTokenRequired": "The agent could not sign in. Try again.",
     "agentEngineFailed": "The agent could not do that.",
@@ -2956,8 +2956,8 @@
     "agentBatchNotFound": "That run is no longer in the list.",
     "agentActionInvalid": "The agent does not know that action.",
     "siteStorageNotFound": "This site data is no longer in the profile.",
-    "siteStorageUnsafePath": "This site data links outside the profile folder, so Donut did not change it.",
-    "siteStorageIoFailed": "Donut could not change the site data: {{detail}}",
+    "siteStorageUnsafePath": "This site data links outside the profile folder, so Tabhouse did not change it.",
+    "siteStorageIoFailed": "Tabhouse could not change the site data: {{detail}}",
     "agentChatNotFound": "This chat no longer exists.",
     "profileLeaseHeld": "This profile is open on {{device}}. It becomes free at {{time}}, or when that device closes it.",
     "profileStillSyncing": "This profile is still syncing. Try again shortly.",
@@ -2965,13 +2965,13 @@
     "extensionUpdateCheckFailed": "Could not check the Chrome Web Store for updates.",
     "extensionNotFromStore": "This extension did not come from the Chrome Web Store.",
     "extensionUpdateNeedsConsent": "The new version asks for more access: {{permissions}}",
-    "bookmarksFileInvalid": "Donut cannot read bookmarks from this file. Use Chrome's Bookmarks file or an exported HTML file.",
+    "bookmarksFileInvalid": "Tabhouse cannot read bookmarks from this file. Use Chrome's Bookmarks file or an exported HTML file.",
     "previewsNotEntitled": "Live previews need the Pro plan or higher.",
     "agentRoutineLimit": "You have the maximum number of routines. Delete one to add a new one.",
     "agentScheduleTooOften": "A routine can run at most once every 5 minutes.",
-    "desktopOffline": "Donut was not open at the scheduled time.",
-    "desktopRefused": "Donut could not start this run.",
-    "runLost": "Donut stopped reporting on this run.",
+    "desktopOffline": "Tabhouse was not open at the scheduled time.",
+    "desktopRefused": "Tabhouse could not start this run.",
+    "runLost": "Tabhouse stopped reporting on this run.",
     "freeCreditsPending": "Your free credits are not ready yet. New accounts get them after a short check.",
     "agentColumnDuplicate": "Each column needs its own name.",
     "agentExportFailed": "The file could not be saved.",
@@ -3006,7 +3006,7 @@
       "importProfileHint": "Bring profiles from another tool",
       "keyboardShortcuts": "Keyboard shortcuts",
       "keyboardShortcutsHint": "View all shortcuts",
-      "about": "About Donut Browser",
+      "about": "About Tabhouse",
       "aboutHint": "Version and app information",
       "trash": "Trash",
       "trashHint": "Restore deleted profiles",
@@ -3088,7 +3088,7 @@
     },
     "selfHosted": {
       "title": "Self-hosted sync server",
-      "description": "Point Donut at your own donut-sync server to sync profiles, proxies, groups, and extensions without using the hosted cloud.",
+      "description": "Point Tabhouse at your own donut-sync server to sync profiles, proxies, groups, and extensions without using the hosted cloud.",
       "connectionStatus": "Connection:",
       "statusUnknown": "Untested",
       "testConnection": "Test connection",
@@ -3099,11 +3099,11 @@
     "automationActiveHere": "Browser automation is active on this device.",
     "viewTeamUsage": "View team usage",
     "ownServer": {
-      "donutCloud": "Donut cloud",
-      "accountsOn": "This server accepts Donut accounts.",
-      "cloudOnly": "Remote sessions and Cookie Bot need Donut cloud sync.",
+      "donutCloud": "Tabhouse cloud",
+      "accountsOn": "This server accepts Tabhouse accounts.",
+      "cloudOnly": "Remote sessions and Cookie Bot need Tabhouse cloud sync.",
       "teamNote": "All members of your team must use the same server.",
-      "backToCloud": "Syncing with Donut cloud again.",
+      "backToCloud": "Syncing with Tabhouse cloud again.",
       "label": "Sync server",
       "change": "Change",
       "remove": "Remove",
@@ -3170,7 +3170,7 @@
       "stopProfile": "Stop {{name}}",
       "profileInfo": "Info: {{name}}",
       "createProfile": "Create profile",
-      "about": "About Donut Browser",
+      "about": "About Tabhouse",
       "agentChat": "New agent chat",
       "showWindow": "Show the window of {{name}}"
     },
@@ -3276,13 +3276,13 @@
     "zoomReset": "Default interface size"
   },
   "closeConfirm": {
-    "title": "Close Donut Browser?",
+    "title": "Close Tabhouse?",
     "description": "Would you like to send the app to the system tray or quit?",
     "minimize": "Minimize to Tray",
     "quit": "Quit"
   },
   "tray": {
-    "show": "Show Donut Browser",
+    "show": "Show Tabhouse",
     "quit": "Quit"
   },
   "onboarding": {
@@ -3292,7 +3292,7 @@
     }
   },
   "welcome": {
-    "title": "Welcome to Donut Browser",
+    "title": "Welcome to Tabhouse",
     "tagline": "An open-source anti-detect browser for managing many identities at once.",
     "skip": "Skip",
     "next": "Next",
@@ -3304,7 +3304,7 @@
     },
     "license": {
       "title": "Licensing",
-      "body": "Donut Browser is open source and free to use.",
+      "body": "Tabhouse is open source and free to use.",
       "agree": "I understand",
       "personalTitle": "Personal use",
       "personalDesc": "Free forever.",
@@ -3315,7 +3315,7 @@
   },
   "wayfernBlocked": {
     "title": "Not your primary device",
-    "description": "Browser automation and profiles for another operating system run only on your primary device. Sign out of Donut Browser on your other computers, then try again."
+    "description": "Browser automation and profiles for another operating system run only on your primary device. Sign out of Tabhouse on your other computers, then try again."
   },
   "profileGenerationLimit": {
     "title": "Hourly profile limit reached",
@@ -3329,7 +3329,7 @@
     "saveFailed": "Could not save configuration"
   },
   "cookieCopy": {
-    "noOtherTargets": "No other Wayfern profiles selected"
+    "noOtherTargets": "No other Chromium profiles selected"
   },
   "about": {
     "website": "Website",
@@ -3378,7 +3378,7 @@
       "hint": "Drag to turn it. Click to take a bite.",
       "status_one": "{{count}} bite · {{left}}% left",
       "status_other": "{{count}} bites · {{left}}% left",
-      "label": "Donut, {{left}}% left",
+      "label": "Tabhouse, {{left}}% left",
       "description": "A 3D donut drawn with text characters. Drag it or use the arrow keys to turn it. Click it or press Space to take a bite.",
       "eaten": "Only crumbs left.",
       "bakeAnother": "Bake another",
@@ -3705,7 +3705,7 @@
       "quotaExhausted": "Remote hours used up",
       "profileLocked": "The profile was open somewhere else",
       "noCapacity": "No machine was free",
-      "cloudBrowserUpdating": "The cloud browser was updating to your Wayfern version",
+      "cloudBrowserUpdating": "The cloud browser was updating to your Chromium version",
       "managerError": "The fleet could not start the browser",
       "budgetExceeded": "The run's time budget ran out",
       "browsingIncomplete": "The browser opened but the browsing did not finish",
@@ -3744,16 +3744,16 @@
     "vpnExtensionConfirmed": "Known VPN or proxy tool",
     "vpnExtensionLikely": "Looks like a VPN or proxy tool",
     "vpnExtensionCapability": "Holds the proxy permission",
-    "vpnExtensionExplainer": "If one of these routes your traffic elsewhere, the browser's real location will no longer match the timezone, language and geolocation this profile was created with, and Donut cannot detect that from the outside.",
+    "vpnExtensionExplainer": "If one of these routes your traffic elsewhere, the browser's real location will no longer match the timezone, language and geolocation this profile was created with, and Tabhouse cannot detect that from the outside.",
     "proxyCapableHeading": "Extensions that can change the proxy",
-    "proxyCapableIntro": "These don't look like VPNs, but they hold Chromium's proxy permission, which download managers and debugging tools need too. Donut cannot tell whether any of them is using it:",
-    "sourceDonut": "Managed by Donut",
+    "proxyCapableIntro": "These don't look like VPNs, but they hold Chromium's proxy permission, which download managers and debugging tools need too. Tabhouse cannot tell whether any of them is using it:",
+    "sourceDonut": "Managed by Tabhouse",
     "sourceBrowser": "Installed in the profile",
     "measurementUnreliable": "An extension in this profile holds the proxy permission, so the exit check may not describe the route the browser actually takes.",
-    "scanIncompleteEncrypted": "This profile is encrypted, so only Donut-managed extensions could be checked.",
-    "scanIncompleteEphemeral": "This profile has no data yet, so only Donut-managed extensions could be checked.",
+    "scanIncompleteEncrypted": "This profile is encrypted, so only Tabhouse-managed extensions could be checked.",
+    "scanIncompleteEphemeral": "This profile has no data yet, so only Tabhouse-managed extensions could be checked.",
     "scanIncompletePartial": "The extension scan was cut short, so some extensions may not be listed.",
-    "probePending": "The proxy exit hasn't been measured yet. Donut will check it while starting and stop if it doesn't match.",
+    "probePending": "The proxy exit hasn't been measured yet. Tabhouse will check it while starting and stop if it doesn't match.",
     "launchAnyway": "Launch anyway",
     "dontBlockAgain": "Don't block again for this exact mismatch",
     "dontWarnExtensions": "Don't warn again about these extensions",
@@ -3761,7 +3761,7 @@
     "cancelledSummary": "{{cancelled}} of {{total}} launches cancelled",
     "vpnExtensionEntry": " {{version}}: {{capability}}, {{source}}",
     "vpnExtensionEntryNoVersion": ": {{capability}}, {{source}}",
-    "scanIncompleteMissing": "This profile has not been launched yet, so only Donut-managed extensions could be checked.",
+    "scanIncompleteMissing": "This profile has not been launched yet, so only Tabhouse-managed extensions could be checked.",
     "exitUnverifiedTimezone": "This profile's fingerprint declares no timezone, so the exit check cannot verify one. The launch isn't blocked, but nothing was compared either.",
     "exitUnverifiedLanguage": "This profile's fingerprint language cannot be compared against the exit country, so that check is unverified rather than passed.",
     "routeProxyHeading": "Proxy does not respond",
@@ -3959,19 +3959,19 @@
     },
     "setup": {
       "signedOutTitle": "Sign in to work with your agent",
-      "signedOutBody": "Your agent reaches Donut through your Donut account. Sign in to connect it.",
+      "signedOutBody": "Your agent reaches Tabhouse through your Tabhouse account. Sign in to connect it.",
       "signedOutAction": "Open account",
       "planTitle": "Remote control is not part of your plan",
       "planBody": "Connecting your own agent needs a plan that includes remote control.",
       "planAction": "Open account",
       "remoteOffTitle": "Remote control is off",
-      "remoteOffBody": "Your agent connects to Donut through remote control. Turn it on, then add Donut to your agent.",
+      "remoteOffBody": "Your agent connects to Tabhouse through remote control. Turn it on, then add Tabhouse to your agent.",
       "remoteOffAction": "Turn on remote control",
-      "remoteOffInline": "Remote control is off, so your agents cannot reach Donut right now.",
+      "remoteOffInline": "Remote control is off, so your agents cannot reach Tabhouse right now.",
       "waitingTitle": "Waiting for your agent",
-      "waitingBody": "Add Donut to your agent, then paste the instructions below into it so it checks in with you while it works.",
+      "waitingBody": "Add Tabhouse to your agent, then paste the instructions below into it so it checks in with you while it works.",
       "starterLabel": "Instructions for your agent",
-      "starter": "You can control my Donut Browser profiles with the Donut tools. When you start, and between steps, call get_human_updates to read my notes and to see which profiles I am using. If you are not sure what to do, ask me with ask_human. If a page needs a person, such as a sign-in, a verification or a payment, call request_human_help and wait until I hand the profile back. During long jobs, call report_progress so I can see how far you are.",
+      "starter": "You can control my Tabhouse profiles with the Tabhouse tools. When you start, and between steps, call get_human_updates to read my notes and to see which profiles I am using. If you are not sure what to do, ask me with ask_human. If a page needs a person, such as a sign-in, a verification or a payment, call request_human_help and wait until I hand the profile back. During long jobs, call report_progress so I can see how far you are.",
       "starterCopied": "Instructions copied"
     },
     "request": {
@@ -4010,7 +4010,7 @@
       "progress": "{{done}} of {{total}}",
       "showEarlier": "Show earlier ({{count}})",
       "hideEarlier": "Hide earlier",
-      "website": "Donut website"
+      "website": "Tabhouse website"
     },
     "thread": {
       "label": "Conversation",
@@ -4027,7 +4027,7 @@
       "noteSeen": "Seen",
       "joined": "{{agent}} joined",
       "left": "{{agent}} left",
-      "feedbackSent": "sent feedback to the Donut team",
+      "feedbackSent": "sent feedback to the Tabhouse team",
       "feedbackLogs": "Logs attached"
     },
     "composer": {
@@ -4089,7 +4089,7 @@
       "recording": {
         "record": "Record",
         "recording": "Recording",
-        "description": "Do the task once in the profile's browser and Donut writes down the steps. Passwords are never recorded.",
+        "description": "Do the task once in the profile's browser and Tabhouse writes down the steps. Passwords are never recorded.",
         "stop": "Stop recording",
         "steps": "{{count}} steps recorded",
         "hint": "Choose a running profile to record.",
@@ -4141,13 +4141,13 @@
       "needsAutomation": "Recipes open and drive browsers, so they need the Pro plan or higher. Your agent can still manage profiles, proxies and groups.",
       "runAria": "Run {{name}} now",
       "runTitle": "Run {{name}}",
-      "runDescription": "Donut cloud replays the steps once on the profile you choose.",
+      "runDescription": "Tabhouse cloud replays the steps once on the profile you choose.",
       "runProfile": "Profile",
       "runProfilePlaceholder": "Choose a profile",
       "runNoProfiles": "Create a profile first",
       "runPlatformUnsupported": "The remote fleet cannot run this profile's operating system.",
       "runDesktopOffline": "Turn on remote control in Integrations to run on this computer.",
-      "runStartedOn": "Donut cloud is replaying {{name}} on {{profile}}.",
+      "runStartedOn": "Tabhouse cloud is replaying {{name}} on {{profile}}.",
       "oneOffName": "Run now: {{name}}",
       "editAria": "Edit {{name}}",
       "deleteAria": "Delete {{name}}"
@@ -4329,7 +4329,7 @@
       "justNow": "Now",
       "delete": "Delete chat",
       "confirmDelete": "Click again to delete",
-      "noProfiles": "Create a Wayfern profile first. The agent works in its browser.",
+      "noProfiles": "Create a Chromium profile first. The agent works in its browser.",
       "placeholderStart": "Ask the agent to do something",
       "placeholderFollowUp": "Write a follow-up",
       "placeholderSteer": "Steer the agent while it works",
@@ -4378,7 +4378,7 @@
         "declined": "Cancelled"
       },
       "sync": {
-        "locked": "Open Donut on a computer that has your chats to sync them here.",
+        "locked": "Open Tabhouse on a computer that has your chats to sync them here.",
         "erase": "Erase synced chats",
         "eraseTitle": "Erase synced chats?",
         "eraseBody": "This removes them from every device. Chats on this computer stay.",
@@ -4744,7 +4744,7 @@
   },
   "groupBookmarks": {
     "title": "Bookmarks for {{name}}",
-    "description": "Every profile in this group gets these bookmarks in a folder Donut manages. Other bookmarks are left alone.",
+    "description": "Every profile in this group gets these bookmarks in a folder Tabhouse manages. Other bookmarks are left alone.",
     "editTooltip": "Group bookmarks ({{n}})",
     "empty": "This group has no shared bookmarks yet.",
     "addRow": "Add bookmark",
@@ -4762,7 +4762,7 @@
     "imported": "Bookmarks added: {{count}}",
     "everyProfileAction": "Bookmarks for every profile",
     "everyProfileTitle": "Bookmarks for every profile",
-    "everyProfileDescription": "Every profile on this device gets these bookmarks in a folder Donut manages. Other bookmarks are left alone."
+    "everyProfileDescription": "Every profile on this device gets these bookmarks in a folder Tabhouse manages. Other bookmarks are left alone."
   },
   "tips": {
     "title": "Tips",
@@ -4799,7 +4799,7 @@
       "fingerprintGate": {
         "label": "Fingerprint gate",
         "title": "Keep the fingerprint true to the exit",
-        "body": "Before a launch, Donut compares the proxy exit's timezone and language with the profile's fingerprint and stops a mismatch. Fix the fingerprint, or turn the gate off under Advanced if you know what you are doing.",
+        "body": "Before a launch, Tabhouse compares the proxy exit's timezone and language with the profile's fingerprint and stops a mismatch. Fix the fingerprint, or turn the gate off under Advanced if you know what you are doing.",
         "action": "Open Advanced settings"
       },
       "profilePassword": {
@@ -4817,7 +4817,7 @@
       "defaultBrowser": {
         "label": "Default browser",
         "title": "Open every link in the right profile",
-        "body": "Make Donut your default browser and each link from another app asks which profile should open it.",
+        "body": "Make Tabhouse your default browser and each link from another app asks which profile should open it.",
         "action": "Open default browser settings"
       },
       "extensionGroups": {
@@ -4829,7 +4829,7 @@
       "selfHostedSync": {
         "label": "Self-hosted sync",
         "title": "Back up to your own server",
-        "body": "Point Donut at a self-hosted donut-sync server and profiles, proxies and groups mirror to it. Add an end-to-end password and the server only ever sees ciphertext.",
+        "body": "Point Tabhouse at a self-hosted donut-sync server and profiles, proxies and groups mirror to it. Add an end-to-end password and the server only ever sees ciphertext.",
         "action": "Open Account"
       },
       "trash": {
@@ -4840,14 +4840,14 @@
       },
       "localApi": {
         "label": "API and MCP",
-        "title": "Automate Donut from scripts and agents",
+        "title": "Automate Tabhouse from scripts and agents",
         "body": "The local REST API lets scripts list, create and configure profiles. Turn it on under Integrations and copy the token.",
         "action": "Open Integrations"
       },
       "importProfiles": {
         "label": "Import",
         "title": "Bring profiles over from Chrome, Edge or Brave",
-        "body": "Import copies cookies, logins and extensions from a Chromium profile or an archive into a new Donut profile, ready to launch.",
+        "body": "Import copies cookies, logins and extensions from a Chromium profile or an archive into a new Tabhouse profile, ready to launch.",
         "action": "Open Import"
       },
       "cloudBackup": {
@@ -4877,7 +4877,7 @@
       "agent": {
         "label": "Your own agent",
         "title": "Work alongside your AI agent",
-        "body": "Connect Claude Code, Cursor or another agent to Donut. It asks you when it is unsure, and you can take over a profile and hand it back at any time.",
+        "body": "Connect Claude Code, Cursor or another agent to Tabhouse. It asks you when it is unsure, and you can take over a profile and hand it back at any time.",
         "action": "Open Agent"
       },
       "team": {
@@ -4937,7 +4937,7 @@
       "totp": {
         "label": "2FA codes",
         "title": "Keep 2FA codes with the profile",
-        "body": "Add an account's 2FA key in the profile's info, and Donut shows the current code, ready to copy. The keys stay encrypted on this device.",
+        "body": "Add an account's 2FA key in the profile's info, and Tabhouse shows the current code, ready to copy. The keys stay encrypted on this device.",
         "action": "Try a 2FA key"
       },
       "synchronizer": {
@@ -5057,7 +5057,7 @@
   },
   "feedback": {
     "title": "Send feedback",
-    "description": "Tell the Donut team what is on your mind. We read every message.",
+    "description": "Tell the Tabhouse team what is on your mind. We read every message.",
     "kindLabel": "Type of feedback",
     "kinds": {
       "bug": {
@@ -5066,7 +5066,7 @@
       },
       "idea": {
         "label": "Idea",
-        "placeholder": "What would make Donut better for you?"
+        "placeholder": "What would make Tabhouse better for you?"
       },
       "praise": {
         "label": "Praise",
@@ -5088,10 +5088,10 @@
     },
     "triage": {
       "label": "Let an AI agent find the cause",
-      "description": "Copy a prompt for an AI agent that is connected to Donut Browser. The agent reads the logs, looks for a fix and sends this report after you agree.",
+      "description": "Copy a prompt for an AI agent that is connected to Tabhouse. The agent reads the logs, looks for a fix and sends this report after you agree.",
       "copy": "Copy prompt",
       "copied": "Prompt copied. Paste it into your agent.",
-      "prompt": "Use the Donut Browser MCP tools to find out why Donut Browser does not work as I expect. Follow the triage playbook at {{url}}: ask me what went wrong, call get_diagnostics, look for a newer version and known issues, and help me fix the problem. Show me the report before you send it with send_feedback.",
+      "prompt": "Use the Tabhouse MCP tools to find out why Tabhouse does not work as I expect. Follow the triage playbook at {{url}}: ask me what went wrong, call get_diagnostics, look for a newer version and known issues, and help me fix the problem. Show me the report before you send it with send_feedback.",
       "problem": "What I saw: {{message}}"
     },
     "profile": {
@@ -5104,12 +5104,12 @@
       "placeholder": "you@example.com",
       "signedIn": "Replies go to {{email}}."
     },
-    "included": "Also sent: Donut {{version}}, {{os}} {{arch}}",
+    "included": "Also sent: Tabhouse {{version}}, {{os}} {{arch}}",
     "send": "Send",
     "success": {
       "title": "Thank you",
-      "body": "Your feedback is with the Donut team.",
-      "bodyWithLogs": "Your feedback and logs are with the Donut team.",
+      "body": "Your feedback is with the Tabhouse team.",
+      "bodyWithLogs": "Your feedback and logs are with the Tabhouse team.",
       "reply": "If we need more details, we will write to {{email}}.",
       "done": "Done"
     }
@@ -5122,7 +5122,7 @@
     "description": "What members did with the team's profiles and shared items, newest first. Kept for 90 days, or 365 days on Enterprise.",
     "empty": "No activity yet.",
     "loadMore": "Load more",
-    "system": "Donut",
+    "system": "Tabhouse",
     "formerMember": "A former member",
     "noTarget": "an item",
     "changedFields": "Changed: {{fields}}",
@@ -5357,8 +5357,8 @@
     "fingerprintEditsNeedPro": "Your changes are kept and apply again with an active Pro plan."
   },
   "ephemeralStorage": {
-    "onDisk": "On this computer, ephemeral profiles write their data to disk. Donut erases it when the browser closes. Install WinFsp to keep the data in memory.",
-    "winfspError": "WinFsp did not start, so ephemeral profiles write their data to disk. Donut erases it when the browser closes.",
+    "onDisk": "On this computer, ephemeral profiles write their data to disk. Tabhouse erases it when the browser closes. Install WinFsp to keep the data in memory.",
+    "winfspError": "WinFsp did not start, so ephemeral profiles write their data to disk. Tabhouse erases it when the browser closes.",
     "download": "Download WinFsp"
   },
   "siteStorage": {
@@ -5404,7 +5404,7 @@
   },
   "errorBoundary": {
     "title": "An error occurred",
-    "description": "This part of Donut stopped because of an error. Reload to continue. The error is in the log.",
+    "description": "This part of Tabhouse stopped because of an error. Reload to continue. The error is in the log.",
     "reload": "Reload",
     "copyDetails": "Copy details"
   },

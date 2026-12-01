@@ -2701,8 +2701,8 @@ mod tests {
     let profiles_dir = manager.get_profiles_dir();
 
     assert!(
-      profiles_dir.to_string_lossy().contains("ZhiwenBrowser"),
-      "Profiles dir should contain ZhiwenBrowser"
+      profiles_dir.to_string_lossy().contains("Tabhouse"),
+      "Profiles dir should contain Tabhouse"
     );
     assert!(
       profiles_dir.to_string_lossy().contains("profiles"),
@@ -2718,8 +2718,8 @@ mod tests {
     let path_str = binaries_dir.to_string_lossy();
 
     assert!(
-      path_str.contains("ZhiwenBrowser"),
-      "Binaries dir should contain ZhiwenBrowser"
+      path_str.contains("Tabhouse"),
+      "Binaries dir should contain Tabhouse"
     );
     assert!(
       path_str.contains("binaries"),

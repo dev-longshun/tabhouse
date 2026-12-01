@@ -2881,7 +2881,7 @@ impl WayfernManager {
 
     transport.shutdown().await;
 
-    let mut fingerprint = crate::zhiwen_engine::generate_device(os, &profile.version);
+    let mut fingerprint = crate::engine::generate_device(os, &profile.version);
     let geolocation_applied = match &exit_location {
       Some(geo) => {
         Self::write_geolocation(&mut fingerprint, geo);
@@ -2894,7 +2894,7 @@ impl WayfernManager {
     log::info!(
       "Fingerprint generated profile={} os={os} engine={} geolocation={geolocation_applied}",
       profile.id,
-      crate::zhiwen_engine::ENGINE_NAME
+      crate::engine::ENGINE_NAME
     );
 
     Ok(GeneratedFingerprint {
@@ -3475,7 +3475,7 @@ impl WayfernManager {
       .as_deref()
       .and_then(Self::fingerprint_object)
     {
-      args.extend(crate::zhiwen_engine::launch_switches(
+      args.extend(crate::engine::launch_switches(
         &device,
         config.os.as_deref(),
       ));
@@ -3751,7 +3751,7 @@ impl WayfernManager {
     } else if config.fingerprint.is_some() {
       log::debug!(
         "Device applied by launch switches engine={} profile={}",
-        crate::zhiwen_engine::ENGINE_NAME,
+        crate::engine::ENGINE_NAME,
         profile.id
       );
     } else {

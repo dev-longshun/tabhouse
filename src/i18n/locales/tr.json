@@ -138,17 +138,17 @@
     "defaultBrowser": {
       "title": "Varsayılan Tarayıcı",
       "setAsDefault": "Varsayılan tarayıcı olarak ayarla",
-      "description": "Varsayılan olarak ayarlandığında, Donut Browser web bağlantılarını yönetir ve hangi profilin kullanılacağını seçmenize olanak tanır.",
-      "setSuccess": "Donut Browser artık varsayılan tarayıcınız",
+      "description": "Varsayılan olarak ayarlandığında, Tabhouse web bağlantılarını yönetir ve hangi profilin kullanılacağını seçmenize olanak tanır.",
+      "setSuccess": "Tabhouse artık varsayılan tarayıcınız",
       "setFailed": "Varsayılan tarayıcı ayarlanamadı",
       "finishInSystemSettings": "Windows Ayarları'nda tamamlayın",
-      "finishInSystemSettingsDescription": "Donut Browser kaydedildi. Windows Ayarları açıldı: tamamlamak için Web tarayıcısı bölümünden Donut Browser'ı seçin.",
-      "isDefault": "Donut Browser varsayılan tarayıcınız",
-      "notDefault": "Donut Browser varsayılan tarayıcınız değil"
+      "finishInSystemSettingsDescription": "Tabhouse kaydedildi. Windows Ayarları açıldı: tamamlamak için Web tarayıcısı bölümünden Tabhouse'ı seçin.",
+      "isDefault": "Tabhouse varsayılan tarayıcınız",
+      "notDefault": "Tabhouse varsayılan tarayıcınız değil"
     },
     "permissions": {
       "title": "Sistem izinleri",
-      "description": "Bu izinler, Donut Browser'dan başlatılan tarayıcıların sistem kaynaklarına erişmesine olanak tanır. Her web sitesi yine de sizden ayrı ayrı izin isteyecektir.",
+      "description": "Bu izinler, Tabhouse'dan başlatılan tarayıcıların sistem kaynaklarına erişmesine olanak tanır. Her web sitesi yine de sizden ayrı ayrı izin isteyecektir.",
       "microphone": "Mikrofon",
       "microphoneDescription": "Tarayıcı uygulamaları için mikrofon erişimi",
       "camera": "Kamera",
@@ -194,7 +194,7 @@
       "trialExpired": "Deneme süresi doldu",
       "trialExpiredDescription": "Kişisel kullanım ücretsiz kalır. Ticari kullanım lisans gerektirir.",
       "subscriptionActive": "{{plan}} planı etkin",
-      "subscriptionActiveDescription": "Donut Browser aboneliğiniz etkin. Ticari kullanım, planınızın süresi boyunca lisanslıdır."
+      "subscriptionActiveDescription": "Tabhouse aboneliğiniz etkin. Ticari kullanım, planınızın süresi boyunca lisanslıdır."
     },
     "advanced": {
       "title": "Gelişmiş",
@@ -208,7 +208,7 @@
       "logs": "Günlükler"
     },
     "disableAutoUpdates": "Uygulama otomatik güncellemelerini devre dışı bırak",
-    "disableAutoUpdatesDescription": "Donut Browser güncellemelerini kendisi indirmez ve yüklemez. Yeni bir sürüm çıktığında yine de gösterir. Tarayıcı güncellemeleri bundan etkilenmez.",
+    "disableAutoUpdatesDescription": "Tabhouse güncellemelerini kendisi indirmez ve yüklemez. Yeni bir sürüm çıktığında yine de gösterir. Tarayıcı güncellemeleri bundan etkilenmez.",
     "keepDecryptedProfilesInRam": "Şifresi çözülmüş profilleri RAM'de tut",
     "keepDecryptedProfilesInRamDescription": "Daha hızlı başlatma için parola korumalı profillerin şifresi çözülmüş RAM kopyasını başlatmalar arasında koruyun. Diskteki kopya her durumda şifreli kalır.",
     "privacy": {
@@ -244,7 +244,7 @@
       "title": "Sesler",
       "description": "Ne olduğunu bildiren kısa ve sessiz sesler.",
       "enabled": "Arayüz sesleri",
-      "enabledDescription": "Sesler yalnızca Donut penceresi öndeyken çalar.",
+      "enabledDescription": "Sesler yalnızca Tabhouse penceresi öndeyken çalar.",
       "volume": "Ses düzeyi",
       "preview": "Dinle",
       "pack": "Ses paketi",
@@ -280,17 +280,17 @@
     },
     "system": {
       "title": "Sistem",
-      "launchAtLogin": "Oturum açılırken Donut'u aç",
-      "launchAtLoginDescription": "Bilgisayarınızda oturum açtığınızda Donut başlar.",
+      "launchAtLogin": "Oturum açılırken Tabhouse'u aç",
+      "launchAtLoginDescription": "Bilgisayarınızda oturum açtığınızda Tabhouse başlar.",
       "reopenRunning": "Başlangıçta çalışan profilleri yeniden aç",
-      "reopenRunningDescription": "Donut kapanırken çalışan profiller, Donut açıldığında yeniden başlar.",
+      "reopenRunningDescription": "Tabhouse kapanırken çalışan profiller, Tabhouse açıldığında yeniden başlar.",
       "notifications": "Sistem bildirimleri",
-      "notificationsDescription": "Donut arka plandayken işletim sisteminiz başarısız bir başlatma veya bir ajandan gelen soru gibi olayları bildirir."
+      "notificationsDescription": "Tabhouse arka plandayken işletim sisteminiz başarısız bir başlatma veya bir ajandan gelen soru gibi olayları bildirir."
     },
     "launches": {
       "title": "Başlatmalar",
       "delay": "Başlatmalar arası bekleme",
-      "delayDescription": "Birden çok profil başlattığınızda Donut'un bir sonraki profili başlatmadan önce beklediği süre.",
+      "delayDescription": "Birden çok profil başlattığınızda Tabhouse'un bir sonraki profili başlatmadan önce beklediği süre.",
       "concurrency": "Aynı anda başlayan profil sayısı",
       "concurrencyDescription": "Aynı anda kaç profilin başlayabileceği. Daha düşük bir sayı bilgisayarınızı daha az yorar.",
       "seconds": "{{value}} sn"
@@ -314,7 +314,7 @@
       "extensions": "Uzantılar"
     },
     "newProfile": "Yeni",
-    "donutLogo": "Donut Browser logosu",
+    "donutLogo": "Tabhouse logosu",
     "scrollGroupsLeft": "Grupları sola kaydır",
     "scrollGroupsRight": "Grupları sağa kaydır",
     "allGroups": "Tüm gruplar"
@@ -445,9 +445,9 @@
       "stopFollower": "{{leaderName}} profilinin işlemlerini takip ediyor",
       "desyncedTooltip": "Eşitleme {{url}} adresinde başarısız oldu",
       "paidFeature": "Eşitleyici ücretli bir özelliktir",
-      "wayfernOnly": "Yalnızca Wayfern profilleri eşitlenebilir",
+      "wayfernOnly": "Yalnızca Chromium profilleri eşitlenebilir",
       "selectFollowers": "Takipçi Profilleri Seçin",
-      "selectFollowersDesc": "Lider profilin işlemlerini yansıtacak profilleri seçin. Yalnızca durdurulmuş Wayfern profilleri seçilebilir.",
+      "selectFollowersDesc": "Lider profilin işlemlerini yansıtacak profilleri seçin. Yalnızca durdurulmuş Chromium profilleri seçilebilir.",
       "leader": "Lider",
       "follower": "Takipçi",
       "startSession": "Eşitleme Oturumu Başlat",
@@ -556,7 +556,7 @@
     "antiDetect": {
       "title": "Anti-Detect Tarayıcı",
       "description": "Tespit önleme özelliklerine sahip bir tarayıcı seçin",
-      "chromium": "Wayfern",
+      "chromium": "Chromium",
       "badge": "Anti-Detect Tarayıcı"
     },
     "regular": {
@@ -593,7 +593,7 @@
       "createWhenReady": "{{browser}} indirmesi bitince profil oluşturulur."
     },
     "chromiumLabel": "Chromium",
-    "chromiumSubtitle": "Wayfern tarafından desteklenir",
+    "chromiumSubtitle": "Chromium tarafından desteklenir",
     "platformUnavailable": "{{browser}} henüz platformunuzda kullanılamıyor.",
     "passwordProtect": {
       "label": "Bu profili parolayla koru",
@@ -606,7 +606,7 @@
     "hourlyLimit": {
       "reached": "Planınız saatte {{limit}} yeni profile izin verir. Bir sonrakini yaklaşık {{minutes}} dk sonra oluşturabilirsiniz.",
       "warningTitle": "Profilleri çok hızlı oluşturuyorsunuz",
-      "warning": "Biraz bekleyin. Bir saatte çok fazla profil oluşturmak, 24 saat veya daha uzun süren geçici bir engele yol açar; bu süre boyunca yeni kimlik oluşturamazsınız. Daha yüksek bir saatlik sınıra ihtiyacınız varsa, Donut'u ücretli bir planla desteklemeyi düşünün."
+      "warning": "Biraz bekleyin. Bir saatte çok fazla profil oluşturmak, 24 saat veya daha uzun süren geçici bir engele yol açar; bu süre boyunca yeni kimlik oluşturamazsınız. Daha yüksek bir saatlik sınıra ihtiyacınız varsa, Tabhouse'u ücretli bir planla desteklemeyi düşünün."
     },
     "group": {
       "notFound": "Grup bulunamadı."
@@ -978,10 +978,10 @@
       "onThisComputer": "Bu bilgisayarda",
       "addToAll_one": "{{count}} uygulamanın hepsine ekle",
       "addToAll_other": "{{count}} uygulamanın hepsine ekle",
-      "addedToMany_one": "Donut {{count}} uygulamaya eklendi",
-      "addedToMany_other": "Donut {{count}} uygulamaya eklendi",
-      "addFailed": "Donut şuraya eklenemedi: {{names}}.",
-      "noneFound": "Bu bilgisayarda yapay zeka uygulaması bulunamadı. Donut'u yine de bunlardan herhangi birine ekleyebilirsiniz.",
+      "addedToMany_one": "Tabhouse {{count}} uygulamaya eklendi",
+      "addedToMany_other": "Tabhouse {{count}} uygulamaya eklendi",
+      "addFailed": "Tabhouse şuraya eklenemedi: {{names}}.",
+      "noneFound": "Bu bilgisayarda yapay zeka uygulaması bulunamadı. Tabhouse'u yine de bunlardan herhangi birine ekleyebilirsiniz.",
       "showMore_one": "{{count}} istemci daha göster",
       "showMore_other": "{{count}} istemci daha göster",
       "showFewer": "Daha az istemci göster",
@@ -993,7 +993,7 @@
         "title": "Ajanların gördüğü araçlar",
         "description": "Bir ajan, gördüğü her aracın açıklamasını yükler. Yalnızca ihtiyaç duyduğu grupları seçin; daha hızlı başlar ve çalışmak için daha fazla yeri olur. Bağlı uygulamalar hemen güncellenir.",
         "core": "Profiller, tarayıcı denetimi ve sizi bilgilendiren araçlar her zaman açıktır.",
-        "failed": "{{names}} güncellenemedi. Donut'u oradan kaldırıp yeniden ekleyin.",
+        "failed": "{{names}} güncellenemedi. Tabhouse'u oradan kaldırıp yeniden ekleyin.",
         "names": {
           "organize": {
             "label": "Düzenle",
@@ -1051,7 +1051,7 @@
     "apiToggleFailed": "API sunucusu açılıp kapatılamadı",
     "apiStartFailed": "API sunucusu başlatılamadı",
     "tokenCopied": "Jeton kopyalandı",
-    "mcpAcceptTermsFirst": "(Önce Ayarlar'dan Wayfern koşullarını kabul edin)",
+    "mcpAcceptTermsFirst": "(Önce Ayarlar'dan Chromium koşullarını kabul edin)",
     "apiRunningOn": "Çalıştığı adres",
     "apiExampleRequest": "Örnek istek",
     "examples": {
@@ -1119,8 +1119,8 @@
     "tabRemote": "Uzak MCP",
     "remote": {
       "enableLabel": "Uzaktan kontrol",
-      "enableDescription": "Donut bulutunun bu tarayıcıyı sürmesine izin verir, böylece donutbrowser.com üzerindeki bir aracı onu kontrol edebilir. Gelen bağlantıları dinleyen hiçbir şey yok: bu uygulama dışarı bağlanır ve istediği an kapatabilir.",
-      "signInRequired": "Uzaktan kontrolü kullanmak için Donut hesabınıza giriş yapın.",
+      "enableDescription": "Tabhouse bulutunun bu tarayıcıyı sürmesine izin verir, böylece donutbrowser.com üzerindeki bir aracı onu kontrol edebilir. Gelen bağlantıları dinleyen hiçbir şey yok: bu uygulama dışarı bağlanır ve istediği an kapatabilir.",
+      "signInRequired": "Uzaktan kontrolü kullanmak için Tabhouse hesabınıza giriş yapın.",
       "connected": "Bağlandı:",
       "connecting": "Bağlanıyor:",
       "notConnected": "Bağlı değil",
@@ -1151,7 +1151,7 @@
       "fxExportLabel": "fx dışa aktarma satırı",
       "credentialForget": "Unut",
       "credentialForgetTitle": "Kimlik bilgisi unutulsun mu?",
-      "credentialForgetDescription": "Donut kimlik bilgisini iptal eder ve bu bilgisayardan kaldırır. Onu kullanan istemciler, yenisini oluşturana kadar çalışmaz.",
+      "credentialForgetDescription": "Tabhouse kimlik bilgisini iptal eder ve bu bilgisayardan kaldırır. Onu kullanan istemciler, yenisini oluşturana kadar çalışmaz.",
       "credentialForgotten": "Kimlik bilgisi unutuldu",
       "credentialForgetFailed": "Kimlik bilgisi unutulamadı"
     }
@@ -1168,7 +1168,7 @@
   },
   "config": {
     "wayfern": {
-      "title": "Wayfern Yapılandırması",
+      "title": "Chromium Yapılandırması",
       "fingerprint": {
         "title": "Parmak İzi",
         "randomize": "Başlatmada Rastgele Oluştur",
@@ -1221,7 +1221,7 @@
       "sourcePlaceholder": "Çerezlerin kopyalanacağı profili seçin",
       "running": "(çalışıyor)",
       "targetProfiles": "Hedef Profiller ({{count}})",
-      "noOtherTargets": "Başka Wayfern profili seçilmedi",
+      "noOtherTargets": "Başka Chromium profili seçilmedi",
       "selectSourceFirst": "Önce bir kaynak profil seçin",
       "selectionStatus": "({{total}} çerezden {{selected}} tanesi seçildi)",
       "searchPlaceholder": "Alan adı veya çerez ara...",
@@ -1443,7 +1443,7 @@
     "renameProfileFailed": "Profil yeniden adlandırılamadı: {{error}}",
     "killBrowserFailed": "Tarayıcı sonlandırılamadı: {{error}}",
     "deleteSelectedProfilesFailed": "Seçili profiller silinemedi: {{error}}",
-    "cookieCopyUnsupportedBrowser": "Çerez kopyalama yalnızca Wayfern profilleriyle çalışır",
+    "cookieCopyUnsupportedBrowser": "Çerez kopyalama yalnızca Chromium profilleriyle çalışır",
     "updateSyncSettingsFailed": "Eşitleme ayarları güncellenemedi",
     "cloneProfileFailed": "Profil klonlanamadı: {{error}}",
     "loadSupportedBrowsersFailed": "Desteklenen tarayıcılar yüklenemedi",
@@ -1460,7 +1460,7 @@
     "setProfilePasswordFailed": "Profil parolası ayarlanamadı: {{error}}"
   },
   "browser": {
-    "wayfern": "Wayfern"
+    "wayfern": "Chromium"
   },
   "fingerprint": {
     "crossOsWarning": "Farklı bir işletim sistemi için parmak izi taklidi daha az güvenilirdir; çünkü altta yatan tüm bileşenleri kusursuz biçimde taklit etmek imkânsızdır. Dikkatli kullanın.",
@@ -1586,7 +1586,7 @@
     "addFontsPlaceholder": "Yazı tipi ekleyin...",
     "enterAsJson": "{{title}} değerini JSON olarak girin",
     "launchArgs": "Başlatma argümanları",
-    "launchArgsDescription": "Her satıra bir argüman girin: --name veya --name=value. Yalnızca desteklenen argümanlar kabul edilir; örneğin --disable-gpu, --mute-audio veya --disable-features=Name. Profil, proxy, pencere ve hata ayıklama argümanlarını Donut yönetir.",
+    "launchArgsDescription": "Her satıra bir argüman girin: --name veya --name=value. Yalnızca desteklenen argümanlar kabul edilir; örneğin --disable-gpu, --mute-audio veya --disable-features=Name. Profil, proxy, pencere ve hata ayıklama argümanlarını Tabhouse yönetir.",
     "launchArgsSkipped": "{{profile}} için özel başlatma argümanları kullanılmadı. {{reason}}",
     "readingDevice": "Bu profilin parmak izi okunuyor…"
   },
@@ -1710,7 +1710,7 @@
       "security": "Profil verilerini bir parolayla şifreleyin.",
       "launchHook": "Profil her başlatıldığında bu URL'ye bir GET isteği gönderin.",
       "requests": "Tarayıcının çalışırken yaptığı istekler. Kimlik bilgileri gizlenir.",
-      "logs": "Donut'un bu profille ilgili günlük satırları."
+      "logs": "Tabhouse'un bu profille ilgili günlük satırları."
     },
     "badges": {
       "locked": "Kilitli",
@@ -1728,7 +1728,7 @@
       "unlockedDescription": "Siz kilitleyene kadar verileri şifresi çözülmüş kalır."
     },
     "fingerprint": {
-      "notSupported": "Parmak izi düzenleme yalnızca Wayfern profillerinde kullanılabilir.",
+      "notSupported": "Parmak izi düzenleme yalnızca Chromium profillerinde kullanılabilir.",
       "lockedTitle": "Parmak izini görüntülemek ve düzenlemek bir Pro özelliğidir",
       "lockedDescription": "Cihaz bilgileriniz her profilde korunur. Bir profilin parmak izini görüntülemek ve düzenlemek etkin bir ücretli plan gerektirir.",
       "customValuesKept": "Özel parmak izi değerleriniz saklanır. Hesapta etkin bir Pro planı olduğunda uygulanır."
@@ -1781,7 +1781,7 @@
   },
   "profileTransfer": {
     "exportTitle": "Profili dışa aktar",
-    "archiveFilter": "Donut profil arşivi",
+    "archiveFilter": "Tabhouse profil arşivi",
     "exportDescription": "Bu profili başka bir makinenin okuyabileceği bir dosyaya yazar. Arşiv yapılandırmayı taşır; isterseniz tarayıcı verilerini de taşır: çerezler, oturumlar ve uzantı durumu.",
     "includeData": "Tarayıcı verilerini dahil et",
     "protectedNotice": "Bu profil parolayla korunuyor, bu yüzden verileri bu makinede kalır. Arşiv yalnızca yapılandırmayı taşır.",
@@ -1854,8 +1854,8 @@
     "selectedFolder": "Seçilen klasör",
     "selectFolder": "Klasör seç",
     "linkFolder": "Doğrudan bu klasörden yükle",
-    "linkFolderOff": "Klasör Donut'a kopyalanır. Uzantı taşınabilir olur ve diğer cihazlarınızla eşitlenir.",
-    "linkFolderOn": "Donut her başlatmada uzantıyı doğrudan bu klasörden yükler. Değişiklikleriniz tarayıcının bir sonraki açılışında geçerli olur, ancak uzantı yalnızca bu bilgisayarda kalır ve hiçbir zaman eşitlenmez.",
+    "linkFolderOff": "Klasör Tabhouse'a kopyalanır. Uzantı taşınabilir olur ve diğer cihazlarınızla eşitlenir.",
+    "linkFolderOn": "Tabhouse her başlatmada uzantıyı doğrudan bu klasörden yükler. Değişiklikleriniz tarayıcının bir sonraki açılışında geçerli olur, ancak uzantı yalnızca bu bilgisayarda kalır ve hiçbir zaman eşitlenmez.",
     "replaceSource": "Kaynağı değiştir",
     "linkedNoSync": "Bağlı uzantılar yalnızca bu bilgisayarda kalır ve eşitlenemez.",
     "uploadFailed": "Uzantı eklenemedi",
@@ -1888,7 +1888,7 @@
     "fromUrl": "Bağlantıdan",
     "fromUrlTooltip": "Chrome Web Mağazası bağlantısından, uzantı kimliğinden veya doğrudan .crx ya da .zip bağlantısından uzantı ekleyin",
     "urlPlaceholder": "Web Mağazası bağlantısı, uzantı kimliği veya .crx bağlantısı",
-    "urlHint": "Donut paketi HTTPS ile indirir ve hiçbir şey kaydedilmeden önce adını ve sürümünü okur.",
+    "urlHint": "Tabhouse paketi HTTPS ile indirir ve hiçbir şey kaydedilmeden önce adını ve sürümünü okur.",
     "fetchExtension": "İndir",
     "fetching": "İndiriliyor…",
     "fetchedIdentity": "{{name}} · sürüm {{version}}",
@@ -1963,7 +1963,7 @@
       "https": "DNS over HTTPS ile şifreli ({{server}}). Sorgular bu profilin proxy'si veya VPN'i üzerinden gider. Sunucu yanıt vermezse sayfalar yüklenmez.",
       "tls": "DNS over TLS ile şifreli ({{server}}). Sorgular bu profilin proxy'si veya VPN'i üzerinden gider. Sunucu yanıt vermezse sayfalar yüklenmez.",
       "tcp": "Şifresiz: {{server}} adresine düz DNS. Proxy yanıtları okuyabilir ve değiştirebilir. Sunucu yanıt vermezse sayfalar yüklenmez.",
-      "upgraded": "Bu adres şifreli DNS de sunduğu için Donut onu kullanır. Düz DNS kullanmak için tcp:// ile başlayın."
+      "upgraded": "Bu adres şifreli DNS de sunduğu için Tabhouse onu kullanır. Düz DNS kullanmak için tcp:// ile başlayın."
     }
   },
   "profileStatuses": {
@@ -1990,12 +1990,12 @@
     "deleteDescription": "Bu durumdaki profillerin durumu kalmaz. Bu işlem geri alınamaz."
   },
   "startPages": {
-    "description": "Donut'tan her başlatmada son oturum yerine açılan sayfalar, satır başına bir tane. Kendi URL'si olan bir çalıştırma yalnızca o URL'yi açar.",
+    "description": "Tabhouse'tan her başlatmada son oturum yerine açılan sayfalar, satır başına bir tane. Kendi URL'si olan bir çalıştırma yalnızca o URL'yi açar.",
     "placeholder": "https://mail.example.com\nhttps://shop.example.com"
   },
   "totp": {
     "toolTitle": "2FA kodu",
-    "toolDescription": "Geçerli kodu görmek için bir 2FA anahtarı yapıştırın. Donut anahtarı saklamaz.",
+    "toolDescription": "Geçerli kodu görmek için bir 2FA anahtarı yapıştırın. Tabhouse anahtarı saklamaz.",
     "keyLabel": "2FA anahtarı",
     "keyPlaceholder": "Gizli anahtar veya otpauth:// bağlantısı",
     "expiresIn": "{{seconds}} sn sonra değişir",
@@ -2125,7 +2125,7 @@
     "title": "Tarayıcı Profili İçe Aktar",
     "autoDetect": "Otomatik Algıla",
     "manualImport": "Elle İçe Aktar",
-    "donutArchive": "Donut arşivi",
+    "donutArchive": "Tabhouse arşivi",
     "detectedProfilesTitle": "Algılanan Tarayıcı Profilleri",
     "scanning": "Tarayıcı profilleri taranıyor...",
     "noneFound": "Sisteminizde tarayıcı profili bulunamadı.",
@@ -2293,8 +2293,8 @@
     }
   },
   "wayfernTerms": {
-    "title": "Wayfern Şartlar ve Koşulları",
-    "description": "Donut Browser'ı kullanmadan önce Wayfern'ün Şartlar ve Koşullarını okuyup kabul etmelisiniz.",
+    "title": "Chromium Şartlar ve Koşulları",
+    "description": "Tabhouse'ı kullanmadan önce Chromium'ün Şartlar ve Koşullarını okuyup kabul etmelisiniz.",
     "reviewLabel": "Şartlar ve Koşulları şu adresten inceleyin:",
     "agreeNotice": "\"Kabul Ediyorum\"a tıklayarak bu şartlara bağlı kalmayı kabul edersiniz.",
     "acceptButton": "Kabul Ediyorum",
@@ -2305,7 +2305,7 @@
   "commercialTrial": {
     "title": "Ticari Deneme Süresi Doldu",
     "description": "2 haftalık ticari deneme süreniz sona erdi.",
-    "body": "Donut Browser'ı iş amaçlı kullanıyorsanız devam etmek için ticari lisans satın almanız gerekir. Kişisel kullanım için ücretsiz olarak kullanmaya devam edebilirsiniz.",
+    "body": "Tabhouse'ı iş amaçlı kullanıyorsanız devam etmek için ticari lisans satın almanız gerekir. Kişisel kullanım için ücretsiz olarak kullanmaya devam edebilirsiniz.",
     "understandButton": "Anladım",
     "failed": "Onay kaydedilemedi",
     "tryAgain": "Yeniden deneyin"
@@ -2313,10 +2313,10 @@
   "permissionDialog": {
     "titleMicrophone": "Mikrofon Erişimi Gerekli",
     "titleCamera": "Kamera Erişimi Gerekli",
-    "descMicrophone": "Donut Browser, web tarayıcılarında mikrofon işlevini etkinleştirmek için mikrofonunuza erişmelidir. Mikrofonunuzu kullanmak isteyen her web sitesi yine de sizden ayrıca izin isteyecektir.",
-    "descCamera": "Donut Browser, web tarayıcılarında kamera işlevini etkinleştirmek için kameranıza erişmelidir. Kameranızı kullanmak isteyen her web sitesi yine de sizden ayrıca izin isteyecektir.",
-    "grantedMicrophone": "İzin verildi. Donut Browser'dan başlatılan tarayıcılar artık mikrofonunuza erişebilir.",
-    "grantedCamera": "İzin verildi. Donut Browser'dan başlatılan tarayıcılar artık kameranıza erişebilir.",
+    "descMicrophone": "Tabhouse, web tarayıcılarında mikrofon işlevini etkinleştirmek için mikrofonunuza erişmelidir. Mikrofonunuzu kullanmak isteyen her web sitesi yine de sizden ayrıca izin isteyecektir.",
+    "descCamera": "Tabhouse, web tarayıcılarında kamera işlevini etkinleştirmek için kameranıza erişmelidir. Kameranızı kullanmak isteyen her web sitesi yine de sizden ayrıca izin isteyecektir.",
+    "grantedMicrophone": "İzin verildi. Tabhouse'dan başlatılan tarayıcılar artık mikrofonunuza erişebilir.",
+    "grantedCamera": "İzin verildi. Tabhouse'dan başlatılan tarayıcılar artık kameranıza erişebilir.",
     "notGrantedMicrophone": "İzin verilmedi. Mikrofonunuza erişim istemek için aşağıdaki düğmeye tıklayın.",
     "notGrantedCamera": "İzin verilmedi. Kameranıza erişim istemek için aşağıdaki düğmeye tıklayın.",
     "doneButton": "Bitti",
@@ -2492,7 +2492,7 @@
   },
   "appUpdate": {
     "toast": {
-      "updateFailed": "Donut Browser güncellenemedi",
+      "updateFailed": "Tabhouse güncellenemedi",
       "restartFailed": "Yeniden başlatılamadı",
       "updateReady": "Güncelleme hazır, uygulamak için yeniden başlatın",
       "manualDownloadRequired": "Elle indirme gerekli",
@@ -2609,7 +2609,7 @@
     "extensionNotADirectory": "Bu yol bir klasör değil.",
     "extensionManifestMissing": "Bu klasörde manifest.json yok. Uzantının manifest.json dosyasını içeren klasörü seçin.",
     "extensionManifestInvalid": "Bu klasördeki manifest.json okunamadı.",
-    "extensionDirTooLarge": "Bu klasör Donut'a kopyalanamayacak kadar büyük (sınır: 256 MB ve 20.000 dosya). Bunun yerine klasörü bağlayın.",
+    "extensionDirTooLarge": "Bu klasör Tabhouse'a kopyalanamayacak kadar büyük (sınır: 256 MB ve 20.000 dosya). Bunun yerine klasörü bağlayın.",
     "extensionPathHasComma": "Bu klasörün yolunda virgül var ve Chromium bunu yükleyemez. Klasörü yeniden adlandırın veya taşıyın.",
     "extensionLinkRequiresDirectory": "Yerinde yalnızca bir klasör yüklenebilir. Arşiv eklemek için bağlamayı kapatın.",
     "extensionLinkedCannotSync": "Bu uzantı, bu bilgisayardaki bir klasörden yükleniyor; eşitlenecek bir şey yok.",
@@ -2624,18 +2624,18 @@
     "cookieImportProfileProtected": "Parola korumalı bir profile çerez içe aktarılamaz. Önce parolayı kaldırın.",
     "cookieImportRemoteSession": "Bu profili bir uzak oturum kullanırken çerezler içe aktarılamaz. Eşitlemenin bitmesini bekleyin.",
     "cookieImportNoCookies": "Yapıştırdığınız içerikte çerez bulunamadı.",
-    "selfHostedRequiresLogout": "Kendi sunucunuzu yapılandırmadan önce Donut hesabınızdan çıkış yapın.",
+    "selfHostedRequiresLogout": "Kendi sunucunuzu yapılandırmadan önce Tabhouse hesabınızdan çıkış yapın.",
     "fingerprintRequiresPro": "Parmak izini görüntülemek veya düzenlemek etkin bir ücretli plan gerektirir. Koruma tüm planlara dahildir.",
     "proxyNotWorking": "Seçilen proxy çalışmıyor, bu nedenle profil oluşturulmadı.",
     "proxyPaymentRequired": "Seçilen proxy ödeme gerektiriyor (402). Aboneliği sona ermiş olabilir. Profil oluşturulmadı.",
     "vpnNotWorking": "Seçilen VPN çalışmıyor, bu nedenle profil oluşturulmadı.",
-    "camoufoxImportDeprecated": "Bu profil türünün içe aktarılması artık desteklenmiyor. Bunun yerine Wayfern kullanın.",
+    "camoufoxImportDeprecated": "Bu profil türünün içe aktarılması artık desteklenmiyor. Bunun yerine Chromium kullanın.",
     "updateChecksumsUnavailable": "{{version}} güncellemesi doğrulanamadı çünkü sağlama toplamı dosyası alınamadı. Güncelleme yüklenmedi; daha sonra yeniden denenecek.",
     "updateChecksumMismatch": "İndirilen güncelleme dosyası {{file}} sağlama toplamı doğrulamasını geçemedi ve silindi. Yeniden deneyin.",
     "browserChecksumUnavailable": "{{browser}} {{version}} doğrulanamadı çünkü sağlama toplamı dosyası alınamadı. İndirme durduruldu; daha sonra yeniden denenecek.",
     "browserChecksumMismatch": "İndirilen {{browser}} {{version}} arşivi sağlama toplamı doğrulamasını geçemedi ve silindi. Yeniden deneyin.",
     "nameCannotBeEmpty": "Ad boş olamaz",
-    "wayfernVersionNotAvailable": "Wayfern {{requested}} sürümü indirilemiyor. Güncel sürüm: {{current}}.",
+    "wayfernVersionNotAvailable": "Chromium {{requested}} sürümü indirilemiyor. Güncel sürüm: {{current}}.",
     "profileNameExists": "\"{{name}}\" adlı bir profil zaten var",
     "importSourceNotFound": "Kaynak yol mevcut değil",
     "importNoItems": "İçe aktarmak için hiçbir şey seçilmedi",
@@ -2650,25 +2650,25 @@
     "dnsRulesSaveFailed": "DNS kuralları kaydedilemedi.",
     "dnsRulesExportFailed": "DNS kuralları dışa aktarılamadı.",
     "fingerprintMatchFailed": "Parmak izi proxy'ye eşlenemedi.",
-    "proxySidecarVersionMismatch": "Bazı Donut Browser dosyaları farklı sürümlere ait. En son güncellemeyi yeniden yükleyin; profilleriniz güvende kalır.",
-    "proxySidecarNotResponding": "Donut proxy yardımcısı (donut-proxy) {{seconds}} saniye içinde bitmedi. Bir güvenlik yazılımı onu bekletiyor olabilir: antivirüs programınızda donut-proxy'ye izin verin ve yeniden deneyin.",
-    "wayfernNotResponding": "Wayfern başladı ancak {{seconds}} saniye içinde yanıt vermedi. Bir güvenlik yazılımı onu bekletiyor olabilir veya penceresini açamadı. Antivirüs programınızda Wayfern'e izin verin ve yeniden deneyin.",
+    "proxySidecarVersionMismatch": "Bazı Tabhouse dosyaları farklı sürümlere ait. En son güncellemeyi yeniden yükleyin; profilleriniz güvende kalır.",
+    "proxySidecarNotResponding": "Tabhouse proxy yardımcısı (donut-proxy) {{seconds}} saniye içinde bitmedi. Bir güvenlik yazılımı onu bekletiyor olabilir: antivirüs programınızda donut-proxy'ye izin verin ve yeniden deneyin.",
+    "wayfernNotResponding": "Chromium başladı ancak {{seconds}} saniye içinde yanıt vermedi. Bir güvenlik yazılımı onu bekletiyor olabilir veya penceresini açamadı. Antivirüs programınızda Chromium'e izin verin ve yeniden deneyin.",
     "updateProfilesRunning": "Güncellemeyi yüklemeden önce çalışan tüm profilleri durdurun.",
-    "updatePreparationFailed": "Donut Browser arka plandaki bir ağ işlemini güvenli şekilde durduramadı. Bilgisayarınızı yeniden başlatıp güncellemeyi tekrar deneyin.",
-    "portableUpdateFailed": "Donut Browser taşınabilir klasördeki dosyalarını değiştiremedi ve mevcut sürümü korudu. Bu klasördeki dosyaları kullanan programları kapatıp yeniden başlatın.",
-    "wayfernTermsRequired": "Wayfern'ü kullanmak için Wayfern Hüküm ve Koşullarını kabul edin.",
+    "updatePreparationFailed": "Tabhouse arka plandaki bir ağ işlemini güvenli şekilde durduramadı. Bilgisayarınızı yeniden başlatıp güncellemeyi tekrar deneyin.",
+    "portableUpdateFailed": "Tabhouse taşınabilir klasördeki dosyalarını değiştiremedi ve mevcut sürümü korudu. Bu klasördeki dosyaları kullanan programları kapatıp yeniden başlatın.",
+    "wayfernTermsRequired": "Chromium'ü kullanmak için Chromium Hüküm ve Koşullarını kabul edin.",
     "apiPortUnavailable": "API sunucusu kullanılabilir bir bağlantı noktası bulamadı.",
     "mcpAgentUnknown": "Bu MCP istemcisi desteklenmiyor.",
-    "mcpAgentInstallFailed": "Donut Browser MCP istemcisine eklenemedi: {{detail}}",
-    "mcpAgentRemoveFailed": "Donut Browser MCP istemcisinden kaldırılamadı: {{detail}}",
+    "mcpAgentInstallFailed": "Tabhouse MCP istemcisine eklenemedi: {{detail}}",
+    "mcpAgentRemoveFailed": "Tabhouse MCP istemcisinden kaldırılamadı: {{detail}}",
     "vlessConfigInvalid": "Paylaşım bağlantısı geçersiz.",
     "xrayUnavailable": "Xray-core bu sistemde kullanılamıyor.",
     "xrayUnsupportedOs": "VLESS, VMess, Trojan ve Hysteria2 proxy'leri macOS 12 veya daha yenisini gerektirir.",
     "xrayStartFailed": "Xray-core başlatılamadı.",
-    "cloudNotSignedIn": "Bunu kullanmak için Donut Browser hesabınıza giriş yapın.",
-    "cloudUnreachable": "Donut Browser sunucularına ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.",
+    "cloudNotSignedIn": "Bunu kullanmak için Tabhouse hesabınıza giriş yapın.",
+    "cloudUnreachable": "Tabhouse sunucularına ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.",
     "cloudRequestFailed": "İstek başarısız oldu. Birazdan tekrar deneyin.",
-    "cloudBrowserUpdating": "Bulut tarayıcısı Wayfern sürümünüze güncelleniyor. Birkaç dakika sonra tekrar deneyin.",
+    "cloudBrowserUpdating": "Bulut tarayıcısı Chromium sürümünüze güncelleniyor. Birkaç dakika sonra tekrar deneyin.",
     "remoteRateLimited": "Çok fazla istek. Biraz bekleyip tekrar deneyin.",
     "remoteNoCapacity": "Şu anda boş uzak makine yok. Birkaç dakika sonra tekrar deneyin.",
     "remoteNotEntitled": "Planınız uzaktan çalıştırmayı içermiyor.",
@@ -2712,20 +2712,20 @@
     "vpnWorkerStartFailed": "VPN bağlantısı başlatılamadı: {{detail}}",
     "exitProbeFailed": "Konumunu denetlemek için proxy çıkış düğümüne ulaşılamadı.",
     "vlessUnsupported": {
-      "security": "Bu bağlantı, Donut'un desteklemediği bir güvenlik ayarı kullanıyor. Donut none, TLS ve REALITY'yi destekler; REALITY yalnızca RAW (TCP), gRPC veya XHTTP üzerinde çalışır.",
-      "flow": "Bu bağlantı, Donut'un desteklemediği bir flow kullanıyor. XTLS Vision yalnızca TLS veya REALITY ile RAW (TCP) üzerinden VLESS ile çalışır.",
-      "transport": "Bu bağlantı, Donut'un desteklemediği bir aktarım veya aktarım modu kullanıyor. Donut RAW (TCP), WebSocket, gRPC, HTTPUpgrade ve XHTTP'yi destekler; mKCP, HTTP/2 ve QUIC'i desteklemez.",
-      "encryption": "Bu bağlantı, Donut'un desteklemediği bir şifreleme ayarı kullanıyor.",
-      "headerType": "Bu bağlantı, Donut'un desteklemediği bir başlık gizlemesi kullanıyor.",
-      "fingerprint": "Bu bağlantı, Donut'un desteklemediği bir TLS parmak izi istiyor.",
+      "security": "Bu bağlantı, Tabhouse'un desteklemediği bir güvenlik ayarı kullanıyor. Tabhouse none, TLS ve REALITY'yi destekler; REALITY yalnızca RAW (TCP), gRPC veya XHTTP üzerinde çalışır.",
+      "flow": "Bu bağlantı, Tabhouse'un desteklemediği bir flow kullanıyor. XTLS Vision yalnızca TLS veya REALITY ile RAW (TCP) üzerinden VLESS ile çalışır.",
+      "transport": "Bu bağlantı, Tabhouse'un desteklemediği bir aktarım veya aktarım modu kullanıyor. Tabhouse RAW (TCP), WebSocket, gRPC, HTTPUpgrade ve XHTTP'yi destekler; mKCP, HTTP/2 ve QUIC'i desteklemez.",
+      "encryption": "Bu bağlantı, Tabhouse'un desteklemediği bir şifreleme ayarı kullanıyor.",
+      "headerType": "Bu bağlantı, Tabhouse'un desteklemediği bir başlık gizlemesi kullanıyor.",
+      "fingerprint": "Bu bağlantı, Tabhouse'un desteklemediği bir TLS parmak izi istiyor.",
       "sni": "Bağlantıda geçerli bir sunucu adı (sni) yok.",
       "publicKey": "Bağlantıda REALITY açık anahtarı (pbk) yok.",
-      "obfs": "Bu Hysteria2 bağlantısı, Donut'un desteklemediği bir gizleme kullanıyor. Donut yalnızca Salamander'ı destekler.",
+      "obfs": "Bu Hysteria2 bağlantısı, Tabhouse'un desteklemediği bir gizleme kullanıyor. Tabhouse yalnızca Salamander'ı destekler.",
       "scheme": "Bu desteklenen bir paylaşım bağlantısı değil. vless://, vmess://, trojan://, hysteria2:// veya hy2:// ile başlamalı.",
-      "parameter": "Bağlantı, Donut'un desteklemediği bir seçenek içeriyor.",
+      "parameter": "Bağlantı, Tabhouse'un desteklemediği bir seçenek içeriyor.",
       "malformed": "Paylaşım bağlantısı geçersiz."
     },
-    "camoufoxRemoved": "Camoufox artık desteklenmiyor. Bu profili Wayfern ile yeniden oluşturun.",
+    "camoufoxRemoved": "Camoufox artık desteklenmiyor. Bu profili Chromium ile yeniden oluşturun.",
     "noE2ePasswordSet": "Uçtan uca şifreleme parolası ayarlanmamış. Şifreli veriyi eşitlemeden önce bir parola belirleyin.",
     "importSourceNotChromium": "Bu klasör bir Chromium tarayıcı profili değil",
     "importSourceNotChromiumNamed": "{{family}} profilleri içe aktarılamaz; yalnızca Chromium tabanlı tarayıcılar desteklenir",
@@ -2734,7 +2734,7 @@
     "wayfernFingerprintGenerationFailed": "Bu profil için parmak izi oluşturulamadı. {{detail}}",
     "wayfernGenerationLimitReached": "Geçici parmak izi oluşturma sınırına ulaşıldı. Daha sonra tekrar deneyin.",
     "wayfernCrossOsRequiresPlan": "Bu profil {{detail}} olarak çalışıyor ve bu bilgisayarda başka bir işletim sistemi var. Burada açmak için Pro veya Team planı gerekir.",
-    "wayfernCrossOsPrimaryDevice": "Bu profil {{detail}} olarak çalışıyor. Başka bir işletim sistemi için olan profiller yalnızca birincil cihazınızda çalışır. Diğer bilgisayarlarınızda Donut Browser oturumunu kapatın, ardından yeniden deneyin.",
+    "wayfernCrossOsPrimaryDevice": "Bu profil {{detail}} olarak çalışıyor. Başka bir işletim sistemi için olan profiller yalnızca birincil cihazınızda çalışır. Diğer bilgisayarlarınızda Tabhouse oturumunu kapatın, ardından yeniden deneyin.",
     "wayfernIdentityRefused": "Tarayıcı bu profilin kimliğiyle başlamadığı için kapatıldı. {{detail}}",
     "wayfernInstanceLimitReached": "Planınız için çok fazla tarayıcı açık. Bir tarayıcıyı kapatıp tekrar deneyin.",
     "tooManyBrowsersRunning": "Devam etmek için bir tarayıcı penceresini kapatın.",
@@ -2750,20 +2750,20 @@
     "profileExportFailed": "Bu profil dışa aktarılamadı. {{detail}}",
     "profileExportTooLarge": "Bu profil dışa aktarmak için fazla büyük. Gezinme verilerinin bir kısmını silip yeniden deneyin.",
     "profileImportFailed": "Bu arşiv okunamadı. {{detail}}",
-    "profileImportTooNew": "Bu arşiv Donut Browser'ın daha yeni bir sürümüyle yazıldı. Uygulamayı güncelleyip yeniden deneyin.",
+    "profileImportTooNew": "Bu arşiv Tabhouse'ın daha yeni bir sürümüyle yazıldı. Uygulamayı güncelleyip yeniden deneyin.",
     "profileImportUnsafeArchive": "Bu arşiv profil klasörünün dışına yazmaya çalıştığı için reddedildi.",
     "recordingAlreadyRunning": "Zaten bir kayıt sürüyor. Yenisine başlamadan önce durdurun.",
     "profileNotRunning": "Bu profilin tarayıcısı çalışmıyor. Önce başlatın.",
-    "wayfern152Required": "Kayıt için Wayfern 152 veya üzeri gerekir. Bu profilin tarayıcısını güncelleyin.",
+    "wayfern152Required": "Kayıt için Chromium 152 veya üzeri gerekir. Bu profilin tarayıcısını güncelleyin.",
     "recordingFailed": "Kayıt başlatılamadı. {{detail}}",
-    "mcpRemoteRequiresSignIn": "Uzaktan kontrolü açmadan önce Donut hesabınıza giriş yapın.",
-    "mcpRemoteUnauthorized": "Donut cloud bu cihazın kimlik bilgilerini reddetti. Çıkış yapıp yeniden giriş yapın.",
-    "mcpRemoteSlotTaken": "Bu hesapta başka bir Donut örneği zaten bağlı. Aynı anda yalnızca biri uzaktan kontrol edilebilir.",
+    "mcpRemoteRequiresSignIn": "Uzaktan kontrolü açmadan önce Tabhouse hesabınıza giriş yapın.",
+    "mcpRemoteUnauthorized": "Tabhouse cloud bu cihazın kimlik bilgilerini reddetti. Çıkış yapıp yeniden giriş yapın.",
+    "mcpRemoteSlotTaken": "Bu hesapta başka bir Tabhouse örneği zaten bağlı. Aynı anda yalnızca biri uzaktan kontrol edilebilir.",
     "mcpRemoteNotEntitled": "Planınız uzak MCP'yi içermiyor.",
-    "mcpRemoteUnreachable": "Şu anda Donut cloud'a ulaşılamıyor. Otomatik olarak yeniden bağlanılıyor.",
+    "mcpRemoteUnreachable": "Şu anda Tabhouse cloud'a ulaşılamıyor. Otomatik olarak yeniden bağlanılıyor.",
     "mcpRemoteKeyMissing": "Bu cihazda henüz uzak MCP kimlik bilgisi yok. Önce bir tane oluşturun, ardından istemciyi yeniden ekleyin.",
     "mcpRemoteKeyLimit": "Bu hesap tutabileceği en fazla MCP kimlik bilgisine zaten sahip. Hesap sayfasından birini iptal edip yeniden deneyin.",
-    "mcpRemoteKeyUnavailable": "Donut cloud şu anda bir MCP kimlik bilgisi veremedi. Kısa süre sonra yeniden deneyin.",
+    "mcpRemoteKeyUnavailable": "Tabhouse cloud şu anda bir MCP kimlik bilgisi veremedi. Kısa süre sonra yeniden deneyin.",
     "urlSchemeNotAllowed": "Yalnızca http ve https adresleri açılabilir.",
     "toolIsLocalOnly": "Bu işlem bu bilgisayardaki bir dosyayı gerektirir, bu yüzden uzaktan yapılamaz.",
     "typingTooLong": "Bu metnin yazılması yaklaşık {{seconds}} saniye sürer; tek bir istek en fazla {{limit}} saniye sürebilir. Daha küçük parçalar hâlinde gönderin.",
@@ -2810,12 +2810,12 @@
     "syncDisplayTooSmall": "Ekran, o düzende {{windows}} pencere için fazla küçük.",
     "syncArrangeFailed": "Hiçbir pencere taşınamadı.",
     "extensionPathInvalid": "Bu yol kullanılamaz: '..' içeriyor.",
-    "systemProxyUnreachable": "Donut, {{proxy}} sistem proxy'si üzerinden bağlanamadı. Sistem ağ ayarlarınızda proxy'yi düzeltin veya kapatın, ardından yeniden deneyin.",
+    "systemProxyUnreachable": "Tabhouse, {{proxy}} sistem proxy'si üzerinden bağlanamadı. Sistem ağ ayarlarınızda proxy'yi düzeltin veya kapatın, ardından yeniden deneyin.",
     "profileRouteRequired": "Bu profilin proxy'si veya VPN'i yok. Bunlar olmadan başlatma, Ayarlar'daki Gizlilik bölümünde engellendi.",
     "profileRouteUnavailable": "Bu profilin proxy'si veya VPN'i kullanılamıyor, bu yüzden IP adresinizi gizli tutmak için başlatma durduruldu. Profile çalışan bir proxy veya VPN atayın.",
     "wayfernLaunchArgsRequiresPro": "Özel başlatma argümanları için Pro veya üstü bir plan gerekir. Argümanları temizleyin veya planınızı yükseltin.",
     "wayfernLaunchArgInvalid": "Her argüman için --name veya --name=value kullanın. Kontrol karakterlerine izin verilmez.",
-    "wayfernLaunchArgReserved": "{{argument}} argümanını Donut yönetir. Bu argümanı kaldırın.",
+    "wayfernLaunchArgReserved": "{{argument}} argümanını Tabhouse yönetir. Bu argümanı kaldırın.",
     "wayfernLaunchArgNotAllowed": "{{argument}} desteklenen bir başlatma argümanı değil. Kaldırın.",
     "wayfernLaunchArgValueInvalid": "{{argument}} için girilen değer desteklenmiyor.",
     "wayfernLaunchArgsLimit": "En fazla {{count}} başlatma argümanı kullanın; her biri en fazla {{length}} karakter olsun.",
@@ -2839,7 +2839,7 @@
     "proxyRotationUrlMissing": "Bu proxy'nin IP değiştirme bağlantısı yok. Proxy'yi düzenlerken ekleyin.",
     "proxyRotationFailed": "Sağlayıcı IP değişikliğini reddetti (HTTP {{status}}).",
     "proxyRotationTimeout": "Sağlayıcı IP değişikliğine 30 saniye içinde yanıt vermedi.",
-    "proxyRotationUnreachable": "Donut, sağlayıcının IP değiştirme bağlantısına ulaşamadı.",
+    "proxyRotationUnreachable": "Tabhouse, sağlayıcının IP değiştirme bağlantısına ulaşamadı.",
     "startUrlInvalid": "\"{{url}}\" bir web sayfası değil. Başlangıç sayfaları http:// veya https:// adresleri olmalıdır.",
     "bypassRuleInvalid": "\"{{rule}}\" geçerli bir atlama kuralı değil. Bir alan adı, bir IP adresi, 10.0.0.0/8 gibi bir aralık veya bir düzenli ifade kullanın.",
     "startUrlsTooMany": "Bir profilde en fazla 20 başlangıç sayfası olabilir.",
@@ -2868,7 +2868,7 @@
     "localStorageBrowserRunning": "Bir depolama durumunu içe aktarmadan önce tarayıcıyı kapatın.",
     "localStorageRemoteSession": "Bu profili uzak bir oturum kullanıyor. İşi buraya dönene kadar bekleyin.",
     "scheduledAutomationNotEntitled": "Zamanlanmış tarifler Solo, Pro, Team ve Enterprise'a dahildir.",
-    "agentScheduleInvalid": "Donut bulutu bu zamanlamayı kabul etmedi. Günleri, saati ve profilleri kontrol edin.",
+    "agentScheduleInvalid": "Tabhouse bulutu bu zamanlamayı kabul etmedi. Günleri, saati ve profilleri kontrol edin.",
     "agentScheduleNotFound": "Bu zamanlama artık yok.",
     "teamRoleReadOnly": "Ekip rolün profilleri açabilir ama değiştiremez. Bir ekip sahibine veya yöneticisine sor.",
     "teamActivityForbidden": "Ekibin etkinliğini yalnızca ekip sahipleri ve yöneticileri görebilir.",
@@ -2889,18 +2889,18 @@
     "restorePointsUnsupported": "Eşitleme sunucusu geri yükleme noktaları için çok eski. Güncelle.",
     "restorePointFailed": "Geri yükleme noktası başarısız oldu: {{detail}}",
     "restorePointsNeedSync": "Geri yükleme noktaları için bu profilde eşitleme açık olmalı.",
-    "accountSyncSignInRequired": "Kendi eşitleme sunucunuzu kullanmak için Donut hesabınızla oturum açın.",
+    "accountSyncSignInRequired": "Kendi eşitleme sunucunuzu kullanmak için Tabhouse hesabınızla oturum açın.",
     "accountSyncPlanRequired": "Kendi eşitleme sunucunuz için ücretli bir plan gerekir.",
     "syncServerUrlInvalid": "Sunucunun tam adresini girin, örneğin https://sync.example.com.",
     "syncServerUnreachable": "Eşitleme sunucusuna bağlanılamadı.",
     "syncServerStorageUnreachable": "Eşitleme sunucusu yanıt veriyor, ancak bu bilgisayar {{endpoint}} adresindeki depolamaya bağlanamıyor.",
-    "syncServerNoAccounts": "Bu sunucu Donut hesaplarını kabul etmiyor. Sunucuda SYNC_PUBLIC_URL değerini ayarlayın.",
+    "syncServerNoAccounts": "Bu sunucu Tabhouse hesaplarını kabul etmiyor. Sunucuda SYNC_PUBLIC_URL değerini ayarlayın.",
     "syncServerAddressMismatch": "Sunucunun adresi {{address}}. Bu adresi girin.",
-    "remoteNeedsDonutSync": "Uzak oturumlar ve Cookie Bot profilleri Donut cloud eşitlemesinden alır. Bu bilgisayar kendi sunucunuzla eşitleniyor.",
-    "accountSyncUnavailable": "Donut henüz kendi sunucunuzda oturum açamıyor. Daha sonra tekrar deneyin.",
+    "remoteNeedsDonutSync": "Uzak oturumlar ve Cookie Bot profilleri Tabhouse cloud eşitlemesinden alır. Bu bilgisayar kendi sunucunuzla eşitleniyor.",
+    "accountSyncUnavailable": "Tabhouse henüz kendi sunucunuzda oturum açamıyor. Daha sonra tekrar deneyin.",
     "selfHostedTeamSeat": "Ekip hesapları, eşitleme jetonu kullanan bir sunucuyla eşitlenemez.",
     "agentTargetInvalid": "Tarifin nerede çalışacağını seçin: bu bilgisayarda veya uzak filoda.",
-    "agentTargetOffline": "Bu bilgisayar Donut bulutuna bağlı değil. Entegrasyonlar'da uzaktan kontrolü açın ve tekrar deneyin.",
+    "agentTargetOffline": "Bu bilgisayar Tabhouse bulutuna bağlı değil. Entegrasyonlar'da uzaktan kontrolü açın ve tekrar deneyin.",
     "agentPlatformInvalid": "Uzak filo bu profilin işletim sistemini çalıştıramıyor.",
     "agentRunLimitReached": "Devam eden çok fazla çalıştırma var. Birinin bitmesini bekleyip tekrar deneyin.",
     "remoteRequiresCloudSync": "Önce bu profil için bulut eşitlemeyi açın. Uzak bir sunucu profili başka bir yolla alamaz.",
@@ -2936,7 +2936,7 @@
     "agentNotEntitled": "Ajan bu hesapta kullanılamıyor.",
     "noCredits": "Ajan için kredi kalmadı.",
     "taskBudget": "Görev kredi sınırına ulaştı.",
-    "agentUnsupported": "Bu tarayıcı sürümü ajanı çalıştıramaz. Wayfern'i güncelle.",
+    "agentUnsupported": "Bu tarayıcı sürümü ajanı çalıştıramaz. Chromium'i güncelle.",
     "agentBusy": "Bu profil zaten bir görev çalıştırıyor.",
     "agentTokenRequired": "Ajan oturum açamadı. Yeniden dene.",
     "agentEngineFailed": "Ajan bunu yapamadı.",
@@ -2956,8 +2956,8 @@
     "agentBatchNotFound": "Bu çalıştırma artık listede değil.",
     "agentActionInvalid": "Ajan bu eylemi bilmiyor.",
     "siteStorageNotFound": "Bu site verisi artık profilde değil.",
-    "siteStorageUnsafePath": "Bu site verisi profil klasörünün dışını gösteriyor, bu yüzden Donut onu değiştirmedi.",
-    "siteStorageIoFailed": "Donut site verisini değiştiremedi: {{detail}}",
+    "siteStorageUnsafePath": "Bu site verisi profil klasörünün dışını gösteriyor, bu yüzden Tabhouse onu değiştirmedi.",
+    "siteStorageIoFailed": "Tabhouse site verisini değiştiremedi: {{detail}}",
     "agentChatNotFound": "Bu sohbet artık yok.",
     "profileLeaseHeld": "Bu profil {{device}} üzerinde açık. {{time}} saatinde veya o cihaz kapattığında serbest kalır.",
     "profileStillSyncing": "Bu profil hâlâ eşitleniyor. Birazdan yeniden deneyin.",
@@ -2965,13 +2965,13 @@
     "extensionUpdateCheckFailed": "Chrome Web Mağazası'nda güncellemeler denetlenemedi.",
     "extensionNotFromStore": "Bu uzantı Chrome Web Mağazası'ndan gelmedi.",
     "extensionUpdateNeedsConsent": "Yeni sürüm daha fazla erişim istiyor: {{permissions}}",
-    "bookmarksFileInvalid": "Donut bu dosyadan yer imlerini okuyamıyor. Chrome'un Bookmarks dosyasını veya dışa aktarılmış bir HTML dosyasını kullanın.",
+    "bookmarksFileInvalid": "Tabhouse bu dosyadan yer imlerini okuyamıyor. Chrome'un Bookmarks dosyasını veya dışa aktarılmış bir HTML dosyasını kullanın.",
     "previewsNotEntitled": "Canlı önizlemeler için Pro veya üstü plan gerekir.",
     "agentRoutineLimit": "En fazla rutin sayısına ulaştınız. Yeni bir rutin eklemek için birini silin.",
     "agentScheduleTooOften": "Bir rutin en fazla 5 dakikada bir çalışabilir.",
-    "desktopOffline": "Donut planlanan saatte açık değildi.",
-    "desktopRefused": "Donut bu çalıştırmayı başlatamadı.",
-    "runLost": "Donut bu çalıştırma hakkında bilgi göndermeyi bıraktı.",
+    "desktopOffline": "Tabhouse planlanan saatte açık değildi.",
+    "desktopRefused": "Tabhouse bu çalıştırmayı başlatamadı.",
+    "runLost": "Tabhouse bu çalıştırma hakkında bilgi göndermeyi bıraktı.",
     "freeCreditsPending": "Ücretsiz kredileriniz henüz hazır değil. Yeni hesaplar bunları kısa bir kontrolden sonra alır.",
     "agentColumnDuplicate": "Her sütunun kendi adı olmalı.",
     "agentExportFailed": "Dosya kaydedilemedi.",
@@ -3006,7 +3006,7 @@
       "importProfileHint": "Başka bir araçtan profil getirin",
       "keyboardShortcuts": "Klavye kısayolları",
       "keyboardShortcutsHint": "Tüm kısayolları görüntüle",
-      "about": "Donut Browser Hakkında",
+      "about": "Tabhouse Hakkında",
       "aboutHint": "Sürüm ve uygulama bilgileri",
       "trash": "Çöp Kutusu",
       "trashHint": "Silinen profilleri geri yükle",
@@ -3088,7 +3088,7 @@
     },
     "selfHosted": {
       "title": "Kendi eşitleme sunucunuz",
-      "description": "Barındırılan bulutu kullanmadan profilleri, proxy'leri, grupları ve uzantıları eşitlemek için Donut'u kendi donut-sync sunucunuza yönlendirin.",
+      "description": "Barındırılan bulutu kullanmadan profilleri, proxy'leri, grupları ve uzantıları eşitlemek için Tabhouse'u kendi donut-sync sunucunuza yönlendirin.",
       "connectionStatus": "Bağlantı:",
       "statusUnknown": "Test edilmedi",
       "testConnection": "Bağlantıyı test et",
@@ -3099,11 +3099,11 @@
     "automationActiveHere": "Tarayıcı otomasyonu bu cihazda etkin.",
     "viewTeamUsage": "Ekip kullanımını görüntüle",
     "ownServer": {
-      "donutCloud": "Donut cloud",
-      "accountsOn": "Bu sunucu Donut hesaplarını kabul ediyor.",
-      "cloudOnly": "Uzak oturumlar ve Cookie Bot, Donut cloud eşitlemesi gerektirir.",
+      "donutCloud": "Tabhouse cloud",
+      "accountsOn": "Bu sunucu Tabhouse hesaplarını kabul ediyor.",
+      "cloudOnly": "Uzak oturumlar ve Cookie Bot, Tabhouse cloud eşitlemesi gerektirir.",
       "teamNote": "Ekibinizin tüm üyeleri aynı sunucuyu kullanmalıdır.",
-      "backToCloud": "Yeniden Donut cloud ile eşitleniyor.",
+      "backToCloud": "Yeniden Tabhouse cloud ile eşitleniyor.",
       "label": "Eşitleme sunucusu",
       "change": "Değiştir",
       "remove": "Kaldır",
@@ -3170,7 +3170,7 @@
       "stopProfile": "{{name}} profilini durdur",
       "profileInfo": "Bilgi: {{name}}",
       "createProfile": "Profil oluştur",
-      "about": "Donut Browser Hakkında",
+      "about": "Tabhouse Hakkında",
       "agentChat": "Yeni ajan sohbeti",
       "showWindow": "{{name}} penceresini göster"
     },
@@ -3276,13 +3276,13 @@
     "zoomReset": "Varsayılan arayüz boyutu"
   },
   "closeConfirm": {
-    "title": "Donut Browser kapatılsın mı?",
+    "title": "Tabhouse kapatılsın mı?",
     "description": "Uygulamayı sistem tepsisine göndermek mi yoksa çıkmak mı istersiniz?",
     "minimize": "Tepsiye Küçült",
     "quit": "Çık"
   },
   "tray": {
-    "show": "Donut Browser'ı Göster",
+    "show": "Tabhouse'ı Göster",
     "quit": "Çık"
   },
   "onboarding": {
@@ -3292,7 +3292,7 @@
     }
   },
   "welcome": {
-    "title": "Donut Browser'a Hoş Geldiniz",
+    "title": "Tabhouse'a Hoş Geldiniz",
     "tagline": "Aynı anda birçok kimliği yönetmek için açık kaynaklı bir anti-detect tarayıcı.",
     "skip": "Atla",
     "next": "İleri",
@@ -3304,7 +3304,7 @@
     },
     "license": {
       "title": "Lisanslama",
-      "body": "Donut Browser açık kaynaklıdır ve kullanımı ücretsizdir.",
+      "body": "Tabhouse açık kaynaklıdır ve kullanımı ücretsizdir.",
       "agree": "Anladım",
       "personalTitle": "Kişisel kullanım",
       "personalDesc": "Sonsuza dek ücretsiz.",
@@ -3315,7 +3315,7 @@
   },
   "wayfernBlocked": {
     "title": "Birincil cihazınız değil",
-    "description": "Tarayıcı otomasyonu ve başka bir işletim sistemi için olan profiller yalnızca birincil cihazınızda çalışır. Diğer bilgisayarlarınızda Donut Browser oturumunu kapatın, ardından yeniden deneyin."
+    "description": "Tarayıcı otomasyonu ve başka bir işletim sistemi için olan profiller yalnızca birincil cihazınızda çalışır. Diğer bilgisayarlarınızda Tabhouse oturumunu kapatın, ardından yeniden deneyin."
   },
   "profileGenerationLimit": {
     "title": "Saatlik profil sınırına ulaşıldı",
@@ -3329,7 +3329,7 @@
     "saveFailed": "Yapılandırma kaydedilemedi"
   },
   "cookieCopy": {
-    "noOtherTargets": "Başka Wayfern profili seçilmedi"
+    "noOtherTargets": "Başka Chromium profili seçilmedi"
   },
   "about": {
     "website": "Web sitesi",
@@ -3378,11 +3378,11 @@
       "hint": "Döndürmek için sürükleyin. Isırmak için tıklayın.",
       "status_one": "{{count}} ısırık · %{{left}} kaldı",
       "status_other": "{{count}} ısırık · %{{left}} kaldı",
-      "label": "Donut, %{{left}} kaldı",
+      "label": "Tabhouse, %{{left}} kaldı",
       "description": "Metin karakterleriyle çizilmiş 3B bir donut. Döndürmek için sürükleyin veya ok tuşlarını kullanın. Isırmak için tıklayın veya Boşluk tuşuna basın.",
       "eaten": "Geriye yalnızca kırıntılar kaldı.",
       "bakeAnother": "Bir tane daha pişir",
-      "close": "Donutu kapat"
+      "close": "Tabhouseu kapat"
     }
   },
   "clearOnClose": {
@@ -3705,7 +3705,7 @@
       "quotaExhausted": "Uzak saatler tükendi",
       "profileLocked": "Profil başka bir yerde açıktı",
       "noCapacity": "Boş makine yoktu",
-      "cloudBrowserUpdating": "Bulut tarayıcısı Wayfern sürümünüze güncelleniyordu",
+      "cloudBrowserUpdating": "Bulut tarayıcısı Chromium sürümünüze güncelleniyordu",
       "managerError": "Filo tarayıcıyı başlatamadı",
       "budgetExceeded": "Çalışmanın süresi doldu",
       "browsingIncomplete": "Tarayıcı açıldı ama gezinme tamamlanmadı",
@@ -3744,16 +3744,16 @@
     "vpnExtensionConfirmed": "Bilinen VPN veya proxy aracı",
     "vpnExtensionLikely": "VPN veya proxy aracı gibi görünüyor",
     "vpnExtensionCapability": "Proxy iznine sahip",
-    "vpnExtensionExplainer": "Bunlardan biri trafiğinizi başka bir yere yönlendirirse, tarayıcının gerçek konumu artık bu profilin oluşturulduğu saat dilimi, dil ve coğrafi konumla eşleşmez ve Donut bunu dışarıdan algılayamaz.",
+    "vpnExtensionExplainer": "Bunlardan biri trafiğinizi başka bir yere yönlendirirse, tarayıcının gerçek konumu artık bu profilin oluşturulduğu saat dilimi, dil ve coğrafi konumla eşleşmez ve Tabhouse bunu dışarıdan algılayamaz.",
     "proxyCapableHeading": "Proxy'yi değiştirebilen uzantılar",
-    "proxyCapableIntro": "Bunlar VPN'e benzemiyor, ancak Chromium'un proxy iznine sahipler; bu izne indirme yöneticileri ve hata ayıklama araçları da ihtiyaç duyar. Donut, herhangi birinin bunu kullanıp kullanmadığını anlayamaz:",
-    "sourceDonut": "Donut tarafından yönetiliyor",
+    "proxyCapableIntro": "Bunlar VPN'e benzemiyor, ancak Chromium'un proxy iznine sahipler; bu izne indirme yöneticileri ve hata ayıklama araçları da ihtiyaç duyar. Tabhouse, herhangi birinin bunu kullanıp kullanmadığını anlayamaz:",
+    "sourceDonut": "Tabhouse tarafından yönetiliyor",
     "sourceBrowser": "Profile yüklenmiş",
     "measurementUnreliable": "Bu profildeki bir uzantı proxy iznine sahip, bu nedenle çıkış kontrolü tarayıcının gerçekte kullandığı rotayı yansıtmayabilir.",
-    "scanIncompleteEncrypted": "Bu profil şifreli olduğundan yalnızca Donut tarafından yönetilen uzantılar denetlenebildi.",
-    "scanIncompleteEphemeral": "Bu profilde henüz veri olmadığından yalnızca Donut tarafından yönetilen uzantılar denetlenebildi.",
+    "scanIncompleteEncrypted": "Bu profil şifreli olduğundan yalnızca Tabhouse tarafından yönetilen uzantılar denetlenebildi.",
+    "scanIncompleteEphemeral": "Bu profilde henüz veri olmadığından yalnızca Tabhouse tarafından yönetilen uzantılar denetlenebildi.",
     "scanIncompletePartial": "Uzantı taraması yarıda kesildi, bu nedenle bazıları listelenmemiş olabilir.",
-    "probePending": "Proxy çıkışı henüz ölçülmedi. Donut başlatma sırasında kontrol edecek ve eşleşmezse duracak.",
+    "probePending": "Proxy çıkışı henüz ölçülmedi. Tabhouse başlatma sırasında kontrol edecek ve eşleşmezse duracak.",
     "launchAnyway": "Yine de başlat",
     "dontBlockAgain": "Bu tam uyuşmazlık için bir daha engelleme",
     "dontWarnExtensions": "Bu uzantılar için bir daha uyarma",
@@ -3761,7 +3761,7 @@
     "cancelledSummary": "{{total}} başlatmadan {{cancelled}} tanesi iptal edildi",
     "vpnExtensionEntry": " {{version}}: {{capability}}, {{source}}",
     "vpnExtensionEntryNoVersion": ": {{capability}}, {{source}}",
-    "scanIncompleteMissing": "Bu profil henüz başlatılmadığından yalnızca Donut tarafından yönetilen uzantılar denetlenebildi.",
+    "scanIncompleteMissing": "Bu profil henüz başlatılmadığından yalnızca Tabhouse tarafından yönetilen uzantılar denetlenebildi.",
     "exitUnverifiedTimezone": "Bu profilin parmak izinde saat dilimi belirtilmediği için çıkış kontrolü bunu doğrulayamaz. Başlatma engellenmez, ancak hiçbir karşılaştırma da yapılmadı.",
     "exitUnverifiedLanguage": "Bu profilin parmak izi dili çıkış ülkesiyle karşılaştırılamıyor, bu nedenle bu kontrol geçmiş değil doğrulanmamış sayılır.",
     "routeProxyHeading": "Proxy yanıt vermiyor",
@@ -3959,19 +3959,19 @@
     },
     "setup": {
       "signedOutTitle": "Ajanınızla çalışmak için giriş yapın",
-      "signedOutBody": "Ajanınız Donut'a Donut hesabınız üzerinden ulaşır. Bağlamak için giriş yapın.",
+      "signedOutBody": "Ajanınız Tabhouse'a Tabhouse hesabınız üzerinden ulaşır. Bağlamak için giriş yapın.",
       "signedOutAction": "Hesabı aç",
       "planTitle": "Uzaktan kontrol planınıza dahil değil",
       "planBody": "Kendi ajanınızı bağlamak için uzaktan kontrol içeren bir plan gerekir.",
       "planAction": "Hesabı aç",
       "remoteOffTitle": "Uzaktan kontrol kapalı",
-      "remoteOffBody": "Ajanınız Donut'a uzaktan kontrol üzerinden bağlanır. Uzaktan kontrolü açın, ardından Donut'u ajanınıza ekleyin.",
+      "remoteOffBody": "Ajanınız Tabhouse'a uzaktan kontrol üzerinden bağlanır. Uzaktan kontrolü açın, ardından Tabhouse'u ajanınıza ekleyin.",
       "remoteOffAction": "Uzaktan kontrolü aç",
-      "remoteOffInline": "Uzaktan kontrol kapalı olduğu için ajanlarınız şu anda Donut'a ulaşamıyor.",
+      "remoteOffInline": "Uzaktan kontrol kapalı olduğu için ajanlarınız şu anda Tabhouse'a ulaşamıyor.",
       "waitingTitle": "Ajanınız bekleniyor",
-      "waitingBody": "Donut'u ajanınıza ekleyin, ardından aşağıdaki talimatları ajana yapıştırın; böylece çalışırken sizinle iletişim kurar.",
+      "waitingBody": "Tabhouse'u ajanınıza ekleyin, ardından aşağıdaki talimatları ajana yapıştırın; böylece çalışırken sizinle iletişim kurar.",
       "starterLabel": "Ajanınız için talimatlar",
-      "starter": "Donut araçlarıyla Donut Browser profillerimi kontrol edebilirsin. Başlarken ve adımlar arasında get_human_updates çağır; notlarımı oku ve hangi profilleri kullandığımı gör. Ne yapacağından emin değilsen bana ask_human ile sor. Bir sayfa bir insana ihtiyaç duyarsa, örneğin giriş, doğrulama veya ödeme için, request_human_help çağır ve profili sana geri verene kadar bekle. Uzun işler sırasında report_progress çağır ki ne kadar ilerlediğini göreyim.",
+      "starter": "Tabhouse araçlarıyla Tabhouse profillerimi kontrol edebilirsin. Başlarken ve adımlar arasında get_human_updates çağır; notlarımı oku ve hangi profilleri kullandığımı gör. Ne yapacağından emin değilsen bana ask_human ile sor. Bir sayfa bir insana ihtiyaç duyarsa, örneğin giriş, doğrulama veya ödeme için, request_human_help çağır ve profili sana geri verene kadar bekle. Uzun işler sırasında report_progress çağır ki ne kadar ilerlediğini göreyim.",
       "starterCopied": "Talimatlar kopyalandı"
     },
     "request": {
@@ -4010,7 +4010,7 @@
       "progress": "{{done}} / {{total}}",
       "showEarlier": "Öncekileri göster ({{count}})",
       "hideEarlier": "Öncekileri gizle",
-      "website": "Donut web sitesi"
+      "website": "Tabhouse web sitesi"
     },
     "thread": {
       "label": "Konuşma",
@@ -4027,7 +4027,7 @@
       "noteSeen": "Görüldü",
       "joined": "{{agent}} katıldı",
       "left": "{{agent}} ayrıldı",
-      "feedbackSent": "Donut ekibine geri bildirim gönderdi",
+      "feedbackSent": "Tabhouse ekibine geri bildirim gönderdi",
       "feedbackLogs": "Günlükler eklendi"
     },
     "composer": {
@@ -4089,7 +4089,7 @@
       "recording": {
         "record": "Kaydet",
         "recording": "Kaydediliyor",
-        "description": "Görevi profilin tarayıcısında bir kez yapın; Donut adımları not eder. Parolalar asla kaydedilmez.",
+        "description": "Görevi profilin tarayıcısında bir kez yapın; Tabhouse adımları not eder. Parolalar asla kaydedilmez.",
         "stop": "Kaydı durdur",
         "steps": "{{count}} adım kaydedildi",
         "hint": "Kaydetmek için çalışan bir profil seçin.",
@@ -4141,13 +4141,13 @@
       "needsAutomation": "Tarifler tarayıcıları açıp yönettiği için Pro veya daha üst bir plan gerektirir. Ajanınız profilleri, proxy'leri ve grupları yönetmeye devam edebilir.",
       "runAria": "{{name}} tarifini şimdi çalıştır",
       "runTitle": "{{name}} tarifini çalıştır",
-      "runDescription": "Donut bulutu adımları seçtiğiniz profilde bir kez oynatır.",
+      "runDescription": "Tabhouse bulutu adımları seçtiğiniz profilde bir kez oynatır.",
       "runProfile": "Profil",
       "runProfilePlaceholder": "Bir profil seçin",
       "runNoProfiles": "Önce bir profil oluşturun",
       "runPlatformUnsupported": "Uzak filo bu profilin işletim sistemini çalıştıramıyor.",
       "runDesktopOffline": "Bu bilgisayarda çalıştırmak için Entegrasyonlar'da uzaktan kontrolü açın.",
-      "runStartedOn": "Donut bulutu {{name}} tarifini {{profile}} profilinde oynatıyor.",
+      "runStartedOn": "Tabhouse bulutu {{name}} tarifini {{profile}} profilinde oynatıyor.",
       "oneOffName": "Şimdi çalıştır: {{name}}",
       "editAria": "{{name}} tarifini düzenle",
       "deleteAria": "{{name}} tarifini sil"
@@ -4329,7 +4329,7 @@
       "justNow": "Şimdi",
       "delete": "Sohbeti sil",
       "confirmDelete": "Silmek için yeniden tıklayın",
-      "noProfiles": "Önce bir Wayfern profili oluşturun. Ajan onun tarayıcısında çalışır.",
+      "noProfiles": "Önce bir Chromium profili oluşturun. Ajan onun tarayıcısında çalışır.",
       "placeholderStart": "Ajandan bir şey isteyin",
       "placeholderFollowUp": "Devam mesajı yazın",
       "placeholderSteer": "Ajan çalışırken yönlendirin",
@@ -4378,7 +4378,7 @@
         "declined": "İptal edildi"
       },
       "sync": {
-        "locked": "Sohbetlerinizi buraya eşitlemek için Donut'u onların bulunduğu bir bilgisayarda açın.",
+        "locked": "Sohbetlerinizi buraya eşitlemek için Tabhouse'u onların bulunduğu bir bilgisayarda açın.",
         "erase": "Eşitlenen sohbetleri sil",
         "eraseTitle": "Eşitlenen sohbetler silinsin mi?",
         "eraseBody": "Tüm cihazlardan kaldırılırlar. Bu bilgisayardaki sohbetler kalır.",
@@ -4744,7 +4744,7 @@
   },
   "groupBookmarks": {
     "title": "{{name}} yer imleri",
-    "description": "Bu gruptaki her profil, bu yer imlerini Donut'ın yönettiği bir klasörde alır. Diğer yer imlerine dokunulmaz.",
+    "description": "Bu gruptaki her profil, bu yer imlerini Tabhouse'ın yönettiği bir klasörde alır. Diğer yer imlerine dokunulmaz.",
     "editTooltip": "Grup yer imleri ({{n}})",
     "empty": "Bu grubun henüz paylaşılan yer imi yok.",
     "addRow": "Yer imi ekle",
@@ -4762,7 +4762,7 @@
     "imported": "Eklenen yer imi: {{count}}",
     "everyProfileAction": "Tüm profiller için yer imleri",
     "everyProfileTitle": "Tüm profiller için yer imleri",
-    "everyProfileDescription": "Bu cihazdaki her profil bu yer imlerini Donut'ın yönettiği bir klasörde alır. Diğer yer imleri değişmez."
+    "everyProfileDescription": "Bu cihazdaki her profil bu yer imlerini Tabhouse'ın yönettiği bir klasörde alır. Diğer yer imleri değişmez."
   },
   "tips": {
     "title": "İpuçları",
@@ -4799,7 +4799,7 @@
       "fingerprintGate": {
         "label": "Parmak izi denetimi",
         "title": "Parmak izini çıkışla tutarlı tutun",
-        "body": "Başlatmadan önce Donut, proxy çıkışının saat dilimi ve dilini profilin parmak iziyle karşılaştırır ve uyuşmazlığı durdurur. Parmak izini düzeltin ya da ne yaptığınızı biliyorsanız Gelişmiş'ten bu denetimi kapatın.",
+        "body": "Başlatmadan önce Tabhouse, proxy çıkışının saat dilimi ve dilini profilin parmak iziyle karşılaştırır ve uyuşmazlığı durdurur. Parmak izini düzeltin ya da ne yaptığınızı biliyorsanız Gelişmiş'ten bu denetimi kapatın.",
         "action": "Gelişmiş ayarları aç"
       },
       "profilePassword": {
@@ -4817,7 +4817,7 @@
       "defaultBrowser": {
         "label": "Varsayılan tarayıcı",
         "title": "Her bağlantıyı doğru profilde açın",
-        "body": "Donut'u varsayılan tarayıcınız yapın; başka bir uygulamadan gelen her bağlantı hangi profilde açılacağını sorar.",
+        "body": "Tabhouse'u varsayılan tarayıcınız yapın; başka bir uygulamadan gelen her bağlantı hangi profilde açılacağını sorar.",
         "action": "Varsayılan tarayıcı ayarlarını aç"
       },
       "extensionGroups": {
@@ -4829,7 +4829,7 @@
       "selfHostedSync": {
         "label": "Kendi eşitlemeniz",
         "title": "Kendi sunucunuza yedekleyin",
-        "body": "Donut'u kendi barındırdığınız bir donut-sync sunucusuna yönlendirin; profiller, proxy'ler ve gruplar oraya yansıtılır. Uçtan uca bir parola ekleyin, sunucu yalnızca şifreli metin görsün.",
+        "body": "Tabhouse'u kendi barındırdığınız bir donut-sync sunucusuna yönlendirin; profiller, proxy'ler ve gruplar oraya yansıtılır. Uçtan uca bir parola ekleyin, sunucu yalnızca şifreli metin görsün.",
         "action": "Hesabı aç"
       },
       "trash": {
@@ -4840,14 +4840,14 @@
       },
       "localApi": {
         "label": "API ve MCP",
-        "title": "Donut'u betikler ve ajanlarla otomatikleştirin",
+        "title": "Tabhouse'u betikler ve ajanlarla otomatikleştirin",
         "body": "Yerel REST API, betiklerin profilleri listelemesine, oluşturmasına ve yapılandırmasına izin verir. Entegrasyonlar'dan açın ve belirteci kopyalayın.",
         "action": "Entegrasyonları aç"
       },
       "importProfiles": {
         "label": "İçe aktarma",
         "title": "Chrome, Edge veya Brave'den profil getirin",
-        "body": "İçe aktarma, bir Chromium profilinden veya arşivden çerezleri, oturum bilgilerini ve uzantıları başlatmaya hazır yeni bir Donut profiline kopyalar.",
+        "body": "İçe aktarma, bir Chromium profilinden veya arşivden çerezleri, oturum bilgilerini ve uzantıları başlatmaya hazır yeni bir Tabhouse profiline kopyalar.",
         "action": "İçe aktarmayı aç"
       },
       "cloudBackup": {
@@ -4877,7 +4877,7 @@
       "agent": {
         "label": "Kendi ajanınız",
         "title": "Yapay zekâ ajanınızla birlikte çalışın",
-        "body": "Claude Code, Cursor veya başka bir ajanı Donut'a bağlayın. Emin olmadığında size sorar; siz de istediğiniz zaman bir profili devralıp geri verebilirsiniz.",
+        "body": "Claude Code, Cursor veya başka bir ajanı Tabhouse'a bağlayın. Emin olmadığında size sorar; siz de istediğiniz zaman bir profili devralıp geri verebilirsiniz.",
         "action": "Ajanı aç"
       },
       "team": {
@@ -4937,7 +4937,7 @@
       "totp": {
         "label": "2FA kodları",
         "title": "2FA kodlarını profille birlikte tutun",
-        "body": "Profil bilgisine bir hesabın 2FA anahtarını ekleyin, Donut güncel kodu kopyalamaya hazır gösterir. Anahtarlar bu cihazda şifreli kalır.",
+        "body": "Profil bilgisine bir hesabın 2FA anahtarını ekleyin, Tabhouse güncel kodu kopyalamaya hazır gösterir. Anahtarlar bu cihazda şifreli kalır.",
         "action": "Bir 2FA anahtarı deneyin"
       },
       "synchronizer": {
@@ -5057,7 +5057,7 @@
   },
   "feedback": {
     "title": "Geri bildirim gönder",
-    "description": "Donut ekibine düşüncelerinizi anlatın. Her mesajı okuyoruz.",
+    "description": "Tabhouse ekibine düşüncelerinizi anlatın. Her mesajı okuyoruz.",
     "kindLabel": "Geri bildirim türü",
     "kinds": {
       "bug": {
@@ -5066,7 +5066,7 @@
       },
       "idea": {
         "label": "Fikir",
-        "placeholder": "Donut'u sizin için ne daha iyi yapardı?"
+        "placeholder": "Tabhouse'u sizin için ne daha iyi yapardı?"
       },
       "praise": {
         "label": "Övgü",
@@ -5088,10 +5088,10 @@
     },
     "triage": {
       "label": "Nedeni bir yapay zekâ ajanı bulsun",
-      "description": "Donut Browser'a bağlı bir yapay zekâ ajanı için bir istem kopyalayın. Ajan günlükleri okur, bir çözüm arar ve siz onayladıktan sonra bu raporu gönderir.",
+      "description": "Tabhouse'a bağlı bir yapay zekâ ajanı için bir istem kopyalayın. Ajan günlükleri okur, bir çözüm arar ve siz onayladıktan sonra bu raporu gönderir.",
       "copy": "İstemi kopyala",
       "copied": "İstem kopyalandı. Ajanınıza yapıştırın.",
-      "prompt": "Donut Browser'ın neden beklediğim gibi çalışmadığını bulmak için Donut Browser MCP araçlarını kullan. {{url}} adresindeki sorun giderme kılavuzunu izle: bana neyin yanlış gittiğini sor, get_diagnostics çağır, daha yeni bir sürüm ve bilinen sorunlar ara ve sorunu çözmeme yardım et. Raporu send_feedback ile göndermeden önce bana göster.",
+      "prompt": "Tabhouse'ın neden beklediğim gibi çalışmadığını bulmak için Tabhouse MCP araçlarını kullan. {{url}} adresindeki sorun giderme kılavuzunu izle: bana neyin yanlış gittiğini sor, get_diagnostics çağır, daha yeni bir sürüm ve bilinen sorunlar ara ve sorunu çözmeme yardım et. Raporu send_feedback ile göndermeden önce bana göster.",
       "problem": "Gördüğüm: {{message}}"
     },
     "profile": {
@@ -5104,12 +5104,12 @@
       "placeholder": "siz@example.com",
       "signedIn": "Yanıtlar {{email}} adresine gider."
     },
-    "included": "Ayrıca gönderilir: Donut {{version}}, {{os}} {{arch}}",
+    "included": "Ayrıca gönderilir: Tabhouse {{version}}, {{os}} {{arch}}",
     "send": "Gönder",
     "success": {
       "title": "Teşekkürler",
-      "body": "Geri bildiriminiz Donut ekibine ulaştı.",
-      "bodyWithLogs": "Geri bildiriminiz ve günlükleriniz Donut ekibine ulaştı.",
+      "body": "Geri bildiriminiz Tabhouse ekibine ulaştı.",
+      "bodyWithLogs": "Geri bildiriminiz ve günlükleriniz Tabhouse ekibine ulaştı.",
       "reply": "Daha fazla ayrıntıya ihtiyacımız olursa {{email}} adresine yazarız.",
       "done": "Tamam"
     }
@@ -5122,7 +5122,7 @@
     "description": "Üyelerin ekibin profilleri ve paylaşılan öğeleriyle yaptıkları, en yenisi önce. 90 gün, Enterprise'da 365 gün saklanır.",
     "empty": "Henüz etkinlik yok.",
     "loadMore": "Daha fazla yükle",
-    "system": "Donut",
+    "system": "Tabhouse",
     "formerMember": "Eski bir üye",
     "noTarget": "bir öğe",
     "changedFields": "Değişen: {{fields}}",
@@ -5357,8 +5357,8 @@
     "fingerprintEditsNeedPro": "Değişiklikleriniz saklanır ve etkin bir Pro planıyla yeniden uygulanır."
   },
   "ephemeralStorage": {
-    "onDisk": "Bu bilgisayarda geçici profiller verilerini diske yazar. Donut, tarayıcı kapandığında bu verileri siler. Verileri bellekte tutmak için WinFsp'yi yükleyin.",
-    "winfspError": "WinFsp başlamadı, bu yüzden geçici profiller verilerini diske yazar. Donut, tarayıcı kapandığında bu verileri siler.",
+    "onDisk": "Bu bilgisayarda geçici profiller verilerini diske yazar. Tabhouse, tarayıcı kapandığında bu verileri siler. Verileri bellekte tutmak için WinFsp'yi yükleyin.",
+    "winfspError": "WinFsp başlamadı, bu yüzden geçici profiller verilerini diske yazar. Tabhouse, tarayıcı kapandığında bu verileri siler.",
     "download": "WinFsp'yi indir"
   },
   "siteStorage": {
@@ -5404,7 +5404,7 @@
   },
   "errorBoundary": {
     "title": "Bir hata oluştu",
-    "description": "Donut'un bu bölümü bir hata nedeniyle durdu. Devam etmek için yeniden yükleyin. Hata günlükte.",
+    "description": "Tabhouse'un bu bölümü bir hata nedeniyle durdu. Devam etmek için yeniden yükleyin. Hata günlükte.",
     "reload": "Yeniden yükle",
     "copyDetails": "Ayrıntıları kopyala"
   },

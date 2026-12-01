@@ -108,7 +108,7 @@ pub async fn fetch_manifest(
 ) -> Result<WayfernVersionInfo, Box<dyn std::error::Error + Send + Sync>> {
   let response = client
     .get(RELEASES_URL)
-    .header("User-Agent", "zhiwen-browser")
+    .header("User-Agent", "tabhouse-browser")
     .header("Accept", "application/vnd.github+json")
     .send()
     .await?;

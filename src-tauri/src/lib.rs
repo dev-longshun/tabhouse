@@ -185,6 +185,7 @@ mod dialer;
 pub mod dns_blocklist;
 mod downloaded_browsers_registry;
 mod downloader;
+mod engine;
 mod entity_trash;
 mod ephemeral_dirs;
 mod extension_fetch;
@@ -248,7 +249,6 @@ mod wayfern_persona;
 mod wayfern_terms;
 mod whats_new;
 mod window_decorations;
-mod zhiwen_engine;
 // mod theme_detector; // removed: theme detection handled in webview via CSS prefers-color-scheme
 mod agent_console;
 mod agent_schedules;
@@ -1388,10 +1388,10 @@ fn add_mcp_to_claude_desktop_internal(target: &mcp_integrations::McpTarget) -> R
   let manifest = serde_json::json!({
     "manifest_version": "0.3",
     "name": "donut-browser",
-    "display_name": "Donut Browser",
+    "display_name": "Tabhouse",
     "version": env!("CARGO_PKG_VERSION"),
-    "description": "Control Donut Browser profiles, proxies, and automation via MCP",
-    "author": { "name": "Donut Browser" },
+    "description": "Control Tabhouse profiles, proxies, and automation via MCP",
+    "author": { "name": "Tabhouse" },
     "tools_generated": true,
     "server": {
       "type": "node",
@@ -2743,7 +2743,7 @@ pub fn run_with_builder(
       }
       #[allow(unused_variables)]
       let win_builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
-        .title("Donut Browser")
+        .title("Tabhouse")
         .inner_size(880.0, 500.0)
         .min_inner_size(640.0, 400.0)
         .resizable(true)

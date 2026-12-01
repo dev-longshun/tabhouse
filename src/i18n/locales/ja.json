@@ -138,17 +138,17 @@
     "defaultBrowser": {
       "title": "デフォルトブラウザ",
       "setAsDefault": "デフォルトブラウザに設定",
-      "description": "デフォルトに設定すると、Donut Browser がウェブリンクを処理し、使用するプロファイルを選択できます。",
-      "setSuccess": "Donut Browser が既定のブラウザーになりました",
+      "description": "デフォルトに設定すると、Tabhouse がウェブリンクを処理し、使用するプロファイルを選択できます。",
+      "setSuccess": "Tabhouse が既定のブラウザーになりました",
       "setFailed": "既定のブラウザーを設定できませんでした",
       "finishInSystemSettings": "Windows の設定で完了してください",
-      "finishInSystemSettingsDescription": "Donut Browser を登録しました。Windows の設定が開いています。「Web ブラウザー」で Donut Browser を選ぶと完了します。",
-      "isDefault": "Donut Browser は既定のブラウザーです",
-      "notDefault": "Donut Browser は既定のブラウザーではありません"
+      "finishInSystemSettingsDescription": "Tabhouse を登録しました。Windows の設定が開いています。「Web ブラウザー」で Tabhouse を選ぶと完了します。",
+      "isDefault": "Tabhouse は既定のブラウザーです",
+      "notDefault": "Tabhouse は既定のブラウザーではありません"
     },
     "permissions": {
       "title": "システム権限",
-      "description": "これらの権限により、Donut Browser から起動したブラウザがシステムリソースにアクセスできます。各ウェブサイトは個別に許可を求めます。",
+      "description": "これらの権限により、Tabhouse から起動したブラウザがシステムリソースにアクセスできます。各ウェブサイトは個別に許可を求めます。",
       "microphone": "マイク",
       "microphoneDescription": "ブラウザアプリケーションのマイクアクセス",
       "camera": "カメラ",
@@ -194,7 +194,7 @@
       "trialExpired": "トライアル期限切れ",
       "trialExpiredDescription": "個人利用は引き続き無料です。商用利用にはライセンスが必要です。",
       "subscriptionActive": "{{plan}} プランが有効です",
-      "subscriptionActiveDescription": "Donut Browser のサブスクリプションが有効です。プランの期間中、商用利用がライセンスされます。"
+      "subscriptionActiveDescription": "Tabhouse のサブスクリプションが有効です。プランの期間中、商用利用がライセンスされます。"
     },
     "advanced": {
       "title": "詳細設定",
@@ -208,7 +208,7 @@
       "logs": "ログ"
     },
     "disableAutoUpdates": "アプリの自動更新を無効にする",
-    "disableAutoUpdatesDescription": "Donut Browser は更新を自動でダウンロード・インストールしません。新しいバージョンがあるときは引き続き通知します。ブラウザの更新には影響しません。",
+    "disableAutoUpdatesDescription": "Tabhouse は更新を自動でダウンロード・インストールしません。新しいバージョンがあるときは引き続き通知します。ブラウザの更新には影響しません。",
     "keepDecryptedProfilesInRam": "復号済みプロファイルをRAMに保持",
     "keepDecryptedProfilesInRamDescription": "起動を高速化するため、パスワード保護されたプロファイルの復号済みコピーをRAMに保持します。ディスク上のコピーは常に暗号化されたままです。",
     "privacy": {
@@ -244,7 +244,7 @@
       "title": "サウンド",
       "description": "何が起きたかを伝える、短く小さな効果音です。",
       "enabled": "インターフェースの効果音",
-      "enabledDescription": "効果音は Donut のウィンドウが前面にあるときだけ鳴ります。",
+      "enabledDescription": "効果音は Tabhouse のウィンドウが前面にあるときだけ鳴ります。",
       "volume": "音量",
       "preview": "試聴",
       "pack": "サウンドパック",
@@ -280,17 +280,17 @@
     },
     "system": {
       "title": "システム",
-      "launchAtLogin": "ログイン時に Donut を開く",
-      "launchAtLoginDescription": "コンピューターにサインインすると Donut が起動します。",
+      "launchAtLogin": "ログイン時に Tabhouse を開く",
+      "launchAtLoginDescription": "コンピューターにサインインすると Tabhouse が起動します。",
       "reopenRunning": "起動時に実行中だったプロファイルを再度開く",
-      "reopenRunningDescription": "Donut を閉じたときに実行中だったプロファイルが、次に開いたときに再び起動します。",
+      "reopenRunningDescription": "Tabhouse を閉じたときに実行中だったプロファイルが、次に開いたときに再び起動します。",
       "notifications": "システム通知",
-      "notificationsDescription": "Donut がバックグラウンドにある間、起動の失敗やエージェントからの質問などを OS が通知します。"
+      "notificationsDescription": "Tabhouse がバックグラウンドにある間、起動の失敗やエージェントからの質問などを OS が通知します。"
     },
     "launches": {
       "title": "起動",
       "delay": "起動の間隔",
-      "delayDescription": "複数のプロファイルを起動するとき、次のプロファイルを起動するまで Donut が待つ時間です。",
+      "delayDescription": "複数のプロファイルを起動するとき、次のプロファイルを起動するまで Tabhouse が待つ時間です。",
       "concurrency": "同時に起動するプロファイル数",
       "concurrencyDescription": "同時に起動できるプロファイルの数です。数が少ないほどコンピューターの負荷が下がります。",
       "seconds": "{{value}} 秒"
@@ -314,7 +314,7 @@
       "extensions": "拡張機能"
     },
     "newProfile": "新規",
-    "donutLogo": "Donut Browser ロゴ",
+    "donutLogo": "Tabhouse ロゴ",
     "scrollGroupsLeft": "グループを左へスクロール",
     "scrollGroupsRight": "グループを右へスクロール",
     "allGroups": "すべてのグループ"
@@ -445,9 +445,9 @@
       "stopFollower": "{{leaderName}}のアクションを追従中",
       "desyncedTooltip": "{{url}}で同期に失敗しました",
       "paidFeature": "シンクロナイザーは有料機能です",
-      "wayfernOnly": "Wayfernプロフィールのみ同期可能です",
+      "wayfernOnly": "Chromiumプロフィールのみ同期可能です",
       "selectFollowers": "フォロワープロフィールを選択",
-      "selectFollowersDesc": "リーダープロフィールのアクションを複製するプロフィールを選択してください。停止中のWayfernプロフィールのみ選択できます。",
+      "selectFollowersDesc": "リーダープロフィールのアクションを複製するプロフィールを選択してください。停止中のChromiumプロフィールのみ選択できます。",
       "leader": "リーダー",
       "follower": "フォロワー",
       "startSession": "同期セッションを開始",
@@ -556,7 +556,7 @@
     "antiDetect": {
       "title": "アンチ検出ブラウザ",
       "description": "アンチ検出機能を持つブラウザを選択",
-      "chromium": "Wayfern",
+      "chromium": "Chromium",
       "badge": "アンチ検出ブラウザ"
     },
     "regular": {
@@ -593,7 +593,7 @@
       "createWhenReady": "{{browser}} のダウンロードが終わるとプロファイルが作成されます。"
     },
     "chromiumLabel": "Chromium",
-    "chromiumSubtitle": "Wayfern搭載",
+    "chromiumSubtitle": "Chromium搭載",
     "platformUnavailable": "{{browser}} はまだお使いのプラットフォームで利用できません。",
     "passwordProtect": {
       "label": "このプロファイルをパスワードで保護",
@@ -606,7 +606,7 @@
     "hourlyLimit": {
       "reached": "ご利用プランでは1時間に{{limit}}件まで新規プロファイルを作成できます。次は約{{minutes}}分後に作成できます。",
       "warningTitle": "プロファイルの作成ペースが速すぎます",
-      "warning": "少し時間をおいてください。1時間に多くのプロファイルを作成しすぎると、24時間以上の一時的なブロックがかかり、その間は新しいアイデンティティを生成できません。1時間あたりの上限を引き上げたい場合は、有料プランで Donut を支援することをご検討ください。"
+      "warning": "少し時間をおいてください。1時間に多くのプロファイルを作成しすぎると、24時間以上の一時的なブロックがかかり、その間は新しいアイデンティティを生成できません。1時間あたりの上限を引き上げたい場合は、有料プランで Tabhouse を支援することをご検討ください。"
     },
     "group": {
       "notFound": "グループが見つかりません。"
@@ -978,10 +978,10 @@
       "onThisComputer": "このコンピューター",
       "addToAll_one": "{{count}} 件すべてに追加",
       "addToAll_other": "{{count}} 件すべてに追加",
-      "addedToMany_one": "{{count}} 件のアプリに Donut を追加しました",
-      "addedToMany_other": "{{count}} 件のアプリに Donut を追加しました",
-      "addFailed": "{{names}} に Donut を追加できませんでした。",
-      "noneFound": "このコンピューターに AI アプリが見つかりません。以下のどのアプリにも Donut を追加できます。",
+      "addedToMany_one": "{{count}} 件のアプリに Tabhouse を追加しました",
+      "addedToMany_other": "{{count}} 件のアプリに Tabhouse を追加しました",
+      "addFailed": "{{names}} に Tabhouse を追加できませんでした。",
+      "noneFound": "このコンピューターに AI アプリが見つかりません。以下のどのアプリにも Tabhouse を追加できます。",
       "showMore_one": "ほかのクライアントを {{count}} 件表示",
       "showMore_other": "ほかのクライアントを {{count}} 件表示",
       "showFewer": "表示するクライアントを減らす",
@@ -993,7 +993,7 @@
         "title": "エージェントに見せるツール",
         "description": "エージェントは見えるすべてのツールの説明を読み込みます。必要なグループだけを選ぶと、起動が速くなり作業の余裕も増えます。接続済みのアプリはすぐに更新されます。",
         "core": "プロファイル、ブラウザー操作、あなたと連携するためのツールは常に有効です。",
-        "failed": "{{names}} を更新できませんでした。そのアプリから Donut を削除して、もう一度追加してください。",
+        "failed": "{{names}} を更新できませんでした。そのアプリから Tabhouse を削除して、もう一度追加してください。",
         "names": {
           "organize": {
             "label": "整理",
@@ -1051,7 +1051,7 @@
     "apiToggleFailed": "API サーバーの切り替えに失敗しました",
     "apiStartFailed": "API サーバーの起動に失敗しました",
     "tokenCopied": "トークンをコピーしました",
-    "mcpAcceptTermsFirst": "(設定で先に Wayfern の規約に同意してください)",
+    "mcpAcceptTermsFirst": "(設定で先に Chromium の規約に同意してください)",
     "apiRunningOn": "実行中",
     "apiExampleRequest": "リクエスト例",
     "examples": {
@@ -1119,8 +1119,8 @@
     "tabRemote": "リモート MCP",
     "remote": {
       "enableLabel": "リモート制御",
-      "enableDescription": "Donut クラウドがこのブラウザーを操作できるようにし、donutbrowser.com 上のエージェントから制御できるようにします。着信接続を待ち受けるものはありません。このアプリから発信し、いつでも切断できます。",
-      "signInRequired": "リモート制御を使うには Donut アカウントにサインインしてください。",
+      "enableDescription": "Tabhouse クラウドがこのブラウザーを操作できるようにし、donutbrowser.com 上のエージェントから制御できるようにします。着信接続を待ち受けるものはありません。このアプリから発信し、いつでも切断できます。",
+      "signInRequired": "リモート制御を使うには Tabhouse アカウントにサインインしてください。",
       "connected": "接続済み",
       "connecting": "接続中",
       "notConnected": "未接続",
@@ -1151,7 +1151,7 @@
       "fxExportLabel": "fx のエクスポート行",
       "credentialForget": "削除",
       "credentialForgetTitle": "認証情報を削除しますか?",
-      "credentialForgetDescription": "Donut は認証情報を失効させ、このコンピューターから削除します。これを使うクライアントは、新しい認証情報を作成するまで動作しません。",
+      "credentialForgetDescription": "Tabhouse は認証情報を失効させ、このコンピューターから削除します。これを使うクライアントは、新しい認証情報を作成するまで動作しません。",
       "credentialForgotten": "認証情報を削除しました",
       "credentialForgetFailed": "認証情報を削除できませんでした"
     }
@@ -1168,7 +1168,7 @@
   },
   "config": {
     "wayfern": {
-      "title": "Wayfern設定",
+      "title": "Chromium設定",
       "fingerprint": {
         "title": "フィンガープリント",
         "randomize": "起動時にランダム化",
@@ -1221,7 +1221,7 @@
       "sourcePlaceholder": "Cookie をコピーするプロファイルを選択",
       "running": "(実行中)",
       "targetProfiles": "対象プロファイル ({{count}})",
-      "noOtherTargets": "他に Wayfern プロファイルが選択されていません",
+      "noOtherTargets": "他に Chromium プロファイルが選択されていません",
       "selectSourceFirst": "最初にソースプロファイルを選択してください",
       "selectionStatus": "({{selected}} / {{total}} 選択中)",
       "searchPlaceholder": "ドメインまたは Cookie を検索...",
@@ -1443,7 +1443,7 @@
     "renameProfileFailed": "プロファイルの名前変更に失敗しました: {{error}}",
     "killBrowserFailed": "ブラウザの停止に失敗しました: {{error}}",
     "deleteSelectedProfilesFailed": "選択したプロファイルの削除に失敗しました: {{error}}",
-    "cookieCopyUnsupportedBrowser": "Cookieのコピーは Wayfern プロファイルでのみ機能します",
+    "cookieCopyUnsupportedBrowser": "Cookieのコピーは Chromium プロファイルでのみ機能します",
     "updateSyncSettingsFailed": "同期設定の更新に失敗しました",
     "cloneProfileFailed": "プロファイルの複製に失敗しました: {{error}}",
     "loadSupportedBrowsersFailed": "サポートされているブラウザの読み込みに失敗しました",
@@ -1460,7 +1460,7 @@
     "setProfilePasswordFailed": "プロファイルのパスワード設定に失敗しました: {{error}}"
   },
   "browser": {
-    "wayfern": "Wayfern"
+    "wayfern": "Chromium"
   },
   "fingerprint": {
     "crossOsWarning": "異なるオペレーティングシステムのフィンガープリント偽装は、すべての基盤コンポーネントを完璧に模倣することが不可能なため、信頼性が低くなります。注意してご使用ください。",
@@ -1586,7 +1586,7 @@
     "addFontsPlaceholder": "フォントを追加...",
     "enterAsJson": "{{title}} を JSON で入力",
     "launchArgs": "起動引数",
-    "launchArgsDescription": "1 行に 1 つの引数を --name または --name=value の形式で入力します。使用できるのは対応している引数だけです（例: --disable-gpu、--mute-audio、--disable-features=Name）。プロファイル、プロキシ、ウィンドウ、デバッグの引数は Donut が管理します。",
+    "launchArgsDescription": "1 行に 1 つの引数を --name または --name=value の形式で入力します。使用できるのは対応している引数だけです（例: --disable-gpu、--mute-audio、--disable-features=Name）。プロファイル、プロキシ、ウィンドウ、デバッグの引数は Tabhouse が管理します。",
     "launchArgsSkipped": "{{profile}} ではカスタム起動引数が使われませんでした。{{reason}}",
     "readingDevice": "このプロファイルのフィンガープリントを読み込んでいます…"
   },
@@ -1710,7 +1710,7 @@
       "security": "プロファイルデータをパスワードで暗号化します。",
       "launchHook": "プロファイルが起動するたびに、このURLにGETリクエストを送信します。",
       "requests": "実行中のブラウザーが送るリクエスト。認証情報は隠されます。",
-      "logs": "このプロファイルに関する Donut のログ行。"
+      "logs": "このプロファイルに関する Tabhouse のログ行。"
     },
     "badges": {
       "locked": "ロック中",
@@ -1728,7 +1728,7 @@
       "unlockedDescription": "ロックするまでデータは復号されたままです。"
     },
     "fingerprint": {
-      "notSupported": "フィンガープリント編集は Wayfern プロファイルでのみ利用できます。",
+      "notSupported": "フィンガープリント編集は Chromium プロファイルでのみ利用できます。",
       "lockedTitle": "フィンガープリントの表示と編集は Pro 機能です",
       "lockedDescription": "デバイス情報はすべてのプロファイルで保護されています。プロファイルのフィンガープリントを表示・編集するには、有効な有料プランが必要です。",
       "customValuesKept": "カスタムのフィンガープリント値は保存されています。アカウントに有効な Pro プランがあるときに適用されます。"
@@ -1781,7 +1781,7 @@
   },
   "profileTransfer": {
     "exportTitle": "プロファイルを書き出す",
-    "archiveFilter": "Donut プロファイルアーカイブ",
+    "archiveFilter": "Tabhouse プロファイルアーカイブ",
     "exportDescription": "このプロファイルを他のマシンで読めるファイルに書き出します。アーカイブには設定が含まれ、指定すればブラウザーのデータ（Cookie、ログイン、拡張機能の状態）も含まれます。",
     "includeData": "ブラウザーのデータを含める",
     "protectedNotice": "このプロファイルはパスワードで保護されているため、データはこのマシンに残ります。アーカイブには設定のみが含まれます。",
@@ -1854,8 +1854,8 @@
     "selectedFolder": "選択したフォルダ",
     "selectFolder": "フォルダを選択",
     "linkFolder": "このフォルダから直接読み込む",
-    "linkFolderOff": "フォルダは Donut にコピーされます。拡張機能は持ち運べるようになり、他のデバイスにも同期されます。",
-    "linkFolderOn": "Donut は起動のたびにこのフォルダから直接拡張機能を読み込みます。編集内容は次回のブラウザ起動時に反映されますが、拡張機能はこの端末にのみ残り、同期されません。",
+    "linkFolderOff": "フォルダは Tabhouse にコピーされます。拡張機能は持ち運べるようになり、他のデバイスにも同期されます。",
+    "linkFolderOn": "Tabhouse は起動のたびにこのフォルダから直接拡張機能を読み込みます。編集内容は次回のブラウザ起動時に反映されますが、拡張機能はこの端末にのみ残り、同期されません。",
     "replaceSource": "ソースを置き換える",
     "linkedNoSync": "リンクした拡張機能はこの端末にのみ残るため、同期できません。",
     "uploadFailed": "拡張機能を追加できませんでした",
@@ -1888,7 +1888,7 @@
     "fromUrl": "リンクから",
     "fromUrlTooltip": "Chrome ウェブストアのリンク、拡張機能 ID、または .crx / .zip の直接リンクから拡張機能を追加します",
     "urlPlaceholder": "ウェブストアのリンク、拡張機能 ID、または .crx リンク",
-    "urlHint": "Donut は HTTPS でパッケージをダウンロードし、保存する前に名前とバージョンを読み取ります。",
+    "urlHint": "Tabhouse は HTTPS でパッケージをダウンロードし、保存する前に名前とバージョンを読み取ります。",
     "fetchExtension": "取得",
     "fetching": "取得中…",
     "fetchedIdentity": "{{name}} · バージョン {{version}}",
@@ -1963,7 +1963,7 @@
       "https": "DNS over HTTPS で暗号化されています（{{server}}）。クエリはこのプロファイルのプロキシまたは VPN を経由します。サーバーが応答しない場合、ページは読み込まれません。",
       "tls": "DNS over TLS で暗号化されています（{{server}}）。クエリはこのプロファイルのプロキシまたは VPN を経由します。サーバーが応答しない場合、ページは読み込まれません。",
       "tcp": "暗号化されていません: {{server}} への通常の DNS です。プロキシは応答を読み取り、変更できます。サーバーが応答しない場合、ページは読み込まれません。",
-      "upgraded": "このアドレスは暗号化 DNS にも対応しているため、Donut はそれを使用します。通常の DNS を使うには先頭に tcp:// を付けてください。"
+      "upgraded": "このアドレスは暗号化 DNS にも対応しているため、Tabhouse はそれを使用します。通常の DNS を使うには先頭に tcp:// を付けてください。"
     }
   },
   "profileStatuses": {
@@ -1990,12 +1990,12 @@
     "deleteDescription": "このステータスのプロファイルはステータスなしになります。元に戻すことはできません。"
   },
   "startPages": {
-    "description": "Donut から起動するたびに前回のセッションの代わりに開くページです。1 行に 1 つ入力します。独自の URL を指定した実行では、その URL だけが開きます。",
+    "description": "Tabhouse から起動するたびに前回のセッションの代わりに開くページです。1 行に 1 つ入力します。独自の URL を指定した実行では、その URL だけが開きます。",
     "placeholder": "https://mail.example.com\nhttps://shop.example.com"
   },
   "totp": {
     "toolTitle": "2FA コード",
-    "toolDescription": "2FA キーを貼り付けると現在のコードを表示します。Donut はキーを保存しません。",
+    "toolDescription": "2FA キーを貼り付けると現在のコードを表示します。Tabhouse はキーを保存しません。",
     "keyLabel": "2FA キー",
     "keyPlaceholder": "シークレットキーまたは otpauth:// リンク",
     "expiresIn": "あと {{seconds}} 秒で更新",
@@ -2125,7 +2125,7 @@
     "title": "ブラウザプロファイルをインポート",
     "autoDetect": "自動検出",
     "manualImport": "手動インポート",
-    "donutArchive": "Donut アーカイブ",
+    "donutArchive": "Tabhouse アーカイブ",
     "detectedProfilesTitle": "検出されたブラウザプロファイル",
     "scanning": "ブラウザプロファイルをスキャン中...",
     "noneFound": "システムにブラウザプロファイルが見つかりませんでした。",
@@ -2293,8 +2293,8 @@
     }
   },
   "wayfernTerms": {
-    "title": "Wayfern 利用規約",
-    "description": "Donut Browser を使用する前に、Wayfern の利用規約を読み、同意する必要があります。",
+    "title": "Chromium 利用規約",
+    "description": "Tabhouse を使用する前に、Chromium の利用規約を読み、同意する必要があります。",
     "reviewLabel": "次の URL で利用規約をご確認ください:",
     "agreeNotice": "「同意します」をクリックすると、これらの条項に拘束されることに同意します。",
     "acceptButton": "同意します",
@@ -2305,7 +2305,7 @@
   "commercialTrial": {
     "title": "商用試用期間が終了しました",
     "description": "2 週間の商用試用期間が終了しました。",
-    "body": "商用目的で Donut Browser を使用する場合は、続行するために商用ライセンスを購入する必要があります。個人利用は引き続き無料でお使いいただけます。",
+    "body": "商用目的で Tabhouse を使用する場合は、続行するために商用ライセンスを購入する必要があります。個人利用は引き続き無料でお使いいただけます。",
     "understandButton": "了解しました",
     "failed": "確認の保存に失敗しました",
     "tryAgain": "もう一度お試しください"
@@ -2313,10 +2313,10 @@
   "permissionDialog": {
     "titleMicrophone": "マイクへのアクセスが必要です",
     "titleCamera": "カメラへのアクセスが必要です",
-    "descMicrophone": "Donut Browser はブラウザのマイク機能を有効にするためにマイクへのアクセスを必要とします。マイクを使用するウェブサイトはそれぞれ個別に許可を求めます。",
-    "descCamera": "Donut Browser はブラウザのカメラ機能を有効にするためにカメラへのアクセスを必要とします。カメラを使用するウェブサイトはそれぞれ個別に許可を求めます。",
-    "grantedMicrophone": "許可が付与されました。Donut Browser から起動したブラウザはマイクにアクセスできます。",
-    "grantedCamera": "許可が付与されました。Donut Browser から起動したブラウザはカメラにアクセスできます。",
+    "descMicrophone": "Tabhouse はブラウザのマイク機能を有効にするためにマイクへのアクセスを必要とします。マイクを使用するウェブサイトはそれぞれ個別に許可を求めます。",
+    "descCamera": "Tabhouse はブラウザのカメラ機能を有効にするためにカメラへのアクセスを必要とします。カメラを使用するウェブサイトはそれぞれ個別に許可を求めます。",
+    "grantedMicrophone": "許可が付与されました。Tabhouse から起動したブラウザはマイクにアクセスできます。",
+    "grantedCamera": "許可が付与されました。Tabhouse から起動したブラウザはカメラにアクセスできます。",
     "notGrantedMicrophone": "許可されていません。下のボタンを押してマイクへのアクセスを要求してください。",
     "notGrantedCamera": "許可されていません。下のボタンを押してカメラへのアクセスを要求してください。",
     "doneButton": "完了",
@@ -2492,7 +2492,7 @@
   },
   "appUpdate": {
     "toast": {
-      "updateFailed": "Donut Browser の更新に失敗しました",
+      "updateFailed": "Tabhouse の更新に失敗しました",
       "restartFailed": "再起動に失敗しました",
       "updateReady": "アップデートの準備完了。再起動して適用",
       "manualDownloadRequired": "手動ダウンロードが必要です",
@@ -2609,7 +2609,7 @@
     "extensionNotADirectory": "そのパスはフォルダではありません。",
     "extensionManifestMissing": "そのフォルダに manifest.json がありません。拡張機能の manifest.json があるフォルダを選択してください。",
     "extensionManifestInvalid": "そのフォルダの manifest.json を読み取れませんでした。",
-    "extensionDirTooLarge": "そのフォルダは大きすぎて Donut にコピーできません（上限は 256 MB・20,000 ファイル）。代わりにリンクして読み込んでください。",
+    "extensionDirTooLarge": "そのフォルダは大きすぎて Tabhouse にコピーできません（上限は 256 MB・20,000 ファイル）。代わりにリンクして読み込んでください。",
     "extensionPathHasComma": "そのフォルダのパスにカンマが含まれており、Chromium が読み込めません。フォルダの名前を変更するか、移動してください。",
     "extensionLinkRequiresDirectory": "その場で読み込めるのはフォルダのみです。アーカイブを追加するにはリンクをオフにしてください。",
     "extensionLinkedCannotSync": "この拡張機能はこの端末のフォルダから読み込まれているため、同期する対象がありません。",
@@ -2624,18 +2624,18 @@
     "cookieImportProfileProtected": "パスワード保護されたプロファイルには Cookie をインポートできません。先にパスワードを解除してください。",
     "cookieImportRemoteSession": "リモートセッションがこのプロファイルを使用している間は Cookie をインポートできません。同期の完了をお待ちください。",
     "cookieImportNoCookies": "貼り付けた内容から Cookie が見つかりませんでした。",
-    "selfHostedRequiresLogout": "セルフホストサーバーを設定する前に Donut アカウントからサインアウトしてください。",
+    "selfHostedRequiresLogout": "セルフホストサーバーを設定する前に Tabhouse アカウントからサインアウトしてください。",
     "fingerprintRequiresPro": "フィンガープリントの表示または編集には有効な有料プランが必要です。保護機能はすべてのプランに含まれています。",
     "proxyNotWorking": "選択したプロキシが機能していないため、プロファイルは作成されませんでした。",
     "proxyPaymentRequired": "選択したプロキシは支払いが必要です（402）。サブスクリプションが期限切れの可能性があります。そのため、プロファイルは作成されませんでした。",
     "vpnNotWorking": "選択したVPNが機能していないため、プロファイルは作成されませんでした。",
-    "camoufoxImportDeprecated": "このタイプのプロファイルのインポートはサポートされなくなりました。代わりにWayfernを使用してください。",
+    "camoufoxImportDeprecated": "このタイプのプロファイルのインポートはサポートされなくなりました。代わりにChromiumを使用してください。",
     "updateChecksumsUnavailable": "アップデート {{version}} のチェックサムファイルを取得できなかったため、検証できませんでした。アップデートはインストールされませんでした。後で再試行されます。",
     "updateChecksumMismatch": "ダウンロードしたアップデートファイル {{file}} はチェックサム検証に失敗したため破棄されました。もう一度お試しください。",
     "browserChecksumUnavailable": "{{browser}} {{version}} のチェックサムファイルを取得できなかったため、検証できませんでした。ダウンロードは中止されました。後で再試行されます。",
     "browserChecksumMismatch": "ダウンロードした {{browser}} {{version}} のアーカイブはチェックサム検証に失敗したため破棄されました。もう一度お試しください。",
     "nameCannotBeEmpty": "名前を空にすることはできません",
-    "wayfernVersionNotAvailable": "Wayfernのバージョン{{requested}}はダウンロードできません。現在のバージョンは{{current}}です。",
+    "wayfernVersionNotAvailable": "Chromiumのバージョン{{requested}}はダウンロードできません。現在のバージョンは{{current}}です。",
     "profileNameExists": "「{{name}}」という名前のプロファイルは既に存在します",
     "importSourceNotFound": "ソースパスが存在しません",
     "importNoItems": "インポートする項目が選択されていません",
@@ -2650,25 +2650,25 @@
     "dnsRulesSaveFailed": "DNS ルールを保存できませんでした。",
     "dnsRulesExportFailed": "DNS ルールをエクスポートできませんでした。",
     "fingerprintMatchFailed": "フィンガープリントをプロキシに合わせられませんでした。",
-    "proxySidecarVersionMismatch": "Donut Browser のファイルに異なるバージョンが混在しています。最新のアップデートを再インストールしてください。プロファイルはそのまま保持されます。",
-    "proxySidecarNotResponding": "Donut のプロキシ補助プログラム (donut-proxy) が {{seconds}} 秒以内に完了しませんでした。セキュリティソフトが止めている可能性があります。ウイルス対策ソフトで donut-proxy を許可してから、もう一度お試しください。",
-    "wayfernNotResponding": "Wayfern は起動しましたが、{{seconds}} 秒以内に応答しませんでした。セキュリティソフトが止めているか、ウィンドウを開けなかった可能性があります。ウイルス対策ソフトで Wayfern を許可してから、もう一度お試しください。",
+    "proxySidecarVersionMismatch": "Tabhouse のファイルに異なるバージョンが混在しています。最新のアップデートを再インストールしてください。プロファイルはそのまま保持されます。",
+    "proxySidecarNotResponding": "Tabhouse のプロキシ補助プログラム (donut-proxy) が {{seconds}} 秒以内に完了しませんでした。セキュリティソフトが止めている可能性があります。ウイルス対策ソフトで donut-proxy を許可してから、もう一度お試しください。",
+    "wayfernNotResponding": "Chromium は起動しましたが、{{seconds}} 秒以内に応答しませんでした。セキュリティソフトが止めているか、ウィンドウを開けなかった可能性があります。ウイルス対策ソフトで Chromium を許可してから、もう一度お試しください。",
     "updateProfilesRunning": "アップデートをインストールする前に、実行中のプロファイルをすべて停止してください。",
     "updatePreparationFailed": "バックグラウンドのネットワークプロセスを安全に停止できませんでした。コンピューターを再起動してから、もう一度アップデートしてください。",
     "portableUpdateFailed": "ポータブルフォルダー内のファイルを置き換えられなかったため、現在のバージョンのままです。このフォルダーのファイルを使っているプログラムを閉じてから、もう一度再起動してください。",
-    "wayfernTermsRequired": "Wayfernを使用するには、Wayfernの利用規約に同意してください。",
+    "wayfernTermsRequired": "Chromiumを使用するには、Chromiumの利用規約に同意してください。",
     "apiPortUnavailable": "APIサーバーで利用可能なポートが見つかりませんでした。",
     "mcpAgentUnknown": "このMCPクライアントはサポートされていません。",
-    "mcpAgentInstallFailed": "MCPクライアントにDonut Browserを追加できませんでした：{{detail}}",
-    "mcpAgentRemoveFailed": "MCPクライアントからDonut Browserを削除できませんでした：{{detail}}",
+    "mcpAgentInstallFailed": "MCPクライアントにTabhouseを追加できませんでした：{{detail}}",
+    "mcpAgentRemoveFailed": "MCPクライアントからTabhouseを削除できませんでした：{{detail}}",
     "vlessConfigInvalid": "共有リンクが無効です。",
     "xrayUnavailable": "このシステムでは Xray-core を利用できません。",
     "xrayUnsupportedOs": "VLESS、VMess、Trojan、Hysteria2のプロキシにはmacOS 12以降が必要です。",
     "xrayStartFailed": "Xray-core を起動できませんでした。",
-    "cloudNotSignedIn": "この機能を使うには Donut Browser アカウントにサインインしてください。",
-    "cloudUnreachable": "Donut Browser のサーバーに接続できませんでした。接続を確認してもう一度お試しください。",
+    "cloudNotSignedIn": "この機能を使うには Tabhouse アカウントにサインインしてください。",
+    "cloudUnreachable": "Tabhouse のサーバーに接続できませんでした。接続を確認してもう一度お試しください。",
     "cloudRequestFailed": "リクエストに失敗しました。しばらくしてからもう一度お試しください。",
-    "cloudBrowserUpdating": "クラウドブラウザーをお使いの Wayfern のバージョンに更新しています。数分後にもう一度お試しください。",
+    "cloudBrowserUpdating": "クラウドブラウザーをお使いの Chromium のバージョンに更新しています。数分後にもう一度お試しください。",
     "remoteRateLimited": "リクエストが多すぎます。少し待ってからもう一度お試しください。",
     "remoteNoCapacity": "現在空いているリモートマシンがありません。数分後にもう一度お試しください。",
     "remoteNotEntitled": "ご利用のプランにはリモート実行が含まれていません。",
@@ -2712,20 +2712,20 @@
     "vpnWorkerStartFailed": "VPN接続を開始できませんでした: {{detail}}",
     "exitProbeFailed": "プロキシの出口ノードに接続できず、所在地を確認できませんでした。",
     "vlessUnsupported": {
-      "security": "このリンクはDonutが対応していないセキュリティ設定を使用しています。Donutはnone、TLS、REALITYに対応しており、REALITYはRAW (TCP)、gRPC、XHTTP上でのみ使用できます。",
-      "flow": "このリンクはDonutが対応していないflowを使用しています。XTLS Visionは、TLSまたはREALITYを使うRAW (TCP)上のVLESSでのみ動作します。",
-      "transport": "このリンクはDonutが対応していないトランスポートまたはトランスポートモードを使用しています。DonutはRAW (TCP)、WebSocket、gRPC、HTTPUpgrade、XHTTPに対応していますが、mKCP、HTTP/2、QUICには対応していません。",
-      "encryption": "このリンクはDonutが対応していない暗号化設定を使用しています。",
-      "headerType": "このリンクはDonutが対応していないヘッダー難読化を使用しています。",
-      "fingerprint": "このリンクはDonutが対応していないTLSフィンガープリントを要求しています。",
+      "security": "このリンクはTabhouseが対応していないセキュリティ設定を使用しています。Tabhouseはnone、TLS、REALITYに対応しており、REALITYはRAW (TCP)、gRPC、XHTTP上でのみ使用できます。",
+      "flow": "このリンクはTabhouseが対応していないflowを使用しています。XTLS Visionは、TLSまたはREALITYを使うRAW (TCP)上のVLESSでのみ動作します。",
+      "transport": "このリンクはTabhouseが対応していないトランスポートまたはトランスポートモードを使用しています。TabhouseはRAW (TCP)、WebSocket、gRPC、HTTPUpgrade、XHTTPに対応していますが、mKCP、HTTP/2、QUICには対応していません。",
+      "encryption": "このリンクはTabhouseが対応していない暗号化設定を使用しています。",
+      "headerType": "このリンクはTabhouseが対応していないヘッダー難読化を使用しています。",
+      "fingerprint": "このリンクはTabhouseが対応していないTLSフィンガープリントを要求しています。",
       "sni": "リンクに有効なサーバー名 (sni) がありません。",
       "publicKey": "リンクにREALITYの公開鍵 (pbk) がありません。",
-      "obfs": "このHysteria2リンクはDonutが対応していない難読化を使用しています。DonutはSalamanderのみに対応しています。",
+      "obfs": "このHysteria2リンクはTabhouseが対応していない難読化を使用しています。TabhouseはSalamanderのみに対応しています。",
       "scheme": "対応している共有リンクではありません。vless://、vmess://、trojan://、hysteria2:// または hy2:// で始まる必要があります。",
-      "parameter": "リンクにDonutが対応していないオプションが含まれています。",
+      "parameter": "リンクにTabhouseが対応していないオプションが含まれています。",
       "malformed": "共有リンクが無効です。"
     },
-    "camoufoxRemoved": "Camoufoxはサポートされなくなりました。Wayfernでこのプロファイルを作り直してください。",
+    "camoufoxRemoved": "Camoufoxはサポートされなくなりました。Chromiumでこのプロファイルを作り直してください。",
     "noE2ePasswordSet": "エンドツーエンド暗号化のパスワードが設定されていません。暗号化データを同期する前に設定してください。",
     "importSourceNotChromium": "このフォルダーは Chromium ブラウザーのプロファイルではありません",
     "importSourceNotChromiumNamed": "{{family}} のプロファイルはインポートできません。Chromium 系ブラウザーのみ対応しています",
@@ -2734,7 +2734,7 @@
     "wayfernFingerprintGenerationFailed": "このプロファイルのフィンガープリントを作成できませんでした。{{detail}}",
     "wayfernGenerationLimitReached": "一時的なフィンガープリント生成上限に達しました。しばらくしてから再度お試しください。",
     "wayfernCrossOsRequiresPlan": "このプロファイルは {{detail}} として動作し、このコンピューターでは別のオペレーティングシステムが動作しています。ここで開くには Pro または Team プランが必要です。",
-    "wayfernCrossOsPrimaryDevice": "このプロファイルは {{detail}} として動作します。別のオペレーティングシステムのプロファイルは、プライマリデバイスでのみ実行できます。ほかのコンピューターで Donut Browser からサインアウトしてから、もう一度お試しください。",
+    "wayfernCrossOsPrimaryDevice": "このプロファイルは {{detail}} として動作します。別のオペレーティングシステムのプロファイルは、プライマリデバイスでのみ実行できます。ほかのコンピューターで Tabhouse からサインアウトしてから、もう一度お試しください。",
     "wayfernIdentityRefused": "ブラウザーがこのプロファイルのアイデンティティで起動しなかったため、終了しました。{{detail}}",
     "wayfernInstanceLimitReached": "ご利用のプランでは、開いているブラウザーが多すぎます。ブラウザーを1つ閉じてからもう一度お試しください。",
     "tooManyBrowsersRunning": "続行するには、ブラウザーのウィンドウを1つ閉じてください。",
@@ -2750,20 +2750,20 @@
     "profileExportFailed": "このプロファイルを書き出せませんでした。{{detail}}",
     "profileExportTooLarge": "このプロファイルは大きすぎて書き出せません。閲覧データを一部消してからもう一度お試しください。",
     "profileImportFailed": "このアーカイブを読み取れませんでした。{{detail}}",
-    "profileImportTooNew": "このアーカイブは新しいバージョンの Donut Browser で作成されています。アプリを更新してからもう一度お試しください。",
+    "profileImportTooNew": "このアーカイブは新しいバージョンの Tabhouse で作成されています。アプリを更新してからもう一度お試しください。",
     "profileImportUnsafeArchive": "このアーカイブはプロファイルフォルダーの外に書き込もうとしたため、拒否しました。",
     "recordingAlreadyRunning": "すでに記録中です。別の記録を始める前に停止してください。",
     "profileNotRunning": "このプロファイルのブラウザーは起動していません。先に起動してください。",
-    "wayfern152Required": "記録には Wayfern 152 以降が必要です。このプロファイルのブラウザーを更新してください。",
+    "wayfern152Required": "記録には Chromium 152 以降が必要です。このプロファイルのブラウザーを更新してください。",
     "recordingFailed": "記録を開始できませんでした。{{detail}}",
-    "mcpRemoteRequiresSignIn": "リモート制御を有効にする前に Donut アカウントにサインインしてください。",
-    "mcpRemoteUnauthorized": "Donut クラウドがこのデバイスの資格情報を拒否しました。サインアウトして、もう一度サインインしてください。",
-    "mcpRemoteSlotTaken": "このアカウントの別の Donut インスタンスがすでに接続されています。リモート制御できるのは同時に 1 台だけです。",
+    "mcpRemoteRequiresSignIn": "リモート制御を有効にする前に Tabhouse アカウントにサインインしてください。",
+    "mcpRemoteUnauthorized": "Tabhouse クラウドがこのデバイスの資格情報を拒否しました。サインアウトして、もう一度サインインしてください。",
+    "mcpRemoteSlotTaken": "このアカウントの別の Tabhouse インスタンスがすでに接続されています。リモート制御できるのは同時に 1 台だけです。",
     "mcpRemoteNotEntitled": "現在のプランにはリモート MCP が含まれていません。",
-    "mcpRemoteUnreachable": "現在 Donut クラウドに接続できません。自動的に再接続します。",
+    "mcpRemoteUnreachable": "現在 Tabhouse クラウドに接続できません。自動的に再接続します。",
     "mcpRemoteKeyMissing": "このデバイスにはまだリモート MCP 資格情報がありません。先に作成してから、クライアントをもう一度追加してください。",
     "mcpRemoteKeyLimit": "このアカウントはすでに保持できる MCP 認証情報の上限に達しています。アカウントページで 1 つ取り消してから、もう一度お試しください。",
-    "mcpRemoteKeyUnavailable": "Donut cloud は現在 MCP 認証情報を発行できませんでした。しばらくしてからもう一度お試しください。",
+    "mcpRemoteKeyUnavailable": "Tabhouse cloud は現在 MCP 認証情報を発行できませんでした。しばらくしてからもう一度お試しください。",
     "urlSchemeNotAllowed": "http と https のアドレスのみ開くことができます。",
     "toolIsLocalOnly": "この操作にはこのパソコン上のファイルが必要なため、リモートでは実行できません。",
     "typingTooLong": "このテキストの入力には約 {{seconds}} 秒かかり、1 回のリクエストの上限は {{limit}} 秒です。分割して送信してください。",
@@ -2815,7 +2815,7 @@
     "profileRouteUnavailable": "このプロファイルのプロキシまたは VPN が利用できないため、IP アドレスを隠すために起動を停止しました。動作するプロキシまたは VPN をプロファイルに割り当ててください。",
     "wayfernLaunchArgsRequiresPro": "カスタム起動引数には Pro 以上のプランが必要です。引数を削除するか、プランをアップグレードしてください。",
     "wayfernLaunchArgInvalid": "各引数には --name または --name=value を使用してください。制御文字は使用できません。",
-    "wayfernLaunchArgReserved": "{{argument}} は Donut が管理します。この引数を削除してください。",
+    "wayfernLaunchArgReserved": "{{argument}} は Tabhouse が管理します。この引数を削除してください。",
     "wayfernLaunchArgNotAllowed": "{{argument}} は対応していない起動引数です。削除してください。",
     "wayfernLaunchArgValueInvalid": "{{argument}} の値には対応していません。",
     "wayfernLaunchArgsLimit": "起動引数は {{count}} 個まで、1 つあたり {{length}} 文字までにしてください。",
@@ -2868,7 +2868,7 @@
     "localStorageBrowserRunning": "ストレージ状態をインポートする前にブラウザーを閉じてください。",
     "localStorageRemoteSession": "リモートセッションがこのプロファイルを使用しています。作業がここに戻るまでお待ちください。",
     "scheduledAutomationNotEntitled": "スケジュールされたレシピは Solo、Pro、Team、Enterprise に含まれます。",
-    "agentScheduleInvalid": "Donut クラウドがこのスケジュールを受け付けませんでした。曜日、時刻、プロファイルを確認してください。",
+    "agentScheduleInvalid": "Tabhouse クラウドがこのスケジュールを受け付けませんでした。曜日、時刻、プロファイルを確認してください。",
     "agentScheduleNotFound": "このスケジュールはもう存在しません。",
     "teamRoleReadOnly": "あなたのチームロールはプロファイルを開けますが、変更はできません。チームのオーナーか管理者に依頼してください。",
     "teamActivityForbidden": "チームのアクティビティを見られるのは、オーナーと管理者だけです。",
@@ -2889,18 +2889,18 @@
     "restorePointsUnsupported": "同期サーバーが古いため、復元ポイントを使えません。更新してください。",
     "restorePointFailed": "復元ポイントの処理に失敗しました: {{detail}}",
     "restorePointsNeedSync": "復元ポイントには、このプロファイルの同期をオンにする必要があります。",
-    "accountSyncSignInRequired": "独自の同期サーバーを使用するには、Donut アカウントにサインインしてください。",
+    "accountSyncSignInRequired": "独自の同期サーバーを使用するには、Tabhouse アカウントにサインインしてください。",
     "accountSyncPlanRequired": "独自の同期サーバーには有料プランが必要です。",
     "syncServerUrlInvalid": "サーバーの完全なアドレスを入力してください（例: https://sync.example.com）。",
     "syncServerUnreachable": "同期サーバーに接続できませんでした。",
     "syncServerStorageUnreachable": "同期サーバーは応答していますが、このコンピューターは {{endpoint}} のストレージに接続できません。",
-    "syncServerNoAccounts": "このサーバーは Donut アカウントを受け付けません。サーバーで SYNC_PUBLIC_URL を設定してください。",
+    "syncServerNoAccounts": "このサーバーは Tabhouse アカウントを受け付けません。サーバーで SYNC_PUBLIC_URL を設定してください。",
     "syncServerAddressMismatch": "サーバーのアドレスは {{address}} です。そのアドレスを入力してください。",
-    "remoteNeedsDonutSync": "リモートセッションと Cookie Bot は Donut クラウド同期からプロファイルを取得します。このコンピューターは独自のサーバーと同期しています。",
-    "accountSyncUnavailable": "Donut はまだ独自のサーバーにサインインできません。後でもう一度お試しください。",
+    "remoteNeedsDonutSync": "リモートセッションと Cookie Bot は Tabhouse クラウド同期からプロファイルを取得します。このコンピューターは独自のサーバーと同期しています。",
+    "accountSyncUnavailable": "Tabhouse はまだ独自のサーバーにサインインできません。後でもう一度お試しください。",
     "selfHostedTeamSeat": "チームアカウントは、同期トークンを使うサーバーとは同期できません。",
     "agentTargetInvalid": "レシピを実行する場所を選んでください: このコンピューターかリモートフリートです。",
-    "agentTargetOffline": "このコンピューターは Donut クラウドに接続されていません。統合でリモート操作をオンにしてから、もう一度お試しください。",
+    "agentTargetOffline": "このコンピューターは Tabhouse クラウドに接続されていません。統合でリモート操作をオンにしてから、もう一度お試しください。",
     "agentPlatformInvalid": "リモートフリートはこのプロファイルの OS を実行できません。",
     "agentRunLimitReached": "実行中の処理が多すぎます。1 つが終わるのを待ってから、もう一度お試しください。",
     "remoteRequiresCloudSync": "まずこのプロファイルのクラウド同期を有効にしてください。リモートホストは他の方法でプロファイルを取得できません。",
@@ -2936,7 +2936,7 @@
     "agentNotEntitled": "このアカウントではエージェントを使用できません。",
     "noCredits": "エージェントのクレジットが残っていません。",
     "taskBudget": "タスクがクレジット上限に達しました。",
-    "agentUnsupported": "このブラウザのバージョンではエージェントを実行できません。Wayfern を更新してください。",
+    "agentUnsupported": "このブラウザのバージョンではエージェントを実行できません。Chromium を更新してください。",
     "agentBusy": "このプロファイルはすでにタスクを実行中です。",
     "agentTokenRequired": "エージェントがサインインできませんでした。もう一度お試しください。",
     "agentEngineFailed": "エージェントはその操作を実行できませんでした。",
@@ -2956,8 +2956,8 @@
     "agentBatchNotFound": "その実行はもう一覧にありません。",
     "agentActionInvalid": "エージェントはその操作を知りません。",
     "siteStorageNotFound": "このサイトデータはもうプロファイルにありません。",
-    "siteStorageUnsafePath": "このサイトデータはプロファイルフォルダーの外を指しているため、Donut は変更しませんでした。",
-    "siteStorageIoFailed": "Donut はサイトデータを変更できませんでした: {{detail}}",
+    "siteStorageUnsafePath": "このサイトデータはプロファイルフォルダーの外を指しているため、Tabhouse は変更しませんでした。",
+    "siteStorageIoFailed": "Tabhouse はサイトデータを変更できませんでした: {{detail}}",
     "agentChatNotFound": "このチャットはもう存在しません。",
     "profileLeaseHeld": "このプロファイルは {{device}} で開かれています。{{time}} またはそのデバイスが閉じると使用できます。",
     "profileStillSyncing": "このプロファイルはまだ同期中です。しばらくしてからもう一度お試しください。",
@@ -2969,9 +2969,9 @@
     "previewsNotEntitled": "ライブプレビューには Pro 以上のプランが必要です。",
     "agentRoutineLimit": "ルーティンの上限に達しています。新しく追加するには、1つ削除してください。",
     "agentScheduleTooOften": "ルーティンは最短でも5分に1回までしか実行できません。",
-    "desktopOffline": "予定時刻に Donut が起動していませんでした。",
-    "desktopRefused": "Donut はこの実行を開始できませんでした。",
-    "runLost": "この実行について Donut からの報告が途絶えました。",
+    "desktopOffline": "予定時刻に Tabhouse が起動していませんでした。",
+    "desktopRefused": "Tabhouse はこの実行を開始できませんでした。",
+    "runLost": "この実行について Tabhouse からの報告が途絶えました。",
     "freeCreditsPending": "無料クレジットはまだ準備できていません。新しいアカウントには短い確認の後で付与されます。",
     "agentColumnDuplicate": "列にはそれぞれ別の名前が必要です。",
     "agentExportFailed": "ファイルを保存できませんでした。",
@@ -3006,7 +3006,7 @@
       "importProfileHint": "別のツールから取り込む",
       "keyboardShortcuts": "キーボードショートカット",
       "keyboardShortcutsHint": "すべてのショートカットを表示",
-      "about": "Donut Browser について",
+      "about": "Tabhouse について",
       "aboutHint": "バージョンとアプリ情報",
       "trash": "ゴミ箱",
       "trashHint": "削除したプロファイルを復元",
@@ -3088,7 +3088,7 @@
     },
     "selfHosted": {
       "title": "セルフホスト同期サーバー",
-      "description": "Donut を独自の donut-sync サーバーに接続して、ホスト型クラウドを使わずにプロファイル、プロキシ、グループ、拡張機能を同期します。",
+      "description": "Tabhouse を独自の donut-sync サーバーに接続して、ホスト型クラウドを使わずにプロファイル、プロキシ、グループ、拡張機能を同期します。",
       "connectionStatus": "接続:",
       "statusUnknown": "未テスト",
       "testConnection": "接続をテスト",
@@ -3099,11 +3099,11 @@
     "automationActiveHere": "ブラウザの自動化はこのデバイスで有効です。",
     "viewTeamUsage": "チームの使用状況を表示",
     "ownServer": {
-      "donutCloud": "Donut クラウド",
-      "accountsOn": "このサーバーは Donut アカウントを受け付けます。",
-      "cloudOnly": "リモートセッションと Cookie Bot には Donut クラウド同期が必要です。",
+      "donutCloud": "Tabhouse クラウド",
+      "accountsOn": "このサーバーは Tabhouse アカウントを受け付けます。",
+      "cloudOnly": "リモートセッションと Cookie Bot には Tabhouse クラウド同期が必要です。",
       "teamNote": "チームの全メンバーが同じサーバーを使用する必要があります。",
-      "backToCloud": "再び Donut クラウドと同期しています。",
+      "backToCloud": "再び Tabhouse クラウドと同期しています。",
       "label": "同期サーバー",
       "change": "変更",
       "remove": "削除",
@@ -3170,7 +3170,7 @@
       "stopProfile": "{{name}} を停止",
       "profileInfo": "情報：{{name}}",
       "createProfile": "プロファイルを作成",
-      "about": "Donut Browser について",
+      "about": "Tabhouse について",
       "agentChat": "新しいエージェントチャット",
       "showWindow": "{{name}} のウィンドウを表示"
     },
@@ -3276,13 +3276,13 @@
     "zoomReset": "表示サイズを標準に戻す"
   },
   "closeConfirm": {
-    "title": "Donut Browser を閉じますか？",
+    "title": "Tabhouse を閉じますか？",
     "description": "アプリをシステムトレイに格納しますか、それとも終了しますか？",
     "minimize": "トレイに格納",
     "quit": "終了"
   },
   "tray": {
-    "show": "Donut Browser を表示",
+    "show": "Tabhouse を表示",
     "quit": "終了"
   },
   "onboarding": {
@@ -3292,7 +3292,7 @@
     }
   },
   "welcome": {
-    "title": "Donut Browser へようこそ",
+    "title": "Tabhouse へようこそ",
     "tagline": "複数のIDを同時に管理できるオープンソースのアンチディテクトブラウザ。",
     "skip": "スキップ",
     "next": "次へ",
@@ -3304,7 +3304,7 @@
     },
     "license": {
       "title": "ライセンス",
-      "body": "Donut Browser はオープンソースで、無料で利用できます。",
+      "body": "Tabhouse はオープンソースで、無料で利用できます。",
       "agree": "了解しました",
       "personalTitle": "個人利用",
       "personalDesc": "永久に無料です。",
@@ -3315,7 +3315,7 @@
   },
   "wayfernBlocked": {
     "title": "プライマリデバイスではありません",
-    "description": "ブラウザの自動化と別のオペレーティングシステムのプロファイルは、プライマリデバイスでのみ実行できます。ほかのコンピューターで Donut Browser からサインアウトしてから、もう一度お試しください。"
+    "description": "ブラウザの自動化と別のオペレーティングシステムのプロファイルは、プライマリデバイスでのみ実行できます。ほかのコンピューターで Tabhouse からサインアウトしてから、もう一度お試しください。"
   },
   "profileGenerationLimit": {
     "title": "1時間あたりのプロファイル上限に達しました",
@@ -3329,7 +3329,7 @@
     "saveFailed": "設定の保存に失敗しました"
   },
   "cookieCopy": {
-    "noOtherTargets": "他に Wayfern プロファイルが選択されていません"
+    "noOtherTargets": "他に Chromium プロファイルが選択されていません"
   },
   "about": {
     "website": "ウェブサイト",
@@ -3705,7 +3705,7 @@
       "quotaExhausted": "リモート時間を使い切りました",
       "profileLocked": "プロファイルが別の場所で開かれていました",
       "noCapacity": "空きマシンがありませんでした",
-      "cloudBrowserUpdating": "クラウドブラウザーをお使いの Wayfern のバージョンに更新中でした",
+      "cloudBrowserUpdating": "クラウドブラウザーをお使いの Chromium のバージョンに更新中でした",
       "managerError": "フリートがブラウザーを起動できませんでした",
       "budgetExceeded": "実行の持ち時間を使い切りました",
       "browsingIncomplete": "ブラウザーは起動しましたが、巡回が完了しませんでした",
@@ -3744,16 +3744,16 @@
     "vpnExtensionConfirmed": "既知のVPN・プロキシツール",
     "vpnExtensionLikely": "VPN・プロキシツールと思われます",
     "vpnExtensionCapability": "プロキシ権限を持っています",
-    "vpnExtensionExplainer": "いずれかが通信を別の経路に変えると、ブラウザーの実際の所在地は、このプロファイルの作成時に設定されたタイムゾーン・言語・位置情報と一致しなくなります。Donutは外部からそれを検出できません。",
+    "vpnExtensionExplainer": "いずれかが通信を別の経路に変えると、ブラウザーの実際の所在地は、このプロファイルの作成時に設定されたタイムゾーン・言語・位置情報と一致しなくなります。Tabhouseは外部からそれを検出できません。",
     "proxyCapableHeading": "プロキシを変更できる拡張機能",
-    "proxyCapableIntro": "VPNには見えませんが、Chromiumのプロキシ権限を持っています。ダウンロードマネージャーやデバッグツールにも必要な権限で、実際に使っているかどうかをDonutは判別できません:",
-    "sourceDonut": "Donutが管理",
+    "proxyCapableIntro": "VPNには見えませんが、Chromiumのプロキシ権限を持っています。ダウンロードマネージャーやデバッグツールにも必要な権限で、実際に使っているかどうかをTabhouseは判別できません:",
+    "sourceDonut": "Tabhouseが管理",
     "sourceBrowser": "プロファイルにインストール済み",
     "measurementUnreliable": "このプロファイルの拡張機能がプロキシ権限を持っているため、出口の確認結果がブラウザーの実際の経路を表していない可能性があります。",
-    "scanIncompleteEncrypted": "このプロファイルは暗号化されているため、Donutが管理する拡張機能のみ確認できました。",
-    "scanIncompleteEphemeral": "このプロファイルにはまだデータがないため、Donutが管理する拡張機能のみ確認できました。",
+    "scanIncompleteEncrypted": "このプロファイルは暗号化されているため、Tabhouseが管理する拡張機能のみ確認できました。",
+    "scanIncompleteEphemeral": "このプロファイルにはまだデータがないため、Tabhouseが管理する拡張機能のみ確認できました。",
     "scanIncompletePartial": "拡張機能のスキャンが途中で終了したため、一部が表示されていない可能性があります。",
-    "probePending": "プロキシの出口はまだ測定されていません。Donutは起動中に確認し、一致しない場合は停止します。",
+    "probePending": "プロキシの出口はまだ測定されていません。Tabhouseは起動中に確認し、一致しない場合は停止します。",
     "launchAnyway": "このまま起動",
     "dontBlockAgain": "この不一致では今後ブロックしない",
     "dontWarnExtensions": "これらの拡張機能について今後警告しない",
@@ -3761,7 +3761,7 @@
     "cancelledSummary": "{{total}}件中{{cancelled}}件の起動をキャンセルしました",
     "vpnExtensionEntry": " {{version}}（{{capability}}、{{source}}）",
     "vpnExtensionEntryNoVersion": "（{{capability}}、{{source}}）",
-    "scanIncompleteMissing": "このプロファイルはまだ起動されていないため、Donutが管理する拡張機能のみ確認できました。",
+    "scanIncompleteMissing": "このプロファイルはまだ起動されていないため、Tabhouseが管理する拡張機能のみ確認できました。",
     "exitUnverifiedTimezone": "このプロファイルのフィンガープリントにはタイムゾーンが指定されていないため、出口チェックでは検証できません。起動はブロックされませんが、比較も行われていません。",
     "exitUnverifiedLanguage": "このプロファイルのフィンガープリントの言語は出口の国と比較できないため、このチェックは合格ではなく未検証のままです。",
     "routeProxyHeading": "プロキシが応答しません",
@@ -3959,19 +3959,19 @@
     },
     "setup": {
       "signedOutTitle": "エージェントと連携するにはサインインしてください",
-      "signedOutBody": "エージェントは Donut アカウントを通じて Donut に接続します。接続するにはサインインしてください。",
+      "signedOutBody": "エージェントは Tabhouse アカウントを通じて Tabhouse に接続します。接続するにはサインインしてください。",
       "signedOutAction": "アカウントを開く",
       "planTitle": "ご利用のプランにはリモート制御が含まれていません",
       "planBody": "独自のエージェントを接続するには、リモート制御を含むプランが必要です。",
       "planAction": "アカウントを開く",
       "remoteOffTitle": "リモート制御がオフです",
-      "remoteOffBody": "エージェントはリモート制御を通じて Donut に接続します。オンにしてから、エージェントに Donut を追加してください。",
+      "remoteOffBody": "エージェントはリモート制御を通じて Tabhouse に接続します。オンにしてから、エージェントに Tabhouse を追加してください。",
       "remoteOffAction": "リモート制御をオンにする",
-      "remoteOffInline": "リモート制御がオフのため、現在エージェントは Donut に接続できません。",
+      "remoteOffInline": "リモート制御がオフのため、現在エージェントは Tabhouse に接続できません。",
       "waitingTitle": "エージェントを待っています",
-      "waitingBody": "エージェントに Donut を追加し、下の指示を貼り付けてください。作業中にエージェントがあなたに確認するようになります。",
+      "waitingBody": "エージェントに Tabhouse を追加し、下の指示を貼り付けてください。作業中にエージェントがあなたに確認するようになります。",
       "starterLabel": "エージェントへの指示",
-      "starter": "Donut のツールを使って、私の Donut Browser のプロファイルを操作できます。開始時とステップの合間に get_human_updates を呼び出して、私のメモと、私が使用中のプロファイルを確認してください。どうすればよいか分からないときは ask_human で私に質問してください。サインイン、認証、支払いなど、ページに人の操作が必要なときは request_human_help を呼び出し、私がプロファイルを戻すまで待ってください。長い作業の間は report_progress を呼び出して、進み具合が分かるようにしてください。",
+      "starter": "Tabhouse のツールを使って、私の Tabhouse のプロファイルを操作できます。開始時とステップの合間に get_human_updates を呼び出して、私のメモと、私が使用中のプロファイルを確認してください。どうすればよいか分からないときは ask_human で私に質問してください。サインイン、認証、支払いなど、ページに人の操作が必要なときは request_human_help を呼び出し、私がプロファイルを戻すまで待ってください。長い作業の間は report_progress を呼び出して、進み具合が分かるようにしてください。",
       "starterCopied": "指示をコピーしました"
     },
     "request": {
@@ -4010,7 +4010,7 @@
       "progress": "{{done}} / {{total}}",
       "showEarlier": "以前のものを表示 ({{count}})",
       "hideEarlier": "以前のものを隠す",
-      "website": "Donut ウェブサイト"
+      "website": "Tabhouse ウェブサイト"
     },
     "thread": {
       "label": "会話",
@@ -4027,7 +4027,7 @@
       "noteSeen": "既読",
       "joined": "{{agent}} が参加しました",
       "left": "{{agent}} が退出しました",
-      "feedbackSent": "が Donut チームにフィードバックを送信しました",
+      "feedbackSent": "が Tabhouse チームにフィードバックを送信しました",
       "feedbackLogs": "ログ添付あり"
     },
     "composer": {
@@ -4089,7 +4089,7 @@
       "recording": {
         "record": "記録",
         "recording": "記録中",
-        "description": "プロファイルのブラウザーで作業を一度行うと、Donut がその手順を書き留めます。パスワードは記録しません。",
+        "description": "プロファイルのブラウザーで作業を一度行うと、Tabhouse がその手順を書き留めます。パスワードは記録しません。",
         "stop": "記録を停止",
         "steps": "{{count}} 件の手順を記録しました",
         "hint": "記録する実行中のプロファイルを選んでください。",
@@ -4141,13 +4141,13 @@
       "needsAutomation": "レシピはブラウザを開いて操作するため、Pro プラン以上が必要です。エージェントは引き続きプロファイル、プロキシ、グループを管理できます。",
       "runAria": "{{name}} を今すぐ実行",
       "runTitle": "{{name}} を実行",
-      "runDescription": "Donut クラウドが、選んだプロファイルでステップを 1 回再生します。",
+      "runDescription": "Tabhouse クラウドが、選んだプロファイルでステップを 1 回再生します。",
       "runProfile": "プロファイル",
       "runProfilePlaceholder": "プロファイルを選択",
       "runNoProfiles": "先にプロファイルを作成してください",
       "runPlatformUnsupported": "リモートフリートはこのプロファイルの OS を実行できません。",
       "runDesktopOffline": "このコンピューターで実行するには、統合でリモート操作をオンにしてください。",
-      "runStartedOn": "Donut クラウドが {{profile}} で {{name}} を再生しています。",
+      "runStartedOn": "Tabhouse クラウドが {{profile}} で {{name}} を再生しています。",
       "oneOffName": "今すぐ実行: {{name}}",
       "editAria": "{{name}} を編集",
       "deleteAria": "{{name}} を削除"
@@ -4329,7 +4329,7 @@
       "justNow": "今",
       "delete": "チャットを削除",
       "confirmDelete": "もう一度クリックして削除",
-      "noProfiles": "まず Wayfern プロファイルを作成してください。エージェントはそのブラウザで作業します。",
+      "noProfiles": "まず Chromium プロファイルを作成してください。エージェントはそのブラウザで作業します。",
       "placeholderStart": "エージェントに依頼する",
       "placeholderFollowUp": "続けて質問する",
       "placeholderSteer": "作業中のエージェントに指示する",
@@ -4378,7 +4378,7 @@
         "declined": "キャンセルしました"
       },
       "sync": {
-        "locked": "チャットがあるコンピューターで Donut を開くと、ここに同期されます。",
+        "locked": "チャットがあるコンピューターで Tabhouse を開くと、ここに同期されます。",
         "erase": "同期したチャットを消去",
         "eraseTitle": "同期したチャットを消去しますか？",
         "eraseBody": "すべてのデバイスから削除されます。このコンピューターのチャットは残ります。",
@@ -4744,7 +4744,7 @@
   },
   "groupBookmarks": {
     "title": "{{name}} のブックマーク",
-    "description": "このグループのすべてのプロファイルに、Donut が管理するフォルダーとしてこれらのブックマークが追加されます。他のブックマークは変更されません。",
+    "description": "このグループのすべてのプロファイルに、Tabhouse が管理するフォルダーとしてこれらのブックマークが追加されます。他のブックマークは変更されません。",
     "editTooltip": "グループのブックマーク ({{n}})",
     "empty": "このグループには共有ブックマークがまだありません。",
     "addRow": "ブックマークを追加",
@@ -4762,7 +4762,7 @@
     "imported": "追加したブックマーク: {{count}}",
     "everyProfileAction": "すべてのプロファイルのブックマーク",
     "everyProfileTitle": "すべてのプロファイルのブックマーク",
-    "everyProfileDescription": "このデバイスのすべてのプロファイルに、Donut が管理するフォルダーでこれらのブックマークが入ります。ほかのブックマークは変わりません。"
+    "everyProfileDescription": "このデバイスのすべてのプロファイルに、Tabhouse が管理するフォルダーでこれらのブックマークが入ります。ほかのブックマークは変わりません。"
   },
   "tips": {
     "title": "ヒント",
@@ -4799,7 +4799,7 @@
       "fingerprintGate": {
         "label": "フィンガープリント検査",
         "title": "フィンガープリントを出口と一致させる",
-        "body": "起動前に Donut はプロキシ出口のタイムゾーンと言語をプロファイルのフィンガープリントと比較し、不一致があれば起動を止めます。フィンガープリントを修正するか、理解した上で「詳細設定」でゲートを無効にしてください。",
+        "body": "起動前に Tabhouse はプロキシ出口のタイムゾーンと言語をプロファイルのフィンガープリントと比較し、不一致があれば起動を止めます。フィンガープリントを修正するか、理解した上で「詳細設定」でゲートを無効にしてください。",
         "action": "詳細設定を開く"
       },
       "profilePassword": {
@@ -4817,7 +4817,7 @@
       "defaultBrowser": {
         "label": "既定のブラウザ",
         "title": "すべてのリンクを適切なプロファイルで開く",
-        "body": "Donut を既定のブラウザにすると、他のアプリからのリンクごとにどのプロファイルで開くかを確認できます。",
+        "body": "Tabhouse を既定のブラウザにすると、他のアプリからのリンクごとにどのプロファイルで開くかを確認できます。",
         "action": "既定のブラウザ設定を開く"
       },
       "extensionGroups": {
@@ -4840,14 +4840,14 @@
       },
       "localApi": {
         "label": "API と MCP",
-        "title": "スクリプトやエージェントから Donut を自動化",
+        "title": "スクリプトやエージェントから Tabhouse を自動化",
         "body": "ローカルの REST API で、スクリプトがプロファイルの一覧取得、作成、設定を行えます。「連携」で有効にしてトークンをコピーしてください。",
         "action": "連携を開く"
       },
       "importProfiles": {
         "label": "インポート",
         "title": "Chrome、Edge、Brave からプロファイルを移行",
-        "body": "インポートは Chromium プロファイルやアーカイブから Cookie、ログイン情報、拡張機能を新しい Donut プロファイルにコピーし、すぐ起動できる状態にします。",
+        "body": "インポートは Chromium プロファイルやアーカイブから Cookie、ログイン情報、拡張機能を新しい Tabhouse プロファイルにコピーし、すぐ起動できる状態にします。",
         "action": "インポートを開く"
       },
       "cloudBackup": {
@@ -4877,7 +4877,7 @@
       "agent": {
         "label": "自分のエージェント",
         "title": "AI エージェントと一緒に作業する",
-        "body": "Claude Code、Cursor などのエージェントを Donut に接続できます。迷ったときはエージェントがあなたに質問し、あなたはいつでもプロファイルを引き継いで戻せます。",
+        "body": "Claude Code、Cursor などのエージェントを Tabhouse に接続できます。迷ったときはエージェントがあなたに質問し、あなたはいつでもプロファイルを引き継いで戻せます。",
         "action": "エージェントを開く"
       },
       "team": {
@@ -4937,7 +4937,7 @@
       "totp": {
         "label": "2FA コード",
         "title": "2FA コードをプロファイルと一緒に",
-        "body": "プロファイル情報でアカウントの 2FA キーを追加すると、Donut が現在のコードを表示し、すぐにコピーできます。キーはこのデバイスに暗号化して保存されます。",
+        "body": "プロファイル情報でアカウントの 2FA キーを追加すると、Tabhouse が現在のコードを表示し、すぐにコピーできます。キーはこのデバイスに暗号化して保存されます。",
         "action": "2FA キーを試す"
       },
       "synchronizer": {
@@ -5057,7 +5057,7 @@
   },
   "feedback": {
     "title": "フィードバックを送信",
-    "description": "Donut チームにご意見をお聞かせください。すべてのメッセージに目を通しています。",
+    "description": "Tabhouse チームにご意見をお聞かせください。すべてのメッセージに目を通しています。",
     "kindLabel": "フィードバックの種類",
     "kinds": {
       "bug": {
@@ -5066,7 +5066,7 @@
       },
       "idea": {
         "label": "アイデア",
-        "placeholder": "Donut がどうなれば、もっと使いやすくなりますか？"
+        "placeholder": "Tabhouse がどうなれば、もっと使いやすくなりますか？"
       },
       "praise": {
         "label": "称賛",
@@ -5088,10 +5088,10 @@
     },
     "triage": {
       "label": "AI エージェントに原因を調べてもらう",
-      "description": "Donut Browser に接続された AI エージェント用のプロンプトをコピーします。エージェントはログを読み、解決策を探し、あなたの同意を得てからこのレポートを送信します。",
+      "description": "Tabhouse に接続された AI エージェント用のプロンプトをコピーします。エージェントはログを読み、解決策を探し、あなたの同意を得てからこのレポートを送信します。",
       "copy": "プロンプトをコピー",
       "copied": "プロンプトをコピーしました。エージェントに貼り付けてください。",
-      "prompt": "Donut Browser の MCP ツールを使って、Donut Browser が期待どおりに動かない原因を調べてください。{{url}} のトリアージ手順に従ってください。何が起きたかを私に聞き、get_diagnostics を呼び出し、新しいバージョンと既知の問題を確認し、問題の解決を手伝ってください。send_feedback で送信する前に、レポートを私に見せてください。",
+      "prompt": "Tabhouse の MCP ツールを使って、Tabhouse が期待どおりに動かない原因を調べてください。{{url}} のトリアージ手順に従ってください。何が起きたかを私に聞き、get_diagnostics を呼び出し、新しいバージョンと既知の問題を確認し、問題の解決を手伝ってください。send_feedback で送信する前に、レポートを私に見せてください。",
       "problem": "私が見たこと: {{message}}"
     },
     "profile": {
@@ -5104,12 +5104,12 @@
       "placeholder": "you@example.com",
       "signedIn": "返信は {{email}} に届きます。"
     },
-    "included": "あわせて送信: Donut {{version}}、{{os}} {{arch}}",
+    "included": "あわせて送信: Tabhouse {{version}}、{{os}} {{arch}}",
     "send": "送信",
     "success": {
       "title": "ありがとうございます",
-      "body": "フィードバックは Donut チームに届きました。",
-      "bodyWithLogs": "フィードバックとログは Donut チームに届きました。",
+      "body": "フィードバックは Tabhouse チームに届きました。",
+      "bodyWithLogs": "フィードバックとログは Tabhouse チームに届きました。",
       "reply": "詳細が必要な場合は {{email}} にご連絡します。",
       "done": "完了"
     }
@@ -5122,7 +5122,7 @@
     "description": "メンバーがチームのプロファイルと共有項目に対して行った操作です（新しい順）。90 日間、Enterprise では 365 日間保存されます。",
     "empty": "まだアクティビティはありません。",
     "loadMore": "さらに読み込む",
-    "system": "Donut",
+    "system": "Tabhouse",
     "formerMember": "以前のメンバー",
     "noTarget": "項目",
     "changedFields": "変更: {{fields}}",
@@ -5357,8 +5357,8 @@
     "fingerprintEditsNeedPro": "変更は保存されており、有効な Pro プランで再び適用されます。"
   },
   "ephemeralStorage": {
-    "onDisk": "このコンピューターでは、一時的なプロファイルはデータをディスクに書き込みます。ブラウザを閉じると Donut がそのデータを消去します。データをメモリに保持するには WinFsp をインストールしてください。",
-    "winfspError": "WinFsp が起動しなかったため、一時的なプロファイルはデータをディスクに書き込みます。ブラウザを閉じると Donut がそのデータを消去します。",
+    "onDisk": "このコンピューターでは、一時的なプロファイルはデータをディスクに書き込みます。ブラウザを閉じると Tabhouse がそのデータを消去します。データをメモリに保持するには WinFsp をインストールしてください。",
+    "winfspError": "WinFsp が起動しなかったため、一時的なプロファイルはデータをディスクに書き込みます。ブラウザを閉じると Tabhouse がそのデータを消去します。",
     "download": "WinFsp をダウンロード"
   },
   "siteStorage": {
@@ -5404,7 +5404,7 @@
   },
   "errorBoundary": {
     "title": "エラーが発生しました",
-    "description": "エラーのため Donut のこの部分が停止しました。続けるには再読み込みしてください。エラーはログに記録されています。",
+    "description": "エラーのため Tabhouse のこの部分が停止しました。続けるには再読み込みしてください。エラーはログに記録されています。",
     "reload": "再読み込み",
     "copyDetails": "詳細をコピー"
   },

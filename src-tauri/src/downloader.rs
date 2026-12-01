@@ -369,7 +369,7 @@ impl Downloader {
       .into()
     };
 
-    if let Some(digest) = crate::zhiwen_engine::known_digest(download_url) {
+    if let Some(digest) = crate::engine::known_digest(download_url) {
       return Ok(digest);
     }
 

@@ -326,7 +326,7 @@ impl ApiClient {
           "Wayfern version from cache version={}",
           cached_version.version
         );
-        crate::zhiwen_engine::remember_digests(&cached_version);
+        crate::engine::remember_digests(&cached_version);
         return Ok(cached_version);
       }
     }
@@ -339,7 +339,7 @@ impl ApiClient {
     let mut version_info: Option<WayfernVersionInfo> = None;
 
     for attempt in 1..=3 {
-      match crate::zhiwen_engine::fetch_manifest(&self.client, &slot).await {
+      match crate::engine::fetch_manifest(&self.client, &slot).await {
         Ok(info) => {
           version_info = Some(info);
           break;

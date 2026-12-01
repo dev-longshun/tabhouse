@@ -171,9 +171,9 @@ pub fn window_state_path<R: tauri::Runtime>(handle: &tauri::AppHandle<R>) -> Opt
 
 pub fn app_name() -> &'static str {
   if cfg!(debug_assertions) {
-    "ZhiwenBrowserDev"
+    "TabhouseDev"
   } else {
-    "ZhiwenBrowser"
+    "Tabhouse"
   }
 }
 
@@ -413,8 +413,8 @@ mod tests {
   fn test_app_name() {
     let name = app_name();
     assert!(
-      name == "ZhiwenBrowser" || name == "ZhiwenBrowserDev",
-      "app_name should be ZhiwenBrowser or ZhiwenBrowserDev, got: {name}"
+      name == "Tabhouse" || name == "TabhouseDev",
+      "app_name should be Tabhouse or TabhouseDev, got: {name}"
     );
   }
 
