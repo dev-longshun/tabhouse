@@ -1,0 +1,149 @@
+:root {
+  color-scheme: light dark;
+  --bg: #fff;
+  --fg: #202124;
+  --tile: #f1f3f4;
+  --hover: rgba(32, 33, 36, 0.06);
+  --field: #f1f3f4;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #35363a;
+    --fg: #e8eaed;
+    --tile: #484a4e;
+    --hover: rgba(255, 255, 255, 0.08);
+    --field: #2a2b2e;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font:
+    13px system-ui,
+    -apple-system,
+    "PingFang SC",
+    sans-serif;
+}
+main {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+#tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 560px;
+  gap: 4px;
+}
+.tile {
+  position: relative;
+}
+.tile a,
+.tile button.add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 112px;
+  padding: 16px 4px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.tile a:hover,
+.tile button.add:hover {
+  background: var(--hover);
+}
+.icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--tile);
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+}
+.icon img {
+  width: 24px;
+  height: 24px;
+}
+.label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.remove {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  opacity: 0;
+  cursor: pointer;
+}
+.tile:hover .remove {
+  opacity: 0.6;
+}
+.remove:hover {
+  opacity: 1;
+  background: var(--hover);
+}
+#editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 320px;
+}
+#editor[hidden] {
+  display: none;
+}
+#editor input {
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--field);
+  color: inherit;
+  font: inherit;
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.actions button {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--hover);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.actions button[type="submit"] {
+  background: #1a73e8;
+  color: #fff;
+}

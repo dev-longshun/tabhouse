@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "Tabhouse 新标签页",
+  "version": "1.0.0",
+  "description": "新标签页上的常驻快捷方式",
+  "chrome_url_overrides": { "newtab": "newtab.html" },
+  "permissions": ["storage", "favicon"]
+}
