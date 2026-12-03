@@ -1564,6 +1564,8 @@
     "webglShaderPrecisionFormats": "Độ chính xác shader WebGL",
     "webgl2ShaderPrecisionFormats": "Độ chính xác shader WebGL2",
     "canvasFingerprint": "Vân tay Canvas",
+    "canvasNoise": "Nhiễu canvas",
+    "canvasNoiseDescription": "Thêm nhiễu riêng cho từng hồ sơ khi đọc canvas. Cloudflare Turnstile nhận ra nhiễu này và bước xác minh ẩn sẽ thất bại (lỗi 600010). Khi tắt, canvas là kết quả vẽ thật của máy Mac này: giống nhau ở mọi hồ sơ trên máy và ở các máy Mac khác cùng chip và macOS.",
     "canvasNoiseSeed": "Hạt giống nhiễu Canvas",
     "canvasNoiseSeedDescription": "Hạt giống này được dùng để tạo vân tay canvas nhất quán nhưng độc đáo. Mỗi profile nên có hạt giống khác nhau.",
     "fonts": "Phông chữ",

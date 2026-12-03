@@ -1564,6 +1564,8 @@
     "webglShaderPrecisionFormats": "WebGL シェーダー精度フォーマット",
     "webgl2ShaderPrecisionFormats": "WebGL2 シェーダー精度フォーマット",
     "canvasFingerprint": "Canvas Fingerprint",
+    "canvasNoise": "Canvas ノイズ",
+    "canvasNoiseDescription": "Canvas の読み取り結果にプロファイルごとのノイズを加えます。Cloudflare Turnstile はこれを検出し、操作不要の検証が失敗します（エラー 600010）。オフにすると Canvas はこの Mac の実際の描画になり、この Mac のすべてのプロファイルや同じチップ・macOS の他の Mac と同じになります。",
     "canvasNoiseSeed": "Canvas ノイズシード",
     "canvasNoiseSeedDescription": "このシードは一貫性がありながらもユニークなCanvasフィンガープリントを生成するために使用されます。各プロファイルには異なるシードを設定してください。",
     "fonts": "フォント",

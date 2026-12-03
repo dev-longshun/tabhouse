@@ -1575,6 +1575,8 @@
     "webglShaderPrecisionFormats": "Formatos de precisão de shader WebGL",
     "webgl2ShaderPrecisionFormats": "Formatos de precisão de shader WebGL2",
     "canvasFingerprint": "Canvas Fingerprint",
+    "canvasNoise": "Ruído de canvas",
+    "canvasNoiseDescription": "Adiciona ruído próprio de cada perfil à leitura do canvas. O Cloudflare Turnstile o reconhece e a verificação invisível falha (erro 600010). Desativado, o canvas mostra o que este Mac realmente desenha: igual em todos os perfis dele e em outros Macs com o mesmo chip e macOS.",
     "canvasNoiseSeed": "Semente de ruído Canvas",
     "canvasNoiseSeedDescription": "Este seed é usado para gerar uma impressão digital Canvas consistente, mas única. Cada perfil deve ter um seed diferente.",
     "fonts": "Fontes",

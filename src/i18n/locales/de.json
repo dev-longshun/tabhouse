@@ -1564,6 +1564,8 @@
     "webglShaderPrecisionFormats": "WebGL-Shader-Präzisionsformate",
     "webgl2ShaderPrecisionFormats": "WebGL2-Shader-Präzisionsformate",
     "canvasFingerprint": "Canvas-Fingerprint",
+    "canvasNoise": "Canvas-Rauschen",
+    "canvasNoiseDescription": "Fügt dem Auslesen des Canvas ein Rauschen pro Profil hinzu. Cloudflare Turnstile erkennt es, und die unsichtbare Prüfung schlägt fehl (Fehler 600010). Ohne Rauschen zeigt das Canvas, was dieser Mac wirklich zeichnet: gleich für jedes Profil darauf und für andere Macs mit gleichem Chip und macOS.",
     "canvasNoiseSeed": "Canvas-Rausch-Seed",
     "canvasNoiseSeedDescription": "Mit diesem Seed wird ein konsistenter, aber eindeutiger Canvas-Fingerprint erzeugt. Jedes Profil sollte einen anderen Seed haben.",
     "fonts": "Schriftarten",

@@ -162,7 +162,21 @@ pub fn generate_device(os: &str, version: &str) -> Value {
     "brand": "Chrome",
     "userAgent": user_agent(os, major),
     "hardwareConcurrency": cores[(seed as usize) % cores.len()],
+    // New devices draw canvas as this Mac does; see `canvas_noise`.
+    "canvasNoise": false,
   })
+}
+
+/// Whether the engine adds its seeded noise to canvas readback.
+///
+/// Cloudflare Turnstile recognises that noise: with it on, the non-interactive
+/// challenge fails with 600010 on any seed, and with only it off the same
+/// device and exit pass. Without it, canvas shows what this Mac really draws,
+/// which every Mac of the same chip and system draws alike. New devices store
+/// `false`; a device stored before the setting existed keeps the noise it was
+/// created with, so its canvas does not change under a signed-in account.
+pub fn canvas_noise(device: &Map<String, Value>) -> bool {
+  device.get("canvasNoise").and_then(Value::as_bool) != Some(false)
 }
 
 fn str_field<'a>(device: &'a Map<String, Value>, key: &str) -> Option<&'a str> {
@@ -201,6 +215,9 @@ pub fn launch_switches(device: &Map<String, Value>, config_os: Option<&str>) -> 
   }
   if let Some(cores) = device.get("hardwareConcurrency").and_then(Value::as_u64) {
     args.push(format!("--fingerprint-hardware-concurrency={cores}"));
+  }
+  if !canvas_noise(device) {
+    args.push("--disable-spoofing=canvas".to_string());
   }
   if let Some(timezone) = str_field(device, "timezone") {
     args.push(format!("--timezone={timezone}"));
@@ -467,6 +484,26 @@ mod tests {
     assert_eq!(found.len(), 2);
     assert!(found[0].starts_with("timeZone: Asia/Shanghai"));
     assert!(found[1].starts_with("navigator.languages: zh-CN"));
+  }
+
+  #[test]
+  fn a_new_device_draws_canvas_without_noise() {
+    let device = generate_device("macos", "148.0.7778.215");
+    let obj = device.as_object().unwrap();
+    assert!(!canvas_noise(obj));
+    assert!(launch_switches(obj, None).contains(&"--disable-spoofing=canvas".to_string()));
+  }
+
+  #[test]
+  fn a_device_stored_before_the_setting_keeps_its_canvas_noise() {
+    let device = json!({ "seed": 7 });
+    let obj = device.as_object().unwrap();
+    assert!(canvas_noise(obj));
+    assert!(!launch_switches(obj, None)
+      .iter()
+      .any(|a| a.starts_with("--disable-spoofing")));
+    let on = json!({ "seed": 7, "canvasNoise": true });
+    assert!(canvas_noise(on.as_object().unwrap()));
   }
 
   #[test]

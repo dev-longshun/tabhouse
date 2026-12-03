@@ -1564,6 +1564,8 @@
     "webglShaderPrecisionFormats": "WebGL Gölgelendirici Hassasiyet Biçimleri",
     "webgl2ShaderPrecisionFormats": "WebGL2 Gölgelendirici Hassasiyet Biçimleri",
     "canvasFingerprint": "Canvas Parmak İzi",
+    "canvasNoise": "Canvas gürültüsü",
+    "canvasNoiseDescription": "Canvas okumasına profile özgü gürültü ekler. Cloudflare Turnstile bunu tanır ve görünmez doğrulama başarısız olur (hata 600010). Kapalıyken canvas bu Mac'in gerçekte çizdiğini gösterir: bu Mac'teki her profilde ve aynı çip ile macOS'a sahip diğer Mac'lerde aynıdır.",
     "canvasNoiseSeed": "Canvas Gürültü Tohumu",
     "canvasNoiseSeedDescription": "Bu tohum, tutarlı ama benzersiz bir canvas parmak izi oluşturmak için kullanılır. Her profilin farklı bir tohumu olmalıdır.",
     "fonts": "Yazı Tipleri",

@@ -1564,6 +1564,8 @@
     "webglShaderPrecisionFormats": "WebGL 셰이더 정밀도 형식",
     "webgl2ShaderPrecisionFormats": "WebGL2 셰이더 정밀도 형식",
     "canvasFingerprint": "캔버스 핑거프린트",
+    "canvasNoise": "Canvas 노이즈",
+    "canvasNoiseDescription": "Canvas 읽기 결과에 프로필별 노이즈를 더합니다. Cloudflare Turnstile이 이를 감지해 무인 검증이 실패합니다(오류 600010). 끄면 Canvas가 이 Mac의 실제 그리기 결과가 되며, 이 Mac의 모든 프로필 및 같은 칩·macOS의 다른 Mac과 같아집니다.",
     "canvasNoiseSeed": "캔버스 노이즈 시드",
     "canvasNoiseSeedDescription": "이 시드는 일관되지만 고유한 캔버스 핑거프린트를 생성하는 데 사용됩니다. 각 프로필은 서로 다른 시드를 가져야 합니다.",
     "fonts": "글꼴",

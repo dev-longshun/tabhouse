@@ -1450,6 +1450,23 @@ export function WayfernConfigForm({
           <div className="space-y-3">
             <Label>{t("fingerprint.canvasFingerprint")}</Label>
             <div className="space-y-2">
+              <div className="flex items-center gap-x-2">
+                <Checkbox
+                  id="canvas-noise"
+                  checked={fingerprintConfig.canvasNoise !== false}
+                  onCheckedChange={(checked) => {
+                    updateFingerprintConfig("canvasNoise", checked === true);
+                  }}
+                />
+                <Label htmlFor="canvas-noise">
+                  {t("fingerprint.canvasNoise")}
+                </Label>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                {t("fingerprint.canvasNoiseDescription")}
+              </p>
+            </div>
+            <div className="space-y-2">
               <Label htmlFor="canvas-noise-seed">
                 {t("fingerprint.canvasNoiseSeed")}
               </Label>

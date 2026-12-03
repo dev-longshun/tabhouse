@@ -1564,6 +1564,8 @@
     "webglShaderPrecisionFormats": "WebGL 着色器精度格式",
     "webgl2ShaderPrecisionFormats": "WebGL2 着色器精度格式",
     "canvasFingerprint": "Canvas 指纹",
+    "canvasNoise": "Canvas 噪声",
+    "canvasNoiseDescription": "给 canvas 读取结果加上每个配置各自的噪声。Cloudflare Turnstile 能识别它，无感验证会失败（错误 600010）。关闭后 canvas 是这台 Mac 的真实绘制结果：本机所有关闭噪声的配置都一样，也和同芯片、同系统的其他 Mac 一样。",
     "canvasNoiseSeed": "Canvas 噪声种子",
     "canvasNoiseSeedDescription": "此种子用于生成一致但唯一的 Canvas 指纹。每个配置文件应使用不同的种子。",
     "fonts": "字体",

@@ -1586,6 +1586,8 @@
     "webglShaderPrecisionFormats": "Форматы точности шейдера WebGL",
     "webgl2ShaderPrecisionFormats": "Форматы точности шейдера WebGL2",
     "canvasFingerprint": "Отпечаток Canvas",
+    "canvasNoise": "Шум canvas",
+    "canvasNoiseDescription": "Добавляет к чтению canvas шум, свой для каждого профиля. Cloudflare Turnstile распознаёт его, и невидимая проверка не проходит (ошибка 600010). Без шума canvas показывает то, что на самом деле рисует этот Mac: одинаково для всех его профилей и для других Mac с тем же чипом и macOS.",
     "canvasNoiseSeed": "Сид шума Canvas",
     "canvasNoiseSeedDescription": "Это зерно используется для генерации постоянного, но уникального отпечатка Canvas. У каждого профиля должно быть своё зерно.",
     "fonts": "Шрифты",

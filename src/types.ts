@@ -706,6 +706,8 @@ export interface WayfernFingerprintConfig {
   indexedDb?: boolean;
 
   // Canvas
+  /** fingerprint-chromium canvas noise; absent on devices stored before the setting means on. */
+  canvasNoise?: boolean;
   canvasNoiseSeed?: string;
 
   // Fonts, plugins, mime types (JSON strings)
