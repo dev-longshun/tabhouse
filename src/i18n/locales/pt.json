@@ -1615,6 +1615,7 @@
     "launchArgsSkipped": "Os argumentos de inicialização personalizados não foram usados em {{profile}}. {{reason}}",
     "localeNotApplied": "O idioma e o fuso horário de {{profile}} estão salvos, mas o navegador não os está usando: {{details}}",
     "localeUnverified": "Não foi possível confirmar o idioma e o fuso horário que o navegador usa em {{profile}}: {{reason}}",
+    "locationFilled": "{{profile}} não tinha fuso horário nem idioma; foram definidos pela saída: {{timezone}}, {{language}}",
     "readingDevice": "Lendo a impressão digital deste perfil…"
   },
   "warnings": {

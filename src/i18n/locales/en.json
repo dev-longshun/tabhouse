@@ -1604,6 +1604,7 @@
     "launchArgsSkipped": "Custom launch arguments were not used for {{profile}}. {{reason}}",
     "localeNotApplied": "Language and time zone for {{profile}} are saved but the browser is not using them: {{details}}",
     "localeUnverified": "Could not confirm the language and time zone the browser uses for {{profile}}: {{reason}}",
+    "locationFilled": "{{profile}} had no time zone or language, so they were set from its exit: {{timezone}}, {{language}}",
     "readingDevice": "Reading this profile's fingerprint…"
   },
   "warnings": {

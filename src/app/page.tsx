@@ -1579,6 +1579,31 @@ export default function Home() {
     };
   }, [t]);
 
+  // A profile created while its exit could not be reached had no timezone or
+  // language; the launch filled them from the exit it measured.
+  useEffect(() => {
+    const unlisten = listen<{
+      profile_name: string;
+      timezone: string;
+      language: string;
+    }>("profile-location-filled", (event) => {
+      const { profile_name, timezone, language } = event.payload;
+      showSuccessToast(
+        t("fingerprint.locationFilled", {
+          profile: profile_name,
+          timezone,
+          language,
+        }),
+        { id: `location-filled-${profile_name}` },
+      );
+    });
+    return () => {
+      void unlisten.then((fn) => {
+        fn();
+      });
+    };
+  }, [t]);
+
   // The launcher read back what the browser actually presents. Saved settings
   // that the page does not show are a failure the user must see.
   useEffect(() => {

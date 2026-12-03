@@ -358,6 +358,111 @@ pub fn check_profile_consistency_cached(profile: &BrowserProfile) -> Consistency
   compare_exit_to_fingerprint(profile, cached.timezone, cached.country_code, cached.ip)
 }
 
+/// Whether a launch should write the exit's location into this profile.
+///
+/// Only a stored device that carries neither a timezone nor a language: that
+/// is a fingerprint whose generation-time probe failed, not a choice anyone
+/// made, and filling it hides no mismatch because there is nothing to compare.
+/// A device with either value is the user's and is never rewritten here (the
+/// consistency check and its "match to exit" action handle those). Skipped
+/// when geo spoofing is off, for identity-backed profiles (their location is
+/// the identity's), and for a device redrawn on every launch.
+pub fn location_fill_wanted(profile: &BrowserProfile) -> bool {
+  let Some(config) = profile.wayfern_config.as_ref() else {
+    return false;
+  };
+  config.fingerprint.is_some()
+    && config.identity_id.is_none()
+    && config.randomize_fingerprint_on_launch != Some(true)
+    && !matches!(config.geoip, Some(serde_json::Value::Bool(false)))
+    && fingerprint_locale(profile) == (None, None)
+}
+
+/// Fill a profile created without a location from the exit the launch gate
+/// just measured, persist it, and tell the user. Returns the device to launch
+/// with, or `None` when nothing was filled (not wanted, or the gate did not
+/// measure the exit this launch).
+pub async fn fill_missing_location(profile: &BrowserProfile) -> Option<String> {
+  if !location_fill_wanted(profile) {
+    return None;
+  }
+  let Some(exit_ip) = cached_exit_ip(profile) else {
+    log::info!(
+      "Location missing, exit not measured, launching without it profile={}",
+      profile.id
+    );
+    return None;
+  };
+  let fingerprint = profile.wayfern_config.as_ref()?.fingerprint.clone()?;
+  let Some(filled) = crate::wayfern_manager::WayfernManager::refresh_fingerprint_geolocation(
+    &fingerprint,
+    None,
+    Some(&serde_json::Value::String(exit_ip)),
+  )
+  .await
+  else {
+    log::warn!(
+      "Location missing, exit lookup gave nothing, launching without it profile={}",
+      profile.id
+    );
+    // The gate held back its "nothing verified" notice for this fill.
+    let result = check_profile_consistency_cached(profile);
+    if let Err(e) = crate::events::emit("fingerprint-consistency-unverified", &result) {
+      log::warn!("Event emit failed event=fingerprint-consistency-unverified err=\"{e}\"");
+    }
+    return None;
+  };
+
+  // Persist onto the copy on disk: the launch may be running on a decrypted
+  // or converted copy of the profile.
+  let manager = crate::profile::ProfileManager::instance();
+  let stored = manager
+    .list_profiles()
+    .ok()
+    .and_then(|profiles| profiles.into_iter().find(|p| p.id == profile.id));
+  match stored {
+    Some(mut stored) => {
+      if let Some(config) = stored.wayfern_config.as_mut() {
+        config.fingerprint = Some(filled.clone());
+      }
+      if let Err(e) = manager.save_profile(&stored) {
+        log::warn!(
+          "Location filled but not saved profile={} err=\"{e}\"",
+          profile.id
+        );
+      }
+    }
+    None => log::warn!(
+      "Location filled but profile not on disk profile={}",
+      profile.id
+    ),
+  }
+
+  let device = crate::wayfern_manager::WayfernManager::fingerprint_object(&filled);
+  let read = |key: &str| {
+    device
+      .as_ref()
+      .and_then(|d| d.get(key))
+      .and_then(|v| v.as_str())
+      .unwrap_or("")
+      .to_string()
+  };
+  let (timezone, language) = (read("timezone"), read("language"));
+  log::info!(
+    "Location filled from exit profile={} timezone={timezone} language={language}",
+    profile.id
+  );
+  let payload = serde_json::json!({
+    "profile_name": profile.name,
+    "timezone": timezone,
+    "language": language,
+  });
+  if let Err(e) = crate::events::emit("profile-location-filled", payload) {
+    log::warn!("Event emit failed event=profile-location-filled err=\"{e}\"");
+  }
+  Some(filled)
+}
+
 /// Drop any cached exit for this profile, so the next check re-measures.
 pub fn invalidate_exit_cache(profile: &BrowserProfile) {
   if let Some(key) = exit_cache_key(profile) {
@@ -665,6 +770,43 @@ mod tests {
       ..Default::default()
     });
     profile
+  }
+
+  #[test]
+  fn a_device_created_without_a_location_is_filled_at_launch() {
+    let profile =
+      profile_with_raw_fingerprint(serde_json::json!({ "seed": 1, "platform": "MacIntel" }));
+    assert!(location_fill_wanted(&profile));
+  }
+
+  #[test]
+  fn a_device_with_any_location_value_is_never_rewritten() {
+    for fp in [
+      serde_json::json!({ "seed": 1, "timezone": "Asia/Tokyo" }),
+      serde_json::json!({ "seed": 1, "language": "de-DE" }),
+    ] {
+      assert!(!location_fill_wanted(&profile_with_raw_fingerprint(fp)));
+    }
+  }
+
+  #[test]
+  fn location_fill_respects_geo_off_identity_and_randomized_devices() {
+    let bare = serde_json::json!({ "seed": 1 });
+    let mut geo_off = profile_with_raw_fingerprint(bare.clone());
+    geo_off.wayfern_config.as_mut().unwrap().geoip = Some(serde_json::Value::Bool(false));
+    assert!(!location_fill_wanted(&geo_off));
+
+    let mut identity = profile_with_raw_fingerprint(bare.clone());
+    identity.wayfern_config.as_mut().unwrap().identity_id = Some("id".into());
+    assert!(!location_fill_wanted(&identity));
+
+    let mut random = profile_with_raw_fingerprint(bare);
+    random
+      .wayfern_config
+      .as_mut()
+      .unwrap()
+      .randomize_fingerprint_on_launch = Some(true);
+    assert!(!location_fill_wanted(&random));
   }
 
   #[test]

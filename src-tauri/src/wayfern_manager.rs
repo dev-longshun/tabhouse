@@ -2749,6 +2749,21 @@ impl WayfernManager {
     }
   }
 
+  /// The spelling of a SOCKS url that has reqwest hand the hostname to the
+  /// proxy instead of resolving it here (`build_probe_proxy_url` does the same
+  /// for the launch gate). Resolved locally, the probe hosts leak to this
+  /// machine's resolver, and behind a fake-IP resolver (a TUN-mode proxy
+  /// client answers 198.18.x.x) the exit is asked for an address it cannot
+  /// reach, so every endpoint fails and the profile is created with no
+  /// location.
+  fn resolve_at_exit(url: &str) -> String {
+    match url.split_once("://") {
+      Some((scheme, rest)) if scheme.eq_ignore_ascii_case("socks5") => format!("socks5h://{rest}"),
+      Some((scheme, rest)) if scheme.eq_ignore_ascii_case("socks4") => format!("socks4a://{rest}"),
+      _ => url.to_string(),
+    }
+  }
+
   /// Decide how the geolocation probe for `url` reaches the exit.
   ///
   /// Preference order, and the reason for it: probe through something that
@@ -2759,7 +2774,7 @@ impl WayfernManager {
   /// the exit's.
   fn probe_route(url: &str) -> ProbeRoute {
     if !Self::needs_local_worker_for_probe(url) {
-      let rewritten = crate::proxy_storage::reqwest_upstream_url(url);
+      let rewritten = Self::resolve_at_exit(&crate::proxy_storage::reqwest_upstream_url(url));
       // Checked rather than assumed. `needs_local_worker_for_probe` already
       // returns true for everything reqwest cannot proxy, but handing reqwest a
       // URL it cannot match makes it send the request DIRECT with no error and
@@ -5199,10 +5214,20 @@ mod tests {
       ProbeRoute::Reqwest("https://user:pass@gw.example.com:443".into())
     );
     // A loopback socks upstream IS the local worker the browser already uses,
-    // so it needs no second one. This is the launch-time path.
+    // so it needs no second one. This is the launch-time path. The hostname
+    // must be resolved at the exit: locally, a fake-IP resolver hands back an
+    // address the exit cannot reach.
     assert_eq!(
       WayfernManager::probe_route("socks5://127.0.0.1:24001"),
-      ProbeRoute::Reqwest("socks5://127.0.0.1:24001".into())
+      ProbeRoute::Reqwest("socks5h://127.0.0.1:24001".into())
+    );
+    assert_eq!(
+      WayfernManager::probe_route("socks5://u:p@localhost:17890"),
+      ProbeRoute::Reqwest("socks5h://u:p@localhost:17890".into())
+    );
+    assert_eq!(
+      WayfernManager::probe_route("socks4://127.0.0.1:1080"),
+      ProbeRoute::Reqwest("socks4a://127.0.0.1:1080".into())
     );
 
     // Remote SOCKS and Shadowsocks go through a worker, which speaks both.

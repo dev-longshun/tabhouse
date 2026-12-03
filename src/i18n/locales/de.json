@@ -1604,6 +1604,7 @@
     "launchArgsSkipped": "Die eigenen Startargumente wurden für {{profile}} nicht verwendet. {{reason}}",
     "localeNotApplied": "Sprache und Zeitzone für {{profile}} sind gespeichert, werden vom Browser aber nicht verwendet: {{details}}",
     "localeUnverified": "Sprache und Zeitzone, die der Browser für {{profile}} verwendet, konnten nicht bestätigt werden: {{reason}}",
+    "locationFilled": "{{profile}} hatte keine Zeitzone und Sprache; sie wurden vom Ausgang übernommen: {{timezone}}, {{language}}",
     "readingDevice": "Fingerprint dieses Profils wird gelesen…"
   },
   "warnings": {

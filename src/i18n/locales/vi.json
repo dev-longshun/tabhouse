@@ -1604,6 +1604,7 @@
     "launchArgsSkipped": "Các tham số khởi chạy tùy chỉnh không được dùng cho {{profile}}. {{reason}}",
     "localeNotApplied": "Ngôn ngữ và múi giờ của {{profile}} đã được lưu nhưng trình duyệt không áp dụng: {{details}}",
     "localeUnverified": "Không thể xác nhận ngôn ngữ và múi giờ trình duyệt đang dùng cho {{profile}}: {{reason}}",
+    "locationFilled": "{{profile}} chưa có múi giờ và ngôn ngữ, đã đặt theo điểm ra: {{timezone}}, {{language}}",
     "readingDevice": "Đang đọc vân tay của hồ sơ này…"
   },
   "warnings": {

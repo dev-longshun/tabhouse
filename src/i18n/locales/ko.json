@@ -1604,6 +1604,7 @@
     "launchArgsSkipped": "{{profile}}에 사용자 지정 실행 인수가 적용되지 않았습니다. {{reason}}",
     "localeNotApplied": "{{profile}}의 언어와 시간대는 저장되었지만 브라우저에 적용되지 않았습니다: {{details}}",
     "localeUnverified": "{{profile}}에서 브라우저가 실제로 사용하는 언어와 시간대를 확인하지 못했습니다: {{reason}}",
+    "locationFilled": "{{profile}}에 시간대와 언어가 없어 출구에 맞춰 설정했습니다: {{timezone}}, {{language}}",
     "readingDevice": "이 프로필의 핑거프린트를 읽는 중…"
   },
   "warnings": {

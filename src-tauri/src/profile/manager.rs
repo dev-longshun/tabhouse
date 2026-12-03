@@ -564,7 +564,7 @@ impl ProfileManager {
       } else {
         if !matches!(config.geoip.as_ref(), Some(serde_json::Value::Bool(false))) {
           log::warn!(
-            "Geolocation not applied to new fingerprint; next launch refreshes it profile={profile_id}"
+            "Geolocation not applied to new fingerprint; the first launch whose gate measures the exit fills it profile={profile_id}"
           );
         }
         None

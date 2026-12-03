@@ -1604,6 +1604,7 @@
     "launchArgsSkipped": "{{profile}} ではカスタム起動引数が使われませんでした。{{reason}}",
     "localeNotApplied": "{{profile}} の言語とタイムゾーンは保存されていますが、ブラウザーに反映されていません：{{details}}",
     "localeUnverified": "{{profile}} でブラウザーが実際に使っている言語とタイムゾーンを確認できませんでした：{{reason}}",
+    "locationFilled": "{{profile}} にはタイムゾーンと言語がなかったため、出口に合わせて設定しました：{{timezone}}、{{language}}",
     "readingDevice": "このプロファイルのフィンガープリントを読み込んでいます…"
   },
   "warnings": {

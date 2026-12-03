@@ -1626,6 +1626,7 @@
     "launchArgsSkipped": "Собственные аргументы запуска не были применены к {{profile}}. {{reason}}",
     "localeNotApplied": "Язык и часовой пояс для {{profile}} сохранены, но браузер их не применяет: {{details}}",
     "localeUnverified": "Не удалось проверить язык и часовой пояс, которые браузер использует для {{profile}}: {{reason}}",
+    "locationFilled": "У {{profile}} не было часового пояса и языка, они взяты по выходному узлу: {{timezone}}, {{language}}",
     "readingDevice": "Читаем отпечаток этого профиля…"
   },
   "warnings": {

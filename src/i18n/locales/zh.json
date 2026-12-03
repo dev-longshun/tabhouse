@@ -1604,6 +1604,7 @@
     "launchArgsSkipped": "{{profile}} 未使用自定义启动参数。{{reason}}",
     "localeNotApplied": "{{profile}} 的语言和时区已保存，但浏览器实际未生效：{{details}}",
     "localeUnverified": "无法确认 {{profile}} 的浏览器实际使用的语言和时区：{{reason}}",
+    "locationFilled": "{{profile}} 之前没有时区和语言，已按出口补上：{{timezone}}，{{language}}",
     "readingDevice": "正在读取此配置文件的指纹…"
   },
   "warnings": {

@@ -164,6 +164,11 @@ fn report_consistency(profile: &BrowserProfile, result: &ConsistencyResult) {
     profile.id,
     result.unverified.join(",")
   );
+  // The launch fills a device with no location from this very measurement
+  // and reports that instead; it reports this only if the fill fails.
+  if fingerprint_consistency::location_fill_wanted(profile) && result.exit_ip.is_some() {
+    return;
+  }
   if let Err(e) = crate::events::emit("fingerprint-consistency-unverified", result) {
     log::warn!("Event emit failed event=fingerprint-consistency-unverified err=\"{e}\"");
   }

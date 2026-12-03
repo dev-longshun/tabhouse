@@ -1604,6 +1604,7 @@
     "launchArgsSkipped": "{{profile}} için özel başlatma argümanları kullanılmadı. {{reason}}",
     "localeNotApplied": "{{profile}} için dil ve saat dilimi kaydedildi ancak tarayıcı bunları kullanmıyor: {{details}}",
     "localeUnverified": "{{profile}} için tarayıcının kullandığı dil ve saat dilimi doğrulanamadı: {{reason}}",
+    "locationFilled": "{{profile}} için saat dilimi ve dil yoktu; çıkışa göre ayarlandı: {{timezone}}, {{language}}",
     "readingDevice": "Bu profilin parmak izi okunuyor…"
   },
   "warnings": {

@@ -595,6 +595,14 @@ impl BrowserRunner {
       gate_result.map_err(|e| -> Box<dyn std::error::Error + Send + Sync> { e.into() })?;
       let (blocklist_file, dns_allowlist_mode) = blocklist?;
 
+      // A device generated while the exit could not be reached carries no
+      // timezone or language, and would launch on this machine's own. The gate
+      // has just measured the exit, so fill them from it now.
+      let filled_fingerprint = crate::fingerprint_consistency::fill_missing_location(profile).await;
+      if let Some(filled) = filled_fingerprint.as_ref() {
+        wayfern_config.fingerprint = Some(filled.clone());
+      }
+
       // Past the gate: this launch is really happening, so tell the user's
       // webhook exactly once.
       Self::fire_launch_hook(profile);
@@ -664,6 +672,13 @@ impl BrowserRunner {
       wayfern_config.proxy = Some(proxy_url);
 
       let mut updated_profile = profile.clone();
+      // The profile saved after the launch must carry the filled location too.
+      if let (Some(filled), Some(config)) = (
+        filled_fingerprint.as_ref(),
+        updated_profile.wayfern_config.as_mut(),
+      ) {
+        config.fingerprint = Some(filled.clone());
+      }
       let randomize_requested = wayfern_config.randomize_fingerprint_on_launch == Some(true);
       let needs_device = crate::wayfern_identity_storage::stored_shape(&wayfern_config)
         == crate::wayfern_identity_storage::StoredShape::Empty;

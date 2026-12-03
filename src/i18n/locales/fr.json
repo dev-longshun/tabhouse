@@ -1615,6 +1615,7 @@
     "launchArgsSkipped": "Les arguments de lancement personnalisés n'ont pas été utilisés pour {{profile}}. {{reason}}",
     "localeNotApplied": "La langue et le fuseau horaire de {{profile}} sont enregistrés, mais le navigateur ne les utilise pas : {{details}}",
     "localeUnverified": "Impossible de confirmer la langue et le fuseau horaire utilisés par le navigateur pour {{profile}} : {{reason}}",
+    "locationFilled": "{{profile}} n'avait ni fuseau horaire ni langue ; ils ont été repris de sa sortie : {{timezone}}, {{language}}",
     "readingDevice": "Lecture de l’empreinte de ce profil…"
   },
   "warnings": {
