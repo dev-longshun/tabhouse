@@ -1600,6 +1600,8 @@
     "launchArgs": "Tham số khởi chạy",
     "launchArgsDescription": "Nhập một tham số trên mỗi dòng, dạng --name hoặc --name=value. Chỉ chấp nhận các tham số được hỗ trợ, ví dụ --disable-gpu, --mute-audio hoặc --disable-features=Name. Tabhouse quản lý các tham số hồ sơ, proxy, cửa sổ và gỡ lỗi.",
     "launchArgsSkipped": "Các tham số khởi chạy tùy chỉnh không được dùng cho {{profile}}. {{reason}}",
+    "localeNotApplied": "Ngôn ngữ và múi giờ của {{profile}} đã được lưu nhưng trình duyệt không áp dụng: {{details}}",
+    "localeUnverified": "Không thể xác nhận ngôn ngữ và múi giờ trình duyệt đang dùng cho {{profile}}: {{reason}}",
     "readingDevice": "Đang đọc vân tay của hồ sơ này…"
   },
   "warnings": {

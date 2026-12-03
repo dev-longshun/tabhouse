@@ -2362,6 +2362,84 @@ impl WayfernManager {
     Ok(targets)
   }
 
+  /// Reads the language, `Intl` locale and timezone the browser actually
+  /// presents and compares them with the stored device. Saving a value is not
+  /// the same as the browser using it (on macOS `--lang` alone leaves `Intl`
+  /// on the host language), so a disagreement or an unreadable page is told
+  /// to the user instead of the app showing the stored values as if applied.
+  async fn verify_device_locale(
+    &self,
+    profile: &BrowserProfile,
+    device: &serde_json::Map<String, serde_json::Value>,
+    page_targets: &[CdpTarget],
+  ) {
+    let declares = ["timezone", "language"]
+      .iter()
+      .any(|key| device.get(*key).and_then(|v| v.as_str()).is_some());
+    if !declares {
+      return;
+    }
+    let params = json!({ "expression": crate::engine::LOCALE_PROBE, "returnByValue": true });
+    let mut observed: Option<serde_json::Value> = None;
+    let mut last_error = String::from("no page target");
+    // A restored tab may still be navigating; its context can go away under
+    // the first evaluation.
+    'attempts: for attempt in 0..3 {
+      if attempt > 0 {
+        tokio::time::sleep(Duration::from_millis(500)).await;
+      }
+      for target in page_targets {
+        let Some(ws_url) = &target.websocket_debugger_url else {
+          continue;
+        };
+        match self
+          .send_cdp_command(ws_url, "Runtime.evaluate", params.clone())
+          .await
+        {
+          Ok(result) => match result.get("result").and_then(|r| r.get("value")) {
+            Some(value) if value.is_object() => {
+              observed = Some(value.clone());
+              break 'attempts;
+            }
+            _ => last_error = "probe returned no value".to_string(),
+          },
+          Err(e) => last_error = e.to_string(),
+        }
+      }
+    }
+    let payload = match observed {
+      Some(observed) => {
+        let mismatches = crate::engine::locale_mismatches(device, &observed);
+        if mismatches.is_empty() {
+          log::info!(
+            "Locale applied profile={} observed={}",
+            profile.id,
+            observed
+          );
+          return;
+        }
+        log::warn!(
+          "Locale not applied profile={} mismatches=\"{}\" observed={}",
+          profile.id,
+          mismatches.join("; "),
+          observed
+        );
+        json!({ "profile_name": profile.name, "mismatches": mismatches, "error": null })
+      }
+      None => {
+        log::warn!(
+          "Locale check unavailable profile={} err=\"{}\"",
+          profile.id,
+          crate::log_redaction::text(&last_error)
+        );
+        json!({ "profile_name": profile.name, "mismatches": [], "error": last_error })
+      }
+    };
+    if let Err(e) = crate::events::emit("profile-locale-not-applied", payload) {
+      log::warn!("Event emit failed event=profile-locale-not-applied err=\"{e}\"");
+    }
+  }
+
   pub(crate) async fn send_cdp_command(
     &self,
     ws_url: &str,
@@ -3760,10 +3838,22 @@ impl WayfernManager {
           Self::apply_failure_error(&detail, Self::claimed_operating_system(config, None)).into(),
         );
       }
-    } else if config.fingerprint.is_some() {
+    } else if let Some(device) = config
+      .fingerprint
+      .as_deref()
+      .and_then(Self::fingerprint_object)
+    {
       log::debug!(
         "Device applied by launch switches engine={} profile={}",
         crate::engine::ENGINE_NAME,
+        profile.id
+      );
+      self
+        .verify_device_locale(profile, &device, &page_targets)
+        .await;
+    } else if config.fingerprint.is_some() {
+      log::warn!(
+        "Stored fingerprint is unreadable, browser uses its default device profile={}",
         profile.id
       );
     } else {

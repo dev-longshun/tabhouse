@@ -207,21 +207,129 @@ pub fn launch_switches(device: &Map<String, Value>, config_os: Option<&str>) -> 
   }
   if let Some(language) = str_field(device, "language") {
     args.push(format!("--lang={language}"));
-    let accept = device
-      .get("languages")
-      .and_then(Value::as_array)
-      .map(|list| {
-        list
-          .iter()
-          .filter_map(Value::as_str)
-          .collect::<Vec<_>>()
-          .join(",")
-      })
-      .filter(|s| !s.is_empty())
-      .unwrap_or_else(|| language.to_string());
-    args.push(format!("--accept-lang={accept}"));
+    let languages = device_languages(device, language);
+    args.push(format!("--accept-lang={}", languages.join(",")));
+    if cfg!(target_os = "macos") {
+      args.extend(cocoa_language_switches(&languages));
+    }
   }
   args
+}
+
+/// The device's language list, falling back to its single language.
+pub fn device_languages(device: &Map<String, Value>, language: &str) -> Vec<String> {
+  let list: Vec<String> = device
+    .get("languages")
+    .and_then(Value::as_array)
+    .map(|list| {
+      list
+        .iter()
+        .filter_map(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+        .collect()
+    })
+    .unwrap_or_default();
+  if list.is_empty() {
+    vec![language.to_string()]
+  } else {
+    list
+  }
+}
+
+/// On macOS the browser ignores `--lang`: its UI locale comes from the Cocoa
+/// `AppleLanguages` preference, and it hands that locale to every renderer as
+/// `--lang`, which is where `Intl`'s default locale comes from. Without this a
+/// profile set to en-US on a Chinese Mac reports `Intl` in zh-CN.
+///
+/// `-AppleLanguages <plist>` sets the preference in the process's own argument
+/// domain, so it touches neither the system setting nor any other browser.
+/// The value is also a positional argument to Chromium, which opens positional
+/// arguments as tabs; the trailing `"|"` entry makes it an invalid URL (`|` is
+/// a forbidden host character), so Chromium drops it instead of opening
+/// `http://(en-us)/`. Cocoa skips the entry as an unknown language.
+pub fn cocoa_language_switches(languages: &[String]) -> Vec<String> {
+  let tags: Vec<&str> = languages
+    .iter()
+    .map(String::as_str)
+    .filter(|tag| {
+      !tag.is_empty()
+        && tag
+          .chars()
+          .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+    })
+    .collect();
+  if tags.is_empty() {
+    return Vec::new();
+  }
+  vec![
+    "-AppleLanguages".to_string(),
+    format!("({},\"|\")", tags.join(",")),
+  ]
+}
+
+/// Read-only page expression the launcher evaluates after a launch to read
+/// the locale the browser actually presents.
+pub const LOCALE_PROBE: &str = "(() => { const d = Intl.DateTimeFormat().resolvedOptions(); \
+  return { language: navigator.language, languages: Array.from(navigator.languages), \
+  intlLocale: d.locale, numberLocale: Intl.NumberFormat().resolvedOptions().locale, \
+  timeZone: d.timeZone }; })()";
+
+fn primary_subtag(tag: &str) -> String {
+  tag
+    .split(['-', '_'])
+    .next()
+    .unwrap_or_default()
+    .to_ascii_lowercase()
+}
+
+/// What the page reports against what the device declares, one line per
+/// value that disagrees (`name: actual (expected X)`). Empty means every
+/// declared value took effect.
+///
+/// `Intl` can only take one of the browser's own UI locales, so a device on
+/// `ja-JP` gets `ja`: the same language counts as applied.
+pub fn locale_mismatches(device: &Map<String, Value>, observed: &Value) -> Vec<String> {
+  let mut out = Vec::new();
+  let read = |key: &str| observed.get(key).and_then(Value::as_str).unwrap_or("");
+  if let Some(timezone) = str_field(device, "timezone") {
+    let actual = read("timeZone");
+    if !actual.eq_ignore_ascii_case(timezone) {
+      out.push(format!("timeZone: {actual} (expected {timezone})"));
+    }
+  }
+  if let Some(language) = str_field(device, "language") {
+    let actual = read("language");
+    if actual != language {
+      out.push(format!(
+        "navigator.language: {actual} (expected {language})"
+      ));
+    }
+    let expected = device_languages(device, language);
+    let actual: Vec<&str> = observed
+      .get("languages")
+      .and_then(Value::as_array)
+      .map(|list| list.iter().filter_map(Value::as_str).collect())
+      .unwrap_or_default();
+    if actual != expected {
+      out.push(format!(
+        "navigator.languages: {} (expected {})",
+        actual.join(","),
+        expected.join(",")
+      ));
+    }
+    for (key, name) in [
+      ("intlLocale", "Intl.DateTimeFormat"),
+      ("numberLocale", "Intl.NumberFormat"),
+    ] {
+      let actual = read(key);
+      if primary_subtag(actual) != primary_subtag(language) {
+        out.push(format!("{name}: {actual} (expected {language})"));
+      }
+    }
+  }
+  out
 }
 
 #[cfg(test)]
@@ -262,6 +370,103 @@ mod tests {
     assert!(args.contains(&"--timezone=Asia/Tokyo".to_string()));
     assert!(args.contains(&"--accept-lang=ja-JP,ja".to_string()));
     assert!(obj["userAgent"].as_str().unwrap().contains("Chrome/148."));
+  }
+
+  #[test]
+  fn on_macos_the_cocoa_locale_follows_the_device_languages() {
+    let mut device = generate_device("macos", "148.0.7778.215");
+    let obj = device.as_object_mut().unwrap();
+    obj.insert("language".into(), json!("en-US"));
+    obj.insert("languages".into(), json!(["en-US", "en"]));
+    let args = launch_switches(obj, None);
+    let at = args.iter().position(|a| a == "-AppleLanguages");
+    if cfg!(target_os = "macos") {
+      let at = at.expect("macOS launches name the Cocoa languages");
+      assert_eq!(args[at + 1], "(en-US,en,\"|\")");
+    } else {
+      assert!(at.is_none());
+    }
+  }
+
+  #[test]
+  fn cocoa_languages_skip_tags_that_could_break_the_plist() {
+    let langs = vec!["ja".to_string(), "x\"y".to_string(), "zh_CN".to_string()];
+    assert_eq!(
+      cocoa_language_switches(&langs),
+      vec![
+        "-AppleLanguages".to_string(),
+        "(ja,zh_CN,\"|\")".to_string()
+      ]
+    );
+    assert!(cocoa_language_switches(&["(".to_string()]).is_empty());
+  }
+
+  #[test]
+  fn a_device_without_languages_uses_its_language() {
+    let device = json!({ "language": "de-DE" });
+    assert_eq!(
+      device_languages(device.as_object().unwrap(), "de-DE"),
+      vec!["de-DE"]
+    );
+  }
+
+  fn us_device() -> Map<String, Value> {
+    json!({
+      "seed": 1, "timezone": "America/Los_Angeles",
+      "language": "en-US", "languages": ["en-US", "en"]
+    })
+    .as_object()
+    .cloned()
+    .unwrap()
+  }
+
+  #[test]
+  fn a_page_on_the_declared_locale_has_no_mismatch() {
+    let observed = json!({
+      "language": "en-US", "languages": ["en-US", "en"],
+      "intlLocale": "en-US", "numberLocale": "en-US",
+      "timeZone": "America/Los_Angeles"
+    });
+    assert!(locale_mismatches(&us_device(), &observed).is_empty());
+  }
+
+  #[test]
+  fn an_intl_locale_left_on_the_host_language_is_reported() {
+    let observed = json!({
+      "language": "en-US", "languages": ["en-US", "en"],
+      "intlLocale": "zh-CN", "numberLocale": "zh-CN",
+      "timeZone": "America/Los_Angeles"
+    });
+    assert_eq!(
+      locale_mismatches(&us_device(), &observed),
+      vec![
+        "Intl.DateTimeFormat: zh-CN (expected en-US)",
+        "Intl.NumberFormat: zh-CN (expected en-US)"
+      ]
+    );
+  }
+
+  #[test]
+  fn intl_on_the_same_language_without_the_region_counts_as_applied() {
+    let device = json!({ "language": "ja-JP", "languages": ["ja-JP", "ja"] });
+    let observed = json!({
+      "language": "ja-JP", "languages": ["ja-JP", "ja"],
+      "intlLocale": "ja", "numberLocale": "ja"
+    });
+    assert!(locale_mismatches(device.as_object().unwrap(), &observed).is_empty());
+  }
+
+  #[test]
+  fn a_wrong_timezone_and_language_list_are_reported() {
+    let observed = json!({
+      "language": "en-US", "languages": ["zh-CN"],
+      "intlLocale": "en-US", "numberLocale": "en-US",
+      "timeZone": "Asia/Shanghai"
+    });
+    let found = locale_mismatches(&us_device(), &observed);
+    assert_eq!(found.len(), 2);
+    assert!(found[0].starts_with("timeZone: Asia/Shanghai"));
+    assert!(found[1].starts_with("navigator.languages: zh-CN"));
   }
 
   #[test]

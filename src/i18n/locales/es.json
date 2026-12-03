@@ -1611,6 +1611,8 @@
     "launchArgs": "Argumentos de inicio",
     "launchArgsDescription": "Introduce un argumento por línea, como --name o --name=value. Solo se aceptan argumentos compatibles, por ejemplo --disable-gpu, --mute-audio o --disable-features=Name. Tabhouse controla los argumentos de perfil, proxy, ventana y depuración.",
     "launchArgsSkipped": "No se usaron los argumentos de inicio personalizados de {{profile}}. {{reason}}",
+    "localeNotApplied": "El idioma y la zona horaria de {{profile}} están guardados, pero el navegador no los usa: {{details}}",
+    "localeUnverified": "No se pudo confirmar el idioma y la zona horaria que usa el navegador para {{profile}}: {{reason}}",
     "readingDevice": "Leyendo la huella digital de este perfil…"
   },
   "warnings": {

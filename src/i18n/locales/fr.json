@@ -1611,6 +1611,8 @@
     "launchArgs": "Arguments de lancement",
     "launchArgsDescription": "Saisissez un argument par ligne, sous la forme --name ou --name=value. Seuls les arguments pris en charge sont acceptés, par exemple --disable-gpu, --mute-audio ou --disable-features=Name. Tabhouse gère les arguments de profil, de proxy, de fenêtre et de débogage.",
     "launchArgsSkipped": "Les arguments de lancement personnalisés n'ont pas été utilisés pour {{profile}}. {{reason}}",
+    "localeNotApplied": "La langue et le fuseau horaire de {{profile}} sont enregistrés, mais le navigateur ne les utilise pas : {{details}}",
+    "localeUnverified": "Impossible de confirmer la langue et le fuseau horaire utilisés par le navigateur pour {{profile}} : {{reason}}",
     "readingDevice": "Lecture de l’empreinte de ce profil…"
   },
   "warnings": {

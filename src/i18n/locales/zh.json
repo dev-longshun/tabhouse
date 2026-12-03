@@ -1600,6 +1600,8 @@
     "launchArgs": "启动参数",
     "launchArgsDescription": "每行输入一个参数，格式为 --name 或 --name=value。只接受受支持的参数，例如 --disable-gpu、--mute-audio 或 --disable-features=Name。配置文件、代理、窗口和调试参数由 Tabhouse 管理。",
     "launchArgsSkipped": "{{profile}} 未使用自定义启动参数。{{reason}}",
+    "localeNotApplied": "{{profile}} 的语言和时区已保存，但浏览器实际未生效：{{details}}",
+    "localeUnverified": "无法确认 {{profile}} 的浏览器实际使用的语言和时区：{{reason}}",
     "readingDevice": "正在读取此配置文件的指纹…"
   },
   "warnings": {

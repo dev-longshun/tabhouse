@@ -1600,6 +1600,8 @@
     "launchArgs": "Başlatma argümanları",
     "launchArgsDescription": "Her satıra bir argüman girin: --name veya --name=value. Yalnızca desteklenen argümanlar kabul edilir; örneğin --disable-gpu, --mute-audio veya --disable-features=Name. Profil, proxy, pencere ve hata ayıklama argümanlarını Tabhouse yönetir.",
     "launchArgsSkipped": "{{profile}} için özel başlatma argümanları kullanılmadı. {{reason}}",
+    "localeNotApplied": "{{profile}} için dil ve saat dilimi kaydedildi ancak tarayıcı bunları kullanmıyor: {{details}}",
+    "localeUnverified": "{{profile}} için tarayıcının kullandığı dil ve saat dilimi doğrulanamadı: {{reason}}",
     "readingDevice": "Bu profilin parmak izi okunuyor…"
   },
   "warnings": {

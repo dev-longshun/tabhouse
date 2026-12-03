@@ -1600,6 +1600,8 @@
     "launchArgs": "Launch arguments",
     "launchArgsDescription": "Enter one argument per line, as --name or --name=value. Only supported arguments are accepted, for example --disable-gpu, --mute-audio or --disable-features=Name. Tabhouse controls the profile, proxy, window and debugging arguments.",
     "launchArgsSkipped": "Custom launch arguments were not used for {{profile}}. {{reason}}",
+    "localeNotApplied": "Language and time zone for {{profile}} are saved but the browser is not using them: {{details}}",
+    "localeUnverified": "Could not confirm the language and time zone the browser uses for {{profile}}: {{reason}}",
     "readingDevice": "Reading this profile's fingerprint…"
   },
   "warnings": {

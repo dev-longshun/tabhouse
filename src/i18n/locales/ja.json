@@ -1600,6 +1600,8 @@
     "launchArgs": "起動引数",
     "launchArgsDescription": "1 行に 1 つの引数を --name または --name=value の形式で入力します。使用できるのは対応している引数だけです（例: --disable-gpu、--mute-audio、--disable-features=Name）。プロファイル、プロキシ、ウィンドウ、デバッグの引数は Tabhouse が管理します。",
     "launchArgsSkipped": "{{profile}} ではカスタム起動引数が使われませんでした。{{reason}}",
+    "localeNotApplied": "{{profile}} の言語とタイムゾーンは保存されていますが、ブラウザーに反映されていません：{{details}}",
+    "localeUnverified": "{{profile}} でブラウザーが実際に使っている言語とタイムゾーンを確認できませんでした：{{reason}}",
     "readingDevice": "このプロファイルのフィンガープリントを読み込んでいます…"
   },
   "warnings": {

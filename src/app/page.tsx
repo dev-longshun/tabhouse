@@ -1579,6 +1579,35 @@ export default function Home() {
     };
   }, [t]);
 
+  // The launcher read back what the browser actually presents. Saved settings
+  // that the page does not show are a failure the user must see.
+  useEffect(() => {
+    const unlisten = listen<{
+      profile_name: string;
+      mismatches: string[];
+      error: string | null;
+    }>("profile-locale-not-applied", (event) => {
+      const { profile_name, mismatches, error } = event.payload;
+      showErrorToast(
+        mismatches.length > 0
+          ? t("fingerprint.localeNotApplied", {
+              profile: profile_name,
+              details: mismatches.join("; "),
+            })
+          : t("fingerprint.localeUnverified", {
+              profile: profile_name,
+              reason: error ?? "",
+            }),
+        { id: `locale-not-applied-${profile_name}` },
+      );
+    });
+    return () => {
+      void unlisten.then((fn) => {
+        fn();
+      });
+    };
+  }, [t]);
+
   // The third state. The gate reached the exit but the fingerprint declares no
   // value to compare it against, so nothing was verified, which is not a
   // mismatch and never blocks, but is not the clean bill of health that
