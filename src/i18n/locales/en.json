@@ -4000,6 +4000,7 @@
       "remoteOffInline": "Remote control is off, so your agents cannot reach Tabhouse right now.",
       "waitingTitle": "Waiting for your agent",
       "waitingBody": "Add Tabhouse to your agent, then paste the instructions below into it so it checks in with you while it works.",
+      "localWaitingBody": "Connect Claude Code, Codex or another agent on this computer: choose Connect an agent, turn on the Local API, and send it the text under Let an agent connect itself. Then paste the instructions below into it so it checks in with you here while it works.",
       "starterLabel": "Instructions for your agent",
       "starter": "You can control my Tabhouse profiles with the Tabhouse tools. When you start, and between steps, call get_human_updates to read my notes and to see which profiles I am using. If you are not sure what to do, ask me with ask_human. If a page needs a person, such as a sign-in, a verification or a payment, call request_human_help and wait until I hand the profile back. During long jobs, call report_progress so I can see how far you are.",
       "starterCopied": "Instructions copied"

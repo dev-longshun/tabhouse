@@ -4000,6 +4000,7 @@
       "remoteOffInline": "원격 제어가 꺼져 있어 지금은 에이전트가 Tabhouse에 연결할 수 없습니다.",
       "waitingTitle": "에이전트를 기다리는 중",
       "waitingBody": "에이전트에 Tabhouse을 추가한 다음 아래 지침을 붙여 넣으세요. 에이전트가 작업하는 동안 사용자에게 확인합니다.",
+      "localWaitingBody": "이 컴퓨터의 Claude Code, Codex 같은 에이전트를 연결하려면 「에이전트 연결」을 눌러 로컬 API를 켜고 「에이전트가 직접 연결하게 하기」의 글을 보내세요. 그런 다음 아래 안내를 붙여 넣으면 작업하는 동안 여기서 소통합니다.",
       "starterLabel": "에이전트용 지침",
       "starter": "Tabhouse 도구로 내 Tabhouse 프로필을 제어할 수 있습니다. 시작할 때와 단계 사이마다 get_human_updates를 호출해 내 메모와 내가 사용 중인 프로필을 확인하세요. 무엇을 해야 할지 확실하지 않으면 ask_human으로 나에게 물어보세요. 로그인, 인증, 결제처럼 페이지에 사람이 필요하면 request_human_help를 호출하고 내가 프로필을 돌려줄 때까지 기다리세요. 오래 걸리는 작업 중에는 report_progress를 호출해 진행 상황을 알려 주세요.",
       "starterCopied": "지침을 복사했습니다"

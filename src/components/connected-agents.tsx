@@ -71,6 +71,17 @@ export const CONSOLE_TABS = [
 
 export type ConsoleTab = (typeof CONSOLE_TABS)[number];
 
+/**
+ * The views of the console for agents on this computer, connected to the
+ * local MCP server with the local API token. Recipes and schedules run in
+ * the Donut cloud, so they are left out.
+ */
+export const LOCAL_CONSOLE_TABS: readonly ConsoleTab[] = [
+  "conversation",
+  "profiles",
+  "activity",
+];
+
 const TAB_ICONS = {
   conversation: LuMessagesSquare,
   profiles: LuUsers,
@@ -114,6 +125,10 @@ function useRemoteStatus(enabled: boolean) {
 /**
  * What the console keeps while the page is open: the plan's limits, remote
  * control, and the conversation's chosen agent and profile.
+ *
+ * Signed out, the console is local: agents such as Claude Code or Codex reach
+ * this computer's MCP server with the local API token, so no account, plan or
+ * remote control is involved.
  */
 export function useConnectedAgents({
   enabled,
@@ -125,7 +140,8 @@ export function useConnectedAgents({
   agentConsole: AgentConsole;
 }) {
   const now = useNow();
-  const { remote, known: remoteKnown } = useRemoteStatus(enabled);
+  const signedIn = cloudUser !== null;
+  const { remote, known: remoteKnown } = useRemoteStatus(enabled && signedIn);
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(
     null,
   );
@@ -137,12 +153,10 @@ export function useConnectedAgents({
     setFocusComposer(false);
   }, []);
 
-  const signedIn = cloudUser !== null;
-  const blocker: "signedOut" | "plan" | null = !signedIn
-    ? "signedOut"
-    : !canUseRemoteControl(cloudUser)
-      ? "plan"
-      : null;
+  const local = !signedIn;
+  const blocker: "plan" | null =
+    signedIn && !canUseRemoteControl(cloudUser) ? "plan" : null;
+  const tabs: readonly ConsoleTab[] = local ? LOCAL_CONSOLE_TABS : CONSOLE_TABS;
 
   const effectiveSessionId =
     selectedSessionId !== null &&
@@ -165,6 +179,8 @@ export function useConnectedAgents({
     remote,
     remoteKnown,
     blocker,
+    local,
+    tabs,
     automation: getEntitlements(cloudUser).browserAutomation,
     // Solo keeps recipes for the schedules it pays for, without on-demand runs.
     scheduled: canUseScheduledAutomation(cloudUser),
@@ -375,7 +391,7 @@ export function ConnectedAgentsNav({
       <FadingScrollArea className="-mx-1 min-h-0 flex-1 px-1">
         {state.blocker === null && (
           <SidebarSection label={onBack ? t("agent.console.title") : undefined}>
-            {CONSOLE_TABS.map((item) => {
+            {state.tabs.map((item) => {
               const Icon = TAB_ICONS[item];
               const selected = item === tab;
               return (
@@ -499,8 +515,8 @@ export function ConnectedAgentsPane({
     () => new Map(profiles.map((profile) => [profile.id, profile.name])),
     [profiles],
   );
-  const { now, remote, remoteKnown, blocker } = state;
-  const remoteOff = remoteKnown && remote !== null && !remote.enabled;
+  const { now, remote, remoteKnown, blocker, local } = state;
+  const remoteOff = !local && remoteKnown && remote !== null && !remote.enabled;
   const hasSessions = agentConsole.sessions.length > 0;
 
   const openComposerFor = (profileId: string, sessionId: string | null) => {
@@ -523,7 +539,7 @@ export function ConnectedAgentsPane({
     }
     switch (tab) {
       case "conversation": {
-        const ready = agentConsole.loaded && remoteKnown;
+        const ready = agentConsole.loaded && (local || remoteKnown);
         const needsYou = agentConsole.openRequests.length > 0 && (
           <NeedsYouList
             agentConsole={agentConsole}
@@ -600,7 +616,11 @@ export function ConnectedAgentsPane({
                 testId="agent-setup-waiting"
                 icon={<LuHourglass />}
                 title={t("agent.setup.waitingTitle")}
-                body={t("agent.setup.waitingBody")}
+                body={t(
+                  local
+                    ? "agent.setup.localWaitingBody"
+                    : "agent.setup.waitingBody",
+                )}
               >
                 <div className="flex w-full max-w-xl flex-col gap-2 text-left">
                   <span className="text-xs font-medium text-muted-foreground">

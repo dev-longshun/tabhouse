@@ -4000,6 +4000,7 @@
       "remoteOffInline": "远程控制已关闭，你的智能体目前无法连接到 Tabhouse。",
       "waitingTitle": "正在等待你的智能体",
       "waitingBody": "将 Tabhouse 添加到你的智能体，然后把下面的说明粘贴给它，这样它在工作时会与你保持沟通。",
+      "localWaitingBody": "让终端里的 Claude Code、Codex 等 AI 连到这台电脑上的 Tabhouse：点「连接智能体」，在「本地 API」里打开 API，把「让 AI 自己接入」那段话发给它。再把下面的说明粘贴给它，它工作时会在这里和你保持沟通。",
       "starterLabel": "给智能体的说明",
       "starter": "你可以使用 Tabhouse 工具控制我的 Tabhouse 配置文件。开始时以及每两步之间，调用 get_human_updates 阅读我的备注，并查看我正在使用哪些配置文件。如果不确定该怎么做，用 ask_human 问我。如果页面需要人工操作，例如登录、验证或付款，调用 request_human_help，并等待我把配置文件交还给你。在耗时较长的任务中，调用 report_progress，让我了解你的进度。",
       "starterCopied": "说明已复制"

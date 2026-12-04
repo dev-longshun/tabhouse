@@ -4000,6 +4000,7 @@
       "remoteOffInline": "Uzaktan kontrol kapalı olduğu için ajanlarınız şu anda Tabhouse'a ulaşamıyor.",
       "waitingTitle": "Ajanınız bekleniyor",
       "waitingBody": "Tabhouse'u ajanınıza ekleyin, ardından aşağıdaki talimatları ajana yapıştırın; böylece çalışırken sizinle iletişim kurar.",
+      "localWaitingBody": "Bu bilgisayardaki Claude Code, Codex veya başka bir ajanı bağlayın: Ajan bağla'yı seçin, Yerel API'yi açın ve “Ajan kendisi bağlansın” altındaki metni ona gönderin. Ardından aşağıdaki talimatları yapıştırın; çalışırken sizinle burada iletişimde kalır.",
       "starterLabel": "Ajanınız için talimatlar",
       "starter": "Tabhouse araçlarıyla Tabhouse profillerimi kontrol edebilirsin. Başlarken ve adımlar arasında get_human_updates çağır; notlarımı oku ve hangi profilleri kullandığımı gör. Ne yapacağından emin değilsen bana ask_human ile sor. Bir sayfa bir insana ihtiyaç duyarsa, örneğin giriş, doğrulama veya ödeme için, request_human_help çağır ve profili sana geri verene kadar bekle. Uzun işler sırasında report_progress çağır ki ne kadar ilerlediğini göreyim.",
       "starterCopied": "Talimatlar kopyalandı"

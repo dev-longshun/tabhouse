@@ -3494,7 +3494,9 @@ export default function Home() {
                     cloudUser={cloudUser}
                     agentConsole={agentConsole}
                     onConnectAgent={() => {
-                      setIntegrationsInitialTab("remote");
+                      // Signed out, agents connect to the local MCP server,
+                      // whose setup lives on the API tab.
+                      setIntegrationsInitialTab(cloudUser ? "remote" : "api");
                       handleRailNavigate("integrations");
                     }}
                     onOpenAccount={() => {

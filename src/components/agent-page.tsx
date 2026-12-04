@@ -1,12 +1,10 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuLogIn } from "react-icons/lu";
 import {
   type AgentView,
   AgentWorkspace,
   type ChatSeed,
 } from "@/components/agent-chat/workspace";
-import { SetupPanel } from "@/components/agent-console-parts";
 import { AgentShell } from "@/components/agent-shell";
 import {
   ConnectedAgentsNav,
@@ -14,7 +12,6 @@ import {
   type ConsoleTab,
   useConnectedAgents,
 } from "@/components/connected-agents";
-import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { SoftFields } from "@/components/ui/field-variant";
 import type { AgentConsole } from "@/hooks/use-agent-console";
@@ -51,7 +48,8 @@ interface AgentPageProps {
 
 /**
  * The agent page. With the agent: chats first, and connected agents from the
- * sidebar. Without it: the console of agents connected over remote control.
+ * sidebar. Without it: the console of connected agents. Signed out, those are
+ * the agents on this computer (Claude Code, Codex…) using the local MCP server.
  */
 export function AgentPage({
   isOpen,
@@ -76,9 +74,21 @@ export function AgentPage({
     setAdopted(asked);
     setView(asked);
   }
-  // Only an account with the agent has chats to show.
+  const consoleState = useConnectedAgents({
+    enabled: isOpen,
+    cloudUser,
+    agentConsole,
+  });
+  // Only an account with the agent has chats to show, and the local console
+  // has no cloud recipes or schedules.
   const shownView: AgentView =
-    view === "chat" && !agent.entitled ? "conversation" : view;
+    view === "chat"
+      ? agent.entitled
+        ? "chat"
+        : "conversation"
+      : consoleState.tabs.includes(view)
+        ? view
+        : "conversation";
   const changeView = useCallback(
     (next: AgentView) => {
       setView(next);
@@ -86,33 +96,9 @@ export function AgentPage({
     },
     [onViewChange],
   );
-  const consoleState = useConnectedAgents({
-    enabled: isOpen && cloudUser !== null,
-    cloudUser,
-    agentConsole,
-  });
 
   const body = () => {
-    if (!cloudUser) {
-      return (
-        <SetupPanel
-          testId="agent-setup-signed-out"
-          icon={<LuLogIn />}
-          title={t("agent.setup.signedOutTitle")}
-          body={t("agent.setup.signedOutBody")}
-        >
-          <Button
-            size="sm"
-            className="h-8 rounded-lg text-xs"
-            data-testid="agent-setup-sign-in"
-            onClick={onOpenAccount}
-          >
-            {t("agent.setup.signedOutAction")}
-          </Button>
-        </SetupPanel>
-      );
-    }
-    if (agent.entitled) {
+    if (cloudUser && agent.entitled) {
       return (
         <AgentWorkspace
           enabled={isOpen}

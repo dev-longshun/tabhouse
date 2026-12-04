@@ -4000,6 +4000,7 @@
       "remoteOffInline": "Die Fernsteuerung ist aus, daher erreichen Ihre Agenten Tabhouse gerade nicht.",
       "waitingTitle": "Warten auf Ihren Agenten",
       "waitingBody": "Fügen Sie Tabhouse Ihrem Agenten hinzu und geben Sie ihm dann die Anweisungen unten, damit er sich bei der Arbeit bei Ihnen meldet.",
+      "localWaitingBody": "Verbinde Claude Code, Codex oder einen anderen Agenten auf diesem Computer: Wähle „Agent verbinden“, schalte die Lokale API ein und schick ihm den Text unter „Agent selbst verbinden lassen“. Füge dann die Anweisungen unten ein, damit er sich hier bei dir meldet, während er arbeitet.",
       "starterLabel": "Anweisungen für Ihren Agenten",
       "starter": "Du kannst meine Tabhouse-Browser-Profile mit den Tabhouse-Werkzeugen steuern. Rufe beim Start und zwischen den Schritten get_human_updates auf, um meine Notizen zu lesen und zu sehen, welche Profile ich gerade verwende. Wenn du nicht sicher bist, was zu tun ist, frage mich mit ask_human. Wenn eine Seite eine Person braucht, zum Beispiel für eine Anmeldung, eine Verifizierung oder eine Zahlung, rufe request_human_help auf und warte, bis ich das Profil zurückgebe. Rufe bei langen Aufgaben report_progress auf, damit ich sehe, wie weit du bist.",
       "starterCopied": "Anweisungen kopiert"

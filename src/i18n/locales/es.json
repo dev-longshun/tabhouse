@@ -4048,6 +4048,7 @@
       "remoteOffInline": "El control remoto está desactivado, así que tus agentes no pueden llegar a Tabhouse ahora mismo.",
       "waitingTitle": "Esperando a tu agente",
       "waitingBody": "Añade Tabhouse a tu agente y después pégale las instrucciones de abajo para que se comunique contigo mientras trabaja.",
+      "localWaitingBody": "Conecta Claude Code, Codex u otro agente de este ordenador: elige Conectar un agente, activa la API local y envíale el texto de «Que un agente se conecte solo». Después pega las instrucciones de abajo para que te mantenga al tanto aquí mientras trabaja.",
       "starterLabel": "Instrucciones para tu agente",
       "starter": "Puedes controlar mis perfiles de Tabhouse con las herramientas de Tabhouse. Al empezar, y entre un paso y otro, llama a get_human_updates para leer mis notas y ver qué perfiles estoy usando. Si no sabes qué hacer, pregúntame con ask_human. Si una página necesita a una persona, por ejemplo para iniciar sesión, una verificación o un pago, llama a request_human_help y espera hasta que te devuelva el perfil. En tareas largas, llama a report_progress para que pueda ver cuánto llevas.",
       "starterCopied": "Instrucciones copiadas"

@@ -4567,11 +4567,13 @@ test("the agent page guides setup, then shows agents, requests, notes, take-over
           { description: `${testId} gone` },
         );
 
-      // Signed out, the page says what is missing instead of showing controls.
+      // Signed out, the console is local: it waits for an agent on this
+      // computer and offers its controls without an account.
       await app.clickSelector(`[aria-label="${en.rail.agent}"]`);
-      const signedOut = await waitPainted("agent-setup-signed-out");
-      assert.match(signedOut, new RegExp(en.agent.setup.signedOutTitle));
-      assert.equal(await painted("agent-pause-switch"), null);
+      const waiting = await waitPainted("agent-setup-waiting");
+      assert.ok(waiting.includes(en.agent.setup.waitingTitle));
+      assert.ok(waiting.includes(en.agent.setup.localWaitingBody));
+      assert.equal(await painted("agent-tab-recipes"), null);
       // Leaving the page unmounts it, so the next visit reads the stubs below.
       await app.clickSelector(`[aria-label="${en.rail.profiles}"]`);
       await absent("agent-page");

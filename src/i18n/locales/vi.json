@@ -4000,6 +4000,7 @@
       "remoteOffInline": "Điều khiển từ xa đang tắt nên lúc này tác nhân không thể kết nối với Tabhouse.",
       "waitingTitle": "Đang chờ tác nhân của bạn",
       "waitingBody": "Thêm Tabhouse vào tác nhân, rồi dán hướng dẫn bên dưới vào đó để nó trao đổi với bạn trong khi làm việc.",
+      "localWaitingBody": "Kết nối Claude Code, Codex hoặc tác nhân khác trên máy này: chọn Kết nối tác nhân, bật API cục bộ và gửi cho nó đoạn văn trong “Để agent tự kết nối”. Sau đó dán hướng dẫn bên dưới để nó trao đổi với bạn ở đây trong lúc làm việc.",
       "starterLabel": "Hướng dẫn cho tác nhân",
       "starter": "Bạn có thể điều khiển các hồ sơ Tabhouse của tôi bằng các công cụ Tabhouse. Khi bắt đầu và giữa các bước, hãy gọi get_human_updates để đọc ghi chú của tôi và xem tôi đang dùng hồ sơ nào. Nếu không chắc phải làm gì, hãy hỏi tôi bằng ask_human. Nếu một trang cần đến người thật, chẳng hạn để đăng nhập, xác minh hoặc thanh toán, hãy gọi request_human_help và chờ đến khi tôi trả lại hồ sơ. Trong các công việc dài, hãy gọi report_progress để tôi biết bạn đã làm đến đâu.",
       "starterCopied": "Đã sao chép hướng dẫn"
