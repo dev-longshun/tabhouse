@@ -7,6 +7,11 @@
 //! this holds every new page before it loads: a page that opened by itself is
 //! closed before it shows anything when every extension was already installed
 //! before this start, and a new tab that missed the override is opened again.
+//!
+//! A window reopened while the browser runs needs none of this: the launch
+//! keeps the profile loaded after its last window closes
+//! (`DestroyProfileOnBrowserClose` is off), so its extensions are not loaded,
+//! and installed, again.
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;

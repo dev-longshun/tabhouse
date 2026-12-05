@@ -204,6 +204,24 @@ impl Patience {
 /// split covers a stale `process_id` left by a crash — nothing answers on the
 /// recorded port, so the remote session is found instead of a dead one.
 pub async fn resolve(profile: &BrowserProfile) -> Result<CdpTarget, ResolveError> {
+  resolve_with(profile, Patience::WaitForLaunch).await
+}
+
+/// [`resolve`] without waiting for a browser that is still coming up: a local
+/// browser that lists no page answers `NotRunning` at once.
+///
+/// For a caller that has a better answer to "no page" than waiting for one.
+/// On macOS a browser whose last window was closed keeps running with no page
+/// at all, and `resolve` would spend its whole launch budget, fifteen seconds,
+/// waiting for a page that never comes.
+pub async fn resolve_now(profile: &BrowserProfile) -> Result<CdpTarget, ResolveError> {
+  resolve_with(profile, Patience::Immediate).await
+}
+
+async fn resolve_with(
+  profile: &BrowserProfile,
+  patience: Patience,
+) -> Result<CdpTarget, ResolveError> {
   if profile.browser != "wayfern" {
     return Err(ResolveError::Unsupported(format!(
       "Profile '{}' runs {}, which cannot be driven over CDP",
@@ -238,8 +256,9 @@ pub async fn resolve(profile: &BrowserProfile) -> Result<CdpTarget, ResolveError
     });
   }
 
-  if has_local_process {
-    return match local_page_ws_url(profile, Patience::WaitForLaunch).await {
+  // The immediate probe above already was the whole budget.
+  if has_local_process && patience == Patience::WaitForLaunch {
+    return match local_page_ws_url(profile, patience).await {
       Some(ws_url) => Ok(CdpTarget::Local { ws_url }),
       None => Err(ResolveError::NotRunning(format!(
         "No CDP connection available for profile '{}'. Make sure the browser is running.",
@@ -293,6 +312,43 @@ pub async fn connect_local_browser(profile: &BrowserProfile) -> Option<CdpConnec
     .into_client_request()
     .ok()?;
   dial(request, None).await.ok().map(CdpConnection::new)
+}
+
+/// The page a window opened by [`open_local_window`] shows: the profile's new
+/// tab page, an extension's override included.
+const NEW_WINDOW_URL: &str = "chrome://newtab/";
+
+/// Open a window on a locally running browser and bring it to the front.
+///
+/// For a browser that has no window: on macOS, closing the last one leaves the
+/// browser running with no page, so there is nothing for `Page.bringToFront`
+/// to address. Its browser-level socket still answers, and creates one.
+/// `Err(None)` when the browser cannot be reached at all.
+pub async fn open_local_window(profile: &BrowserProfile) -> Result<(), Option<CdpError>> {
+  let mut connection = connect_local_browser(profile).await.ok_or(None)?;
+  let opened = async {
+    let created = connection
+      .call(
+        1,
+        "Target.createTarget",
+        serde_json::json!({ "url": NEW_WINDOW_URL, "newWindow": true }),
+      )
+      .await?;
+    let target_id = created
+      .get("targetId")
+      .and_then(Value::as_str)
+      .ok_or_else(|| CdpError::Protocol("Target.createTarget returned no targetId".to_string()))?
+      .to_string();
+    // A new window is not always the active app's; the page raises it.
+    connection.attach(&target_id).await?;
+    connection
+      .call(2, "Page.bringToFront", serde_json::json!({}))
+      .await
+      .map(|_| ())
+  }
+  .await;
+  connection.close().await;
+  opened.map_err(Some)
 }
 
 /// A page-level socket on a locally running browser.

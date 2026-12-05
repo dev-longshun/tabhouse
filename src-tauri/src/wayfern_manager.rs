@@ -3291,7 +3291,15 @@ impl WayfernManager {
       // leaks past the per-profile proxy). Disabling via a LAUNCH FLAG cannot be
       // re-enabled by an imported/synced network_prediction_options pref (which a
       // compile-time pref default could be).
-      "--disable-features=DialMediaRouteProvider,DnsOverHttps,AsyncDns,Prefetch,PrefetchProxy,SpeculationRulesPrefetchFuture,NoStatePrefetch".to_string(),
+      //
+      // DestroyProfileOnBrowserClose: on macOS the browser keeps running after
+      // its last window closes, and with this feature on it tears the profile
+      // down and loads it again for the next window. Extensions passed with
+      // `--load-extension` count as a new install on every load, so each one
+      // opened its welcome page again whenever a window was reopened. Keeping
+      // the profile loaded also makes that window open in a fraction of the
+      // time.
+      "--disable-features=DialMediaRouteProvider,DnsOverHttps,AsyncDns,Prefetch,PrefetchProxy,SpeculationRulesPrefetchFuture,NoStatePrefetch,DestroyProfileOnBrowserClose".to_string(),
       "--use-mock-keychain".to_string(),
       "--password-store=basic".to_string(),
     ];

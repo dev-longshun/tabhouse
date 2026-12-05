@@ -13455,22 +13455,46 @@ impl McpServer {
     }))
   }
 
+  /// Raise the profile's browser window, and open one when it has none.
+  ///
+  /// The page is looked for without waiting. On macOS a browser whose last
+  /// window was closed keeps running with no page at all; waiting for one held
+  /// the click for fifteen seconds and then reported the browser not running.
+  /// Such a browser still answers on its browser-level socket, which opens a
+  /// window for it.
   pub(crate) async fn bring_profile_to_front(&self, profile_id: &str) -> Result<(), String> {
-    let target = self
-      .locate_cdp_target(profile_id)
-      .await
-      .map_err(|_| crate::backend_error("PROFILE_NOT_RUNNING"))?;
-    self
-      .send_cdp(&target, "Page.bringToFront", serde_json::json!({}))
-      .await
-      .map(|_| ())
-      .map_err(|e| {
-        log::warn!(
-          "MCP profile not brought to front profile={profile_id} err=\"{}\"",
-          e.message
-        );
-        crate::backend_error("PROFILE_NOT_RUNNING")
-      })
+    let not_running = || crate::backend_error("PROFILE_NOT_RUNNING");
+    let profile = self
+      .get_wayfern_profile(profile_id)
+      .map_err(|_| not_running())?;
+    if let Ok(target) = crate::cdp_target::resolve_now(&profile).await {
+      let raised =
+        crate::cdp_target::run_command(&target, "Page.bringToFront", serde_json::json!({})).await;
+      match raised {
+        Ok(_) => return Ok(()),
+        // The page closed between the listing and the command: the browser
+        // may have no window left, which is the case handled below.
+        Err(CdpError::Unreachable(e) | CdpError::Transport(e)) if !target.is_remote() => {
+          log::debug!("Profile page gone before raising profile={profile_id} err=\"{e}\"");
+        }
+        Err(e) => {
+          log::warn!("MCP profile not brought to front profile={profile_id} err=\"{e}\"");
+          return Err(not_running());
+        }
+      }
+    }
+    match crate::cdp_target::open_local_window(&profile).await {
+      Ok(()) => {
+        log::info!("Profile window reopened profile={profile_id}");
+        Ok(())
+      }
+      Err(error) => {
+        if let Some(e) = error {
+          log::warn!("Profile window not reopened profile={profile_id} err=\"{e}\"");
+        }
+        Err(not_running())
+      }
+    }
   }
 
   async fn handle_pick_element(
