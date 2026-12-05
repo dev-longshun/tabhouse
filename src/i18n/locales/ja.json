@@ -2670,6 +2670,7 @@
     "dnsRulesSaveFailed": "DNS ルールを保存できませんでした。",
     "dnsRulesExportFailed": "DNS ルールをエクスポートできませんでした。",
     "fingerprintMatchFailed": "フィンガープリントをプロキシに合わせられませんでした。",
+    "appRestartRequired": "Tabhouse はバックグラウンドで {{version}} に更新されました。プロファイルを起動するには Tabhouse を再起動してください。開いているプロファイルはそのまま動作します。",
     "proxySidecarVersionMismatch": "Tabhouse のファイルに異なるバージョンが混在しています。最新のアップデートを再インストールしてください。プロファイルはそのまま保持されます。",
     "proxySidecarNotResponding": "Tabhouse のプロキシ補助プログラム (donut-proxy) が {{seconds}} 秒以内に完了しませんでした。セキュリティソフトが止めている可能性があります。ウイルス対策ソフトで donut-proxy を許可してから、もう一度お試しください。",
     "wayfernNotResponding": "Chromium は起動しましたが、{{seconds}} 秒以内に応答しませんでした。セキュリティソフトが止めているか、ウィンドウを開けなかった可能性があります。ウイルス対策ソフトで Chromium を許可してから、もう一度お試しください。",

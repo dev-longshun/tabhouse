@@ -149,7 +149,38 @@ export function useAppUpdateNotifications() {
       setUpdateProgress(null);
     });
 
+    // The app on disk is newer than this running copy (replaced while it
+    // ran), so profiles cannot launch until a restart. Bring the restart
+    // toast back even when it was dismissed.
+    const unlistenRestartRequired = listen<{
+      current_version: string;
+      new_version: string;
+    }>("app-restart-required", (event) => {
+      const { current_version, new_version } = event.payload;
+      setDismissedVersion(null);
+      setUpdateInfo(
+        (info) =>
+          info ?? {
+            current_version,
+            new_version,
+            release_notes: "",
+            download_url: "",
+            is_nightly: false,
+            published_at: "",
+            manual_update_required: false,
+            repo_update: false,
+            auto_install: false,
+          },
+      );
+      setIsUpdating(false);
+      setUpdateProgress(null);
+      setUpdateReady(true);
+    });
+
     return () => {
+      void unlistenRestartRequired.then((unlisten) => {
+        unlisten();
+      });
       void unlistenUpdate.then((unlisten) => {
         unlisten();
       });

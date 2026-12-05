@@ -2689,6 +2689,7 @@
     "dnsRulesSaveFailed": "Échec de l'enregistrement des règles DNS.",
     "dnsRulesExportFailed": "Échec de l'exportation des règles DNS.",
     "fingerprintMatchFailed": "Impossible d'aligner l'empreinte sur le proxy.",
+    "appRestartRequired": "Tabhouse a été mis à jour vers {{version}} en arrière-plan. Redémarrez Tabhouse pour lancer des profils ; les profils déjà ouverts continuent de fonctionner.",
     "proxySidecarVersionMismatch": "Certains fichiers de Tabhouse proviennent de versions différentes. Réinstallez la dernière mise à jour ; vos profils resteront intacts.",
     "proxySidecarNotResponding": "L'assistant proxy de Tabhouse (donut-proxy) n'a pas terminé en {{seconds}} secondes. Un logiciel de sécurité le bloque peut-être : autorisez donut-proxy dans votre antivirus, puis réessayez.",
     "wayfernNotResponding": "Chromium a démarré mais n'a pas répondu en {{seconds}} secondes. Un logiciel de sécurité le bloque peut-être, ou il n'a pas pu ouvrir sa fenêtre. Autorisez Chromium dans votre antivirus, puis réessayez.",

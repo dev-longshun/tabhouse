@@ -2670,6 +2670,7 @@
     "dnsRulesSaveFailed": "保存 DNS 规则失败。",
     "dnsRulesExportFailed": "导出 DNS 规则失败。",
     "fingerprintMatchFailed": "无法将指纹匹配到代理。",
+    "appRestartRequired": "Tabhouse 已在后台更新到 {{version}}，需要重启 Tabhouse 才能启动配置；已经打开的配置不受影响。",
     "proxySidecarVersionMismatch": "部分 Tabhouse 文件来自不同版本。重新安装最新更新；你的配置文件将保持安全。",
     "proxySidecarNotResponding": "Tabhouse 代理助手 (donut-proxy) 未在 {{seconds}} 秒内完成。可能是安全软件拦截了它：在杀毒软件中允许 donut-proxy，然后重试。",
     "wayfernNotResponding": "Chromium 已启动，但未在 {{seconds}} 秒内响应。可能是安全软件拦截了它，或它无法打开窗口。在杀毒软件中允许 Chromium，然后重试。",

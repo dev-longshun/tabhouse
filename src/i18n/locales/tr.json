@@ -2670,6 +2670,7 @@
     "dnsRulesSaveFailed": "DNS kuralları kaydedilemedi.",
     "dnsRulesExportFailed": "DNS kuralları dışa aktarılamadı.",
     "fingerprintMatchFailed": "Parmak izi proxy'ye eşlenemedi.",
+    "appRestartRequired": "Tabhouse arka planda {{version}} sürümüne güncellendi. Profilleri başlatmak için Tabhouse'u yeniden başlatın; açık profiller çalışmaya devam eder.",
     "proxySidecarVersionMismatch": "Bazı Tabhouse dosyaları farklı sürümlere ait. En son güncellemeyi yeniden yükleyin; profilleriniz güvende kalır.",
     "proxySidecarNotResponding": "Tabhouse proxy yardımcısı (donut-proxy) {{seconds}} saniye içinde bitmedi. Bir güvenlik yazılımı onu bekletiyor olabilir: antivirüs programınızda donut-proxy'ye izin verin ve yeniden deneyin.",
     "wayfernNotResponding": "Chromium başladı ancak {{seconds}} saniye içinde yanıt vermedi. Bir güvenlik yazılımı onu bekletiyor olabilir veya penceresini açamadı. Antivirüs programınızda Chromium'e izin verin ve yeniden deneyin.",

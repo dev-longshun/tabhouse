@@ -4031,6 +4031,10 @@ pub fn run_with_builder(
         tauri::async_runtime::block_on(discard_stale_ephemeral_dirs());
         ephemeral_dirs::detach_unused_ram_disk();
         wayfern_manager::release_screen_helper_at_exit();
+        // After the steps above and before the team-lock release, which can
+        // wait out its timeout: the bundle swap itself takes milliseconds.
+        #[cfg(target_os = "macos")]
+        app_auto_updater::install_pending_update_at_exit();
         log::info!("Donut exiting {}", process_report::summary());
         tauri::async_runtime::block_on(
           team_lock::PROFILE_LOCK.release_all_held_within(team_lock::SHUTDOWN_RELEASE_TIMEOUT),

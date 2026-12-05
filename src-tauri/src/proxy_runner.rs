@@ -4,12 +4,34 @@ use crate::proxy_storage::{
 };
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
-use std::sync::atomic::{AtomicBool, Ordering};
 static PROXY_PROCESSES: std::sync::LazyLock<
   std::sync::Mutex<std::collections::HashMap<String, u32>>,
 > = std::sync::LazyLock::new(|| std::sync::Mutex::new(std::collections::HashMap::new()));
 
-static SIDECAR_VERSION_VERIFIED: AtomicBool = AtomicBool::new(false);
+/// The donut-proxy file that last passed the version check. A file swapped on
+/// disk afterwards (an update installed while this copy runs) is checked again.
+static SIDECAR_VERSION_VERIFIED: std::sync::Mutex<Option<SidecarStamp>> =
+  std::sync::Mutex::new(None);
+
+#[derive(Clone, PartialEq, Eq)]
+struct SidecarStamp {
+  path: PathBuf,
+  len: u64,
+  modified: Option<std::time::SystemTime>,
+  #[cfg(unix)]
+  inode: u64,
+}
+
+fn sidecar_stamp(path: &Path) -> Option<SidecarStamp> {
+  let metadata = path.metadata().ok()?;
+  Some(SidecarStamp {
+    path: path.to_path_buf(),
+    len: metadata.len(),
+    modified: metadata.modified().ok(),
+    #[cfg(unix)]
+    inode: std::os::unix::fs::MetadataExt::ino(&metadata),
+  })
+}
 const RETAINED_PROXY_LOGS: usize = 20;
 
 fn prune_stale_proxy_logs(temp_dir: &Path, retain: usize) {
@@ -217,14 +239,51 @@ fn sidecar_version_mismatch_error() -> Box<dyn std::error::Error> {
   .into()
 }
 
+fn app_restart_required_error(installed: &str) -> Box<dyn std::error::Error> {
+  serde_json::json!({
+    "code": "APP_RESTART_REQUIRED",
+    "params": { "version": installed }
+  })
+  .to_string()
+  .into()
+}
+
+/// Splits a build version into (channel, numbers): `v1.0.0` and `dev-1.0.0`
+/// give numbers, `nightly-2026-07-19-a4ed5c8` gives its date.
+fn build_version_key(version: &str) -> Option<(&'static str, Vec<u64>)> {
+  if let Some(rest) = version.strip_prefix("nightly-") {
+    let date = rest
+      .splitn(4, '-')
+      .take(3)
+      .map(|part| part.parse::<u64>().ok())
+      .collect::<Option<Vec<_>>>()?;
+    return (date.len() == 3).then_some(("nightly", date));
+  }
+  let numbers = version
+    .strip_prefix("dev-")
+    .or_else(|| version.strip_prefix('v'))
+    .unwrap_or(version);
+  let parts = numbers
+    .split('.')
+    .map(|part| part.parse::<u64>().ok())
+    .collect::<Option<Vec<_>>>()?;
+  (parts.len() == 3).then_some(("release", parts))
+}
+
+/// True when `installed` is a later build of the same channel than `running`.
+fn is_newer_build(installed: &str, running: &str) -> bool {
+  match (build_version_key(installed), build_version_key(running)) {
+    (Some((installed_channel, installed)), Some((running_channel, running))) => {
+      installed_channel == running_channel && installed > running
+    }
+    _ => false,
+  }
+}
+
 /// Verify that the installed sidecar was built for the same release as the
 /// main app. Windows can otherwise retain an executing, locked sidecar while
 /// NSIS replaces the app, leaving an incompatible mixed-version installation.
 pub(crate) async fn ensure_sidecar_version() -> Result<(), Box<dyn std::error::Error>> {
-  if SIDECAR_VERSION_VERIFIED.load(Ordering::Acquire) {
-    return Ok(());
-  }
-
   let executable = match find_sidecar_executable("donut-proxy") {
     Ok(executable) => executable,
     Err(e) => {
@@ -232,8 +291,20 @@ pub(crate) async fn ensure_sidecar_version() -> Result<(), Box<dyn std::error::E
       return Err(sidecar_version_mismatch_error());
     }
   };
+  verify_sidecar_version(&executable).await
+}
+
+async fn verify_sidecar_version(executable: &Path) -> Result<(), Box<dyn std::error::Error>> {
+  let stamp = sidecar_stamp(executable);
+  if stamp.is_some()
+    && SIDECAR_VERSION_VERIFIED
+      .lock()
+      .is_ok_and(|verified| *verified == stamp)
+  {
+    return Ok(());
+  }
   let checked = std::time::Instant::now();
-  let mut command = tokio::process::Command::new(&executable);
+  let mut command = tokio::process::Command::new(executable);
   command
     .arg("--version")
     .stdin(std::process::Stdio::null())
@@ -274,8 +345,29 @@ pub(crate) async fn ensure_sidecar_version() -> Result<(), Box<dyn std::error::E
   );
 
   if output.status.success() && actual_version.as_deref() == Some(expected_version) {
-    SIDECAR_VERSION_VERIFIED.store(true, Ordering::Release);
+    if let Ok(mut verified) = SIDECAR_VERSION_VERIFIED.lock() {
+      *verified = stamp;
+    }
     return Ok(());
+  }
+
+  // A newer helper means the app on disk was replaced while this older copy
+  // keeps running. Nothing is broken; this copy only has to restart.
+  if let Some(installed) = actual_version
+    .as_deref()
+    .filter(|actual| output.status.success() && is_newer_build(actual, expected_version))
+  {
+    log::warn!(
+      "donut-proxy is newer than the running app running={expected_version} installed={installed} action=restart_required"
+    );
+    let _ = crate::events::emit(
+      "app-restart-required",
+      serde_json::json!({
+        "current_version": expected_version,
+        "new_version": installed,
+      }),
+    );
+    return Err(app_restart_required_error(installed));
   }
 
   log::error!(
@@ -699,10 +791,72 @@ pub async fn stop_all_proxy_processes() -> Result<(), Box<dyn std::error::Error>
 #[cfg(test)]
 mod tests {
   use super::{
-    is_executable_file, parse_sidecar_version, prune_stale_proxy_logs, target_binary_name,
+    is_executable_file, is_newer_build, parse_sidecar_version, prune_stale_proxy_logs,
+    target_binary_name,
   };
   use std::fs;
   use std::time::Duration;
+
+  #[cfg(unix)]
+  #[tokio::test]
+  async fn a_helper_replaced_by_a_newer_build_asks_for_a_restart() {
+    use std::os::unix::fs::PermissionsExt;
+    let running = env!("BUILD_VERSION");
+    let newer = if running.starts_with("dev-") {
+      "dev-999.0.0"
+    } else if running.starts_with('v') {
+      "v999.0.0"
+    } else {
+      return;
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let helper = dir.path().join("donut-proxy");
+    let write_helper = |version: &str| {
+      // A new file, as an installed update is: the running one is never edited.
+      let staged = dir.path().join("donut-proxy.new");
+      std::fs::write(
+        &staged,
+        format!("#!/bin/sh\necho 'donut-proxy {version}'\n"),
+      )
+      .unwrap();
+      std::fs::set_permissions(&staged, std::fs::Permissions::from_mode(0o755)).unwrap();
+      std::fs::rename(&staged, &helper).unwrap();
+    };
+
+    write_helper(running);
+    super::verify_sidecar_version(&helper).await.unwrap();
+
+    write_helper(newer);
+    let error = super::verify_sidecar_version(&helper)
+      .await
+      .unwrap_err()
+      .to_string();
+    let error: serde_json::Value = serde_json::from_str(&error).unwrap();
+    assert_eq!(error["code"], "APP_RESTART_REQUIRED");
+    assert_eq!(error["params"]["version"], newer);
+
+    write_helper("v0.0.1");
+    let error = super::verify_sidecar_version(&helper)
+      .await
+      .unwrap_err()
+      .to_string();
+    assert!(error.contains("PROXY_SIDECAR_VERSION_MISMATCH"));
+  }
+
+  #[test]
+  fn detects_a_helper_from_a_newer_build() {
+    assert!(is_newer_build("v1.0.0", "v0.1.4"));
+    assert!(is_newer_build("v0.1.10", "v0.1.9"));
+    assert!(is_newer_build("dev-0.1.5", "dev-0.1.4"));
+    assert!(is_newer_build(
+      "nightly-2026-07-20-b1c2d3e",
+      "nightly-2026-07-19-a4ed5c8"
+    ));
+    assert!(!is_newer_build("v0.1.4", "v1.0.0"));
+    assert!(!is_newer_build("v1.0.0", "v1.0.0"));
+    assert!(!is_newer_build("nightly-2026-07-20-b1c2d3e", "v0.1.4"));
+    assert!(!is_newer_build("garbage", "v0.1.4"));
+  }
 
   #[test]
   fn parses_exact_sidecar_version_output() {

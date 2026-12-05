@@ -2670,6 +2670,7 @@
     "dnsRulesSaveFailed": "Không thể lưu quy tắc DNS.",
     "dnsRulesExportFailed": "Không thể xuất quy tắc DNS.",
     "fingerprintMatchFailed": "Không thể khớp vân tay với proxy.",
+    "appRestartRequired": "Tabhouse đã được cập nhật lên {{version}} trong nền. Hãy khởi động lại Tabhouse để mở hồ sơ; các hồ sơ đang mở vẫn tiếp tục chạy.",
     "proxySidecarVersionMismatch": "Một số tệp Tabhouse thuộc các phiên bản khác nhau. Hãy cài đặt lại bản cập nhật mới nhất; hồ sơ của bạn vẫn được giữ an toàn.",
     "proxySidecarNotResponding": "Trình trợ giúp proxy của Tabhouse (donut-proxy) không hoàn tất trong {{seconds}} giây. Có thể phần mềm bảo mật đang giữ nó: hãy cho phép donut-proxy trong phần mềm diệt virus rồi thử lại.",
     "wayfernNotResponding": "Chromium đã khởi động nhưng không phản hồi trong {{seconds}} giây. Có thể phần mềm bảo mật đang giữ nó, hoặc nó không mở được cửa sổ. Hãy cho phép Chromium trong phần mềm diệt virus rồi thử lại.",

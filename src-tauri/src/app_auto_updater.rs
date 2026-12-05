@@ -1052,7 +1052,16 @@ impl AppAutoUpdater {
     if let Some(install_dir) = crate::app_dirs::portable_dir() {
       return crate::portable_update::update_dir(install_dir);
     }
-    std::env::temp_dir().join("donut_app_update")
+    // On macOS the unpacked bundle waits for the restart, possibly for days,
+    // and the system purges temporary files left alone for three days.
+    #[cfg(target_os = "macos")]
+    {
+      crate::app_dirs::cache_dir().join("app_update")
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+      std::env::temp_dir().join("donut_app_update")
+    }
   }
 
   async fn download_update_silent(
@@ -1126,6 +1135,18 @@ impl AppAutoUpdater {
     stage: &mut &'static str,
   ) -> Result<(String, u64, &'static str), Box<dyn std::error::Error + Send + Sync>> {
     let temp_dir = Self::download_dir();
+    // A new download replaces an update that still waits for the restart, and
+    // a bundle left from an earlier run would make `cp -R` nest the new one
+    // inside it, so the folder starts empty.
+    #[cfg(target_os = "macos")]
+    {
+      if PENDING_UPDATE.lock().unwrap().take().is_some() {
+        log::info!("Pending app update replaced by a new download");
+      }
+      if temp_dir.exists() {
+        fs::remove_dir_all(&temp_dir)?;
+      }
+    }
     fs::create_dir_all(&temp_dir)?;
 
     let filename = update_info
@@ -1186,13 +1207,62 @@ impl AppAutoUpdater {
       Ok((filename, bytes, "installed"))
     }
 
-    #[cfg(not(target_os = "windows"))]
+    // The running copy keeps using the files in its own bundle (the
+    // donut-proxy helper among them) until it quits, so the new bundle moves
+    // in only at "Restart now" or at quit. Swapping it in now left this copy
+    // launching a helper from the newer release, which it refuses.
+    #[cfg(target_os = "macos")]
+    {
+      let _ = fs::remove_file(&download_path);
+      *PENDING_UPDATE.lock().unwrap() = Some(PendingUpdate::MacApp(extracted_app_path));
+      Ok((filename, bytes, "app_deferred_to_restart"))
+    }
+
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
       *stage = "install";
       self.install_update(&extracted_app_path).await?;
       let _ = fs::remove_dir_all(&temp_dir);
       Ok((filename, bytes, "installed"))
     }
+  }
+
+  /// Moves a downloaded macOS update into place. Returns false when none waits.
+  #[cfg(target_os = "macos")]
+  async fn install_pending_mac_update(
+    &self,
+  ) -> Result<bool, Box<dyn std::error::Error + Send + Sync>> {
+    let Some(PendingUpdate::MacApp(app_path)) = PENDING_UPDATE.lock().unwrap().take() else {
+      return Ok(false);
+    };
+    let started = std::time::Instant::now();
+    // Never swap in a bundle that lost files while it waited.
+    let complete = app_path.join("Contents/Info.plist").is_file()
+      && app_path.join("Contents/MacOS/donut-proxy").is_file();
+    if !complete {
+      log::error!(
+        "Pending app update incomplete path=\"{}\" action=discarded",
+        app_path.display()
+      );
+      let _ = fs::remove_dir_all(Self::download_dir());
+      return Err("The downloaded update is incomplete. Download it again.".into());
+    }
+    if let Err(e) = self.install_update(&app_path).await {
+      log::error!(
+        "Pending app update install failed path=\"{}\" err=\"{e}\"",
+        app_path.display()
+      );
+      if app_path.exists() {
+        *PENDING_UPDATE.lock().unwrap() = Some(PendingUpdate::MacApp(app_path));
+      }
+      return Err(e);
+    }
+    let _ = fs::remove_dir_all(Self::download_dir());
+    log::info!(
+      "Pending app update installed elapsed_ms={}",
+      started.elapsed().as_millis()
+    );
+    Ok(true)
   }
 
   /// Extract the update using the extraction module
@@ -1996,6 +2066,7 @@ impl AppAutoUpdater {
   async fn restart_application(&self) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     #[cfg(target_os = "macos")]
     {
+      self.install_pending_mac_update().await?;
       let app_path = self.get_current_app_path()?;
       let current_pid = std::process::id();
 
@@ -2283,6 +2354,17 @@ pub async fn download_and_prepare_app_update(
     })
 }
 
+/// Installs a macOS update that waited for the restart, when the person quits
+/// instead. The next start then runs the new version.
+#[cfg(target_os = "macos")]
+pub fn install_pending_update_at_exit() {
+  if let Err(e) =
+    tauri::async_runtime::block_on(AppAutoUpdater::instance().install_pending_mac_update())
+  {
+    log::error!("App update at exit failed err=\"{e}\"");
+  }
+}
+
 #[tauri::command]
 pub async fn restart_application() -> Result<(), String> {
   let updater = AppAutoUpdater::instance();
@@ -2418,16 +2500,22 @@ fn status_logged(cmd: &mut Command, purpose: &str) -> std::io::Result<std::proce
   Ok(status)
 }
 
-/// A downloaded Windows update that runs at "Restart now".
-#[cfg(target_os = "windows")]
+/// A downloaded update that is installed at "Restart now" (or, on macOS, at
+/// quit).
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 enum PendingUpdate {
   /// An NSIS or MSI installer.
+  #[cfg(target_os = "windows")]
   Installer(PathBuf),
   /// The unpacked files of the portable ZIP.
+  #[cfg(target_os = "windows")]
   Portable(PathBuf),
+  /// The unpacked `.app` bundle, swapped in for the running one.
+  #[cfg(target_os = "macos")]
+  MacApp(PathBuf),
 }
 
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 static PENDING_UPDATE: std::sync::Mutex<Option<PendingUpdate>> = std::sync::Mutex::new(None);
 
 #[cfg(test)]

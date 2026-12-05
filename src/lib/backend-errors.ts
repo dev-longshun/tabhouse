@@ -116,6 +116,7 @@ export type BackendErrorCode =
   | "VPN_NOT_WORKING"
   | "CAMOUFOX_IMPORT_DEPRECATED"
   | "PROXY_SIDECAR_VERSION_MISMATCH"
+  | "APP_RESTART_REQUIRED"
   | "PROXY_SIDECAR_NOT_RESPONDING"
   | "WAYFERN_NOT_RESPONDING"
   | "UPDATE_CHECKSUMS_UNAVAILABLE"
@@ -785,6 +786,10 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       return t("backendErrors.camoufoxImportDeprecated");
     case "PROXY_SIDECAR_VERSION_MISMATCH":
       return t("backendErrors.proxySidecarVersionMismatch");
+    case "APP_RESTART_REQUIRED":
+      return t("backendErrors.appRestartRequired", {
+        version: parsed.params?.version ?? "",
+      });
     case "PROXY_SIDECAR_NOT_RESPONDING":
       return t("backendErrors.proxySidecarNotResponding", {
         seconds: parsed.params?.seconds ?? "",
