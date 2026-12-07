@@ -1,19 +1,23 @@
-//! The tabs a browser opens by itself when it starts.
+//! The first tab a browser opens when it starts.
 //!
 //! The engine loads the `--load-extension` folders after it has opened its
-//! first tab, and takes each of them for a new install on every start. So the
-//! first tab misses an extension's new tab page, and extensions open their
-//! welcome page on every start, not once. For a few seconds after a launch
-//! this holds every new page before it loads: a page that opened by itself is
-//! closed before it shows anything when every extension was already installed
-//! before this start, and a new tab that missed the override is opened again.
+//! first tab, so that tab misses an extension's new tab page. For a few
+//! seconds after a launch this asks each new tab still on the browser's own
+//! new tab page where it really is, and opens it again once the override has
+//! loaded.
+//!
+//! Nothing here closes a page. Extensions no longer open their welcome page
+//! on every start: a staged extension the profile had before hears a browser
+//! update instead of a new install (see `extension_manager::RELAUNCH_SHIM`).
+//! Closing whatever opened in the first seconds also closed the tabs other
+//! programs opened over CDP.
 //!
 //! A window reopened while the browser runs needs none of this: the launch
 //! keeps the profile loaded after its last window closes
-//! (`DestroyProfileOnBrowserClose` is off), so its extensions are not loaded,
-//! and installed, again.
+//! (`DestroyProfileOnBrowserClose` is off), so its extensions are not loaded
+//! again.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::path::Path;
 use std::time::Duration;
 
@@ -21,8 +25,7 @@ use futures_util::{SinkExt, StreamExt};
 use serde_json::{json, Value};
 use tokio_tungstenite::tungstenite::Message;
 
-/// How long after a launch new pages are held. Extensions open their welcome
-/// page within the first seconds after their service worker starts.
+/// How long after a launch new tabs are watched.
 const WATCH: Duration = Duration::from_secs(12);
 const TICK: Duration = Duration::from_millis(500);
 /// A new tab opened before the override was loaded is asked where it is this
@@ -32,51 +35,20 @@ const TICK: Duration = Duration::from_millis(500);
 const REOPEN_EVERY: Duration = Duration::from_millis(1200);
 const REOPEN_TRIES: u32 = 8;
 
-/// `session.restore_on_startup` when the browser opens a new tab page.
-const RESTORE_NEW_TAB: i64 = 5;
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Plan {
-  /// An extension replaces the new tab page.
-  pub overrides_new_tab: bool,
-  /// Pages that open by themselves are closed.
-  pub close_extra: bool,
-  /// The host of the URL the launch asked for; its tab is kept.
-  pub keep_host: Option<String>,
-}
-
-/// Read before the launch, while the profile's preferences still say what
-/// it had before this start. `None` when there is nothing to watch.
-pub fn plan(user_data_dir: &Path, extension_paths: &[String], url: Option<&str>) -> Option<Plan> {
-  if extension_paths.is_empty() {
-    return None;
-  }
-  let overrides_new_tab = extension_paths
+/// Whether a launch with these extensions needs watching: one of them
+/// replaces the new tab page.
+pub fn wanted(extension_paths: &[String]) -> bool {
+  extension_paths
     .iter()
-    .any(|dir| manifest_overrides_new_tab(&Path::new(dir).join("manifest.json")));
-  let preferences = read_json(&user_data_dir.join("Default").join("Preferences"));
-  let all_installed_before = extension_paths
-    .iter()
-    .all(|dir| crate::extension_manager::installed_before(Path::new(dir), user_data_dir));
-  let opens_new_tab = preferences
-    .as_ref()
-    .and_then(|prefs| prefs.pointer("/session/restore_on_startup"))
-    .and_then(Value::as_i64)
-    .is_none_or(|mode| mode == RESTORE_NEW_TAB);
-  let plan = Plan {
-    overrides_new_tab,
-    close_extra: all_installed_before && opens_new_tab,
-    keep_host: url.and_then(host_of),
-  };
-  (plan.overrides_new_tab || plan.close_extra).then_some(plan)
+    .any(|dir| manifest_overrides_new_tab(&Path::new(dir).join("manifest.json")))
 }
 
 /// Watch the tabs of the browser on `cdp_port` in the background.
-pub fn spawn(profile_id: String, cdp_port: u16, plan: Plan) {
+pub fn spawn(profile_id: String, cdp_port: u16) {
   tokio::spawn(async move {
-    match watch(cdp_port, &plan).await {
-      Ok((reopened, closed)) if reopened + closed > 0 => {
-        log::info!("Startup tabs tidied profile={profile_id} reopened={reopened} closed={closed}");
+    match watch(cdp_port).await {
+      Ok(reopened) if reopened > 0 => {
+        log::info!("Startup tab opened again profile={profile_id} reopened={reopened}");
       }
       Ok(_) => {}
       Err(e) => log::warn!("Startup tabs not watched profile={profile_id} err=\"{e}\""),
@@ -114,7 +86,7 @@ fn command(
   (*next_id, Message::Text(message.to_string().into()))
 }
 
-async fn watch(cdp_port: u16, plan: &Plan) -> Result<(u32, u32), String> {
+async fn watch(cdp_port: u16) -> Result<u32, String> {
   let version: Value = reqwest::Client::builder()
     .no_proxy()
     .timeout(Duration::from_secs(3))
@@ -137,10 +109,12 @@ async fn watch(cdp_port: u16, plan: &Plan) -> Result<(u32, u32), String> {
 
   let mut next_id = 0u64;
   let pages = json!([{ "type": "page" }]);
+  // Pages are not held when they open: they load as they would without
+  // Tabhouse watching, whoever opened them.
   for (method, params) in [
     (
       "Target.setAutoAttach",
-      json!({ "autoAttach": true, "waitForDebuggerOnStart": true, "flatten": true, "filter": pages }),
+      json!({ "autoAttach": true, "waitForDebuggerOnStart": false, "flatten": true, "filter": pages }),
     ),
     (
       "Target.setDiscoverTargets",
@@ -153,11 +127,9 @@ async fn watch(cdp_port: u16, plan: &Plan) -> Result<(u32, u32), String> {
 
   let deadline = tokio::time::Instant::now() + WATCH;
   let mut tabs: HashMap<String, Tab> = HashMap::new();
-  // Pages decided as the person's: never closed, whatever they load later.
-  let mut kept: HashSet<String> = HashSet::new();
   // `location.href` questions in flight, by command id.
   let mut asked: HashMap<u64, String> = HashMap::new();
-  let (mut reopened, mut closed) = (0u32, 0u32);
+  let mut reopened = 0u32;
   let mut tick = tokio::time::interval(TICK);
   while tokio::time::Instant::now() < deadline {
     let mut out = Vec::new();
@@ -174,9 +146,8 @@ async fn watch(cdp_port: u16, plan: &Plan) -> Result<(u32, u32), String> {
           if let Some(tab) = tabs.get_mut(&target) {
             tab.asking = false;
             if href.starts_with("chrome://new-tab-page") {
-              let now = tokio::time::Instant::now();
               tab.reopens += 1;
-              tab.reopened_at = Some(now);
+              tab.reopened_at = Some(tokio::time::Instant::now());
               out.push(command(&mut next_id, "Page.navigate", json!({ "url": "chrome://newtab/" }), Some(&tab.session)).1);
               reopened += 1;
             } else {
@@ -184,64 +155,34 @@ async fn watch(cdp_port: u16, plan: &Plan) -> Result<(u32, u32), String> {
             }
           }
         } else {
-        let params = &event["params"];
-        let info = &params["targetInfo"];
-        let target = info["targetId"].as_str().unwrap_or_default().to_string();
-        let url = info["url"].as_str().unwrap_or_default().to_string();
-        match event["method"].as_str() {
-          Some("Target.attachedToTarget") => {
-            let session = params["sessionId"].as_str().unwrap_or_default().to_string();
-            // A page another page opened (a link, a popup) is the person's.
-            let opened_by_page = info["openerId"].as_str().is_some_and(|id| !id.is_empty());
-            let action = if opened_by_page { Action::Keep } else { classify(&url, plan, false) };
-            if action == Action::Close {
-              out.push(command(&mut next_id, "Target.closeTarget", json!({ "targetId": target }), None).1);
-              closed += 1;
-            } else {
-              if params["waitingForDebugger"].as_bool() == Some(true) {
-                out.push(command(&mut next_id, "Runtime.runIfWaitingForDebugger", json!({}), Some(&session)).1);
-              }
-              if matches!(action, Action::Keep | Action::Reopen) {
-                kept.insert(target.clone());
-              }
+          let params = &event["params"];
+          let info = &params["targetInfo"];
+          let target = info["targetId"].as_str().unwrap_or_default().to_string();
+          let url = info["url"].as_str().unwrap_or_default().to_string();
+          match event["method"].as_str() {
+            Some("Target.attachedToTarget") => {
+              let session = params["sessionId"].as_str().unwrap_or_default().to_string();
               tabs.insert(target, Tab { session, url, ..Tab::default() });
             }
-          }
-          Some("Target.targetInfoChanged") => {
-            if let Some(tab) = tabs.get_mut(&target) {
-              tab.url = url.clone();
-              match classify(&url, plan, kept.contains(&target)) {
-                Action::Close => {
-                  out.push(command(&mut next_id, "Target.closeTarget", json!({ "targetId": target }), None).1);
-                  tabs.remove(&target);
-                  closed += 1;
-                }
-                Action::Keep | Action::Reopen => {
-                  kept.insert(target);
-                }
-                Action::Ignore => {}
+            Some("Target.targetInfoChanged") => {
+              if let Some(tab) = tabs.get_mut(&target) {
+                tab.url = url;
               }
             }
-          }
-          Some("Target.detachedFromTarget") | Some("Target.targetDestroyed") => {
-            if let Some(id) = params["targetId"].as_str() {
-              tabs.remove(id);
+            Some("Target.detachedFromTarget") | Some("Target.targetDestroyed") => {
+              if let Some(id) = params["targetId"].as_str() {
+                tabs.remove(id);
+              }
             }
+            _ => {}
           }
-          _ => {}
-        }
         }
       }
       _ = tick.tick() => {
         let now = tokio::time::Instant::now();
         for (target, tab) in tabs.iter_mut() {
           let due = tab.reopened_at.is_none_or(|at| now.duration_since(at) >= REOPEN_EVERY);
-          let candidate = plan.overrides_new_tab
-            && is_builtin_new_tab(&tab.url)
-            && !tab.settled
-            && !tab.asking
-            && tab.reopens < REOPEN_TRIES;
-          if candidate && due {
+          if needs_override(tab) && due {
             tab.asking = true;
             let (id, message) = command(
               &mut next_id,
@@ -267,47 +208,13 @@ async fn watch(cdp_port: u16, plan: &Plan) -> Result<(u32, u32), String> {
   );
   let _ = socket.send(message).await;
   let _ = socket.close(None).await;
-  Ok((reopened, closed))
+  Ok(reopened)
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Action {
-  /// A new tab that opened before the override was loaded.
-  Reopen,
-  /// A page that opened by itself.
-  Close,
-  /// The person's own tab.
-  Keep,
-  /// Nothing to decide yet.
-  Ignore,
-}
-
-fn classify(url: &str, plan: &Plan, kept: bool) -> Action {
-  if is_builtin_new_tab(url) {
-    return if plan.overrides_new_tab {
-      Action::Reopen
-    } else {
-      Action::Keep
-    };
-  }
-  if kept || url.is_empty() || url == "about:blank" {
-    return Action::Ignore;
-  }
-  if url.starts_with("chrome://") || url.starts_with("chrome-extension://") {
-    return Action::Keep;
-  }
-  if !plan.close_extra {
-    return Action::Keep;
-  }
-  let requested = plan
-    .keep_host
-    .as_deref()
-    .is_some_and(|host| host_of(url).as_deref() == Some(host));
-  if requested {
-    Action::Keep
-  } else {
-    Action::Close
-  }
+/// A tab that may still show the browser's own new tab page instead of the
+/// override. Any other page, whoever opened it, is left alone.
+fn needs_override(tab: &Tab) -> bool {
+  is_builtin_new_tab(&tab.url) && !tab.settled && !tab.asking && tab.reopens < REOPEN_TRIES
 }
 
 fn is_builtin_new_tab(url: &str) -> bool {
@@ -329,95 +236,60 @@ fn manifest_overrides_new_tab(manifest: &Path) -> bool {
     .unwrap_or(false)
 }
 
-fn host_of(url: &str) -> Option<String> {
-  url::Url::parse(url)
-    .ok()?
-    .host_str()
-    .map(|host| host.trim_start_matches("www.").to_ascii_lowercase())
-}
-
 #[cfg(test)]
 mod tests {
   use super::*;
 
-  fn plan(overrides_new_tab: bool, close_extra: bool, keep_host: Option<&str>) -> Plan {
-    Plan {
-      overrides_new_tab,
-      close_extra,
-      keep_host: keep_host.map(str::to_string),
+  fn tab(url: &str) -> Tab {
+    Tab {
+      url: url.to_string(),
+      ..Tab::default()
     }
   }
 
   #[test]
-  fn the_first_new_tab_opens_the_override() {
-    let with = plan(true, false, None);
-    let without = plan(false, true, None);
-    let first = "chrome://new-tab-page-third-party/";
-    assert_eq!(classify(first, &with, false), Action::Reopen);
-    assert_eq!(classify(first, &without, false), Action::Keep);
+  fn only_the_browsers_own_new_tab_is_opened_again() {
+    assert!(needs_override(&tab("chrome://new-tab-page-third-party/")));
+    assert!(needs_override(&tab("chrome://newtab/")));
+    for url in [
+      "https://member.bilibili.com/platform/home",
+      "https://darkreader.org/help/zh-CN/",
+      "about:blank",
+      "chrome-extension://abc/newtab.html",
+      "",
+    ] {
+      assert!(!needs_override(&tab(url)), "{url} is left alone");
+    }
+    let settled = Tab {
+      settled: true,
+      ..tab("chrome://newtab/")
+    };
+    assert!(!needs_override(&settled));
+    let tried = Tab {
+      reopens: REOPEN_TRIES,
+      ..tab("chrome://newtab/")
+    };
+    assert!(!needs_override(&tried));
   }
 
   #[test]
-  fn welcome_pages_close_only_on_a_relaunch() {
-    let welcome = "https://darkreader.org/help/zh-CN/";
-    assert_eq!(
-      classify(welcome, &plan(false, true, None), false),
-      Action::Close
-    );
-    assert_eq!(
-      classify(welcome, &plan(false, false, None), false),
-      Action::Keep
-    );
-  }
-
-  #[test]
-  fn the_persons_own_tabs_stay() {
-    let relaunch = plan(true, true, Some("member.bilibili.com"));
-    let requested = "https://member.bilibili.com/platform/home";
-    assert_eq!(classify(requested, &relaunch, false), Action::Keep);
-    let typed = "https://example.com/";
-    assert_eq!(classify(typed, &relaunch, true), Action::Ignore);
-    let own_new_tab = "chrome-extension://abc/newtab.html";
-    assert_eq!(classify(own_new_tab, &relaunch, false), Action::Keep);
-    assert_eq!(classify("about:blank", &relaunch, false), Action::Ignore);
-  }
-
-  #[test]
-  fn the_plan_reads_what_the_profile_had_before() {
+  fn a_launch_is_watched_only_when_an_extension_replaces_the_new_tab() {
     let root = tempfile::tempdir().unwrap();
-    let ext = root.path().join("ext");
-    std::fs::create_dir_all(&ext).unwrap();
+    let newtab = root.path().join("newtab");
+    let other = root.path().join("other");
+    for dir in [&newtab, &other] {
+      std::fs::create_dir_all(dir).unwrap();
+    }
     std::fs::write(
-      ext.join("manifest.json"),
+      newtab.join("manifest.json"),
       r#"{"chrome_url_overrides":{"newtab":"newtab.html"}}"#,
     )
     .unwrap();
-    let data = root.path().join("profile");
-    std::fs::create_dir_all(data.join("Default")).unwrap();
-    let paths = vec![ext.to_string_lossy().to_string()];
+    std::fs::write(other.join("manifest.json"), r#"{"name":"x"}"#).unwrap();
+    let path = |dir: &Path| dir.to_string_lossy().to_string();
 
-    let first = super::plan(&data, &paths, None).unwrap();
-    assert!(first.overrides_new_tab);
-    assert!(!first.close_extra);
-
-    let secure = serde_json::json!({
-      "extensions": { "settings": { "abc": { "path": ext.to_string_lossy() } } }
-    });
-    std::fs::write(
-      data.join("Default").join("Secure Preferences"),
-      secure.to_string(),
-    )
-    .unwrap();
-    assert!(super::plan(&data, &paths, None).unwrap().close_extra);
-
-    let restore = serde_json::json!({ "session": { "restore_on_startup": 1 } });
-    std::fs::write(
-      data.join("Default").join("Preferences"),
-      restore.to_string(),
-    )
-    .unwrap();
-    assert!(!super::plan(&data, &paths, None).unwrap().close_extra);
-
-    assert_eq!(super::plan(&data, &[], None), None);
+    assert!(wanted(&[path(&other), path(&newtab)]));
+    assert!(!wanted(&[path(&other)]));
+    assert!(!wanted(&[]));
   }
 }

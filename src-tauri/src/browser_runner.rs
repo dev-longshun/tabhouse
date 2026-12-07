@@ -838,11 +838,7 @@ impl BrowserRunner {
         }
       }
 
-      let startup_tabs = if headless {
-        None
-      } else {
-        crate::launch_tabs::plan(&profile_data_path, &extension_paths, url.as_deref())
-      };
+      let watch_startup_tab = !headless && crate::launch_tabs::wanted(&extension_paths);
 
       // Get proxy URL from config
       let proxy_url = wayfern_config.proxy.as_deref();
@@ -1004,8 +1000,8 @@ impl BrowserRunner {
         "{launched} elapsed_ms={}",
         launch_started.elapsed().as_millis()
       );
-      if let (Some(plan), Some(port)) = (startup_tabs, wayfern_result.cdp_port) {
-        crate::launch_tabs::spawn(updated_profile.id.to_string(), port, plan);
+      if let Some(port) = wayfern_result.cdp_port.filter(|_| watch_startup_tab) {
+        crate::launch_tabs::spawn(updated_profile.id.to_string(), port);
       }
 
       // The browser returned a config to store, and it is on disk already.

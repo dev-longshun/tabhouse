@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -414,6 +415,225 @@ pub(crate) fn installed_before(dir: &Path, profile_data_path: &Path) -> bool {
     }
   }
   false
+}
+
+/// The engine takes every `--load-extension` folder for a new install on each
+/// start, so an extension hears `runtime.onInstalled` with reason `install`
+/// again and opens its welcome page. This runs before the extension's own
+/// background code and, when [`LAUNCH_FILE`] says the profile had the
+/// extension before, tells its listeners the browser was updated instead.
+/// (Not `update`: extensions show their "what's new" page on that.)
+///
+/// The browser keeps the background script it first registered and does not
+/// read the file again, so this text must not depend on the launch: what
+/// changes per launch is in [`LAUNCH_FILE`]. Bump [`RELAUNCH_SHIM_REVISION`]
+/// when the text changes.
+const RELAUNCH_SHIM: &str = r#"// Added by Tabhouse. The browser reports a new install of this extension on
+// every start. tabhouse-launch.json says whether this profile had it before;
+// if so, listeners hear a browser update instead.
+(() => {
+  const event = globalThis.chrome && chrome.runtime && chrome.runtime.onInstalled;
+  if (!event) return;
+  const installedBefore = fetch(chrome.runtime.getURL("tabhouse-launch.json"))
+    .then((response) => response.json())
+    .then((launch) => launch.installedBefore === true)
+    .catch(() => false);
+  const add = event.addListener.bind(event);
+  const remove = event.removeListener.bind(event);
+  const has = event.hasListener.bind(event);
+  const wrapped = new WeakMap();
+  const wrap = (listener) => {
+    if (typeof listener !== "function") return listener;
+    let inner = wrapped.get(listener);
+    if (!inner) {
+      inner = function (details) {
+        if (!details || details.reason !== "install") return listener.call(this, details);
+        installedBefore.then((again) =>
+          listener.call(this, again ? { reason: "chrome_update" } : details),
+        );
+      };
+      wrapped.set(listener, inner);
+    }
+    return inner;
+  };
+  event.addListener = (listener, ...rest) => add(wrap(listener), ...rest);
+  event.removeListener = (listener) => remove(wrapped.get(listener) || listener);
+  event.hasListener = (listener) => has(wrapped.get(listener) || listener);
+})();
+"#;
+const RELAUNCH_SHIM_REVISION: u32 = 1;
+const RELAUNCH_SHIM_FILE: &str = "tabhouse-relaunch.js";
+/// Written into every staged extension on every launch: whether the profile
+/// had the extension before this start.
+const LAUNCH_FILE: &str = "tabhouse-launch.json";
+
+/// Write `contents` to a file of a staged extension. Staged files can be hard
+/// links into the kept unpacked copy, so an existing one is replaced, never
+/// written through.
+fn write_staged_file(path: &Path, contents: &[u8]) -> std::io::Result<()> {
+  if path.exists() {
+    fs::remove_file(path)?;
+  }
+  fs::write(path, contents)
+}
+
+/// Where the directive prologue (`"use strict";` and the like) at the top of
+/// a classic script ends. Code put before it would turn strict mode off.
+fn directive_prologue_end(source: &str) -> usize {
+  let bytes = source.as_bytes();
+  let mut end = 0;
+  let mut at = 0;
+  loop {
+    // Whitespace and comments.
+    loop {
+      while at < bytes.len() && bytes[at].is_ascii_whitespace() {
+        at += 1;
+      }
+      if source[at..].starts_with("//") {
+        at = source[at..].find('\n').map_or(bytes.len(), |n| at + n);
+      } else if source[at..].starts_with("/*") {
+        match source[at + 2..].find("*/") {
+          Some(n) => at += n + 4,
+          None => return end,
+        }
+      } else {
+        break;
+      }
+    }
+    let Some(&quote) = bytes.get(at).filter(|&&b| b == b'"' || b == b'\'') else {
+      return end;
+    };
+    let mut close = at + 1;
+    while close < bytes.len() && bytes[close] != quote {
+      if bytes[close] == b'\\' || bytes[close] == b'\n' {
+        return end;
+      }
+      close += 1;
+    }
+    if close >= bytes.len() {
+      return end;
+    }
+    let mut after = close + 1;
+    while after < bytes.len() && (bytes[after] == b' ' || bytes[after] == b'\t') {
+      after += 1;
+    }
+    match bytes.get(after) {
+      Some(b';') => after += 1,
+      None | Some(b'\n') | Some(b'\r') => {}
+      // A string that goes on into an expression is no directive.
+      Some(_) => return end,
+    }
+    end = after;
+    at = after;
+  }
+}
+
+/// Start the extension staged at `dir` with [`RELAUNCH_SHIM`]. Its service
+/// worker keeps its path: the browser refuses to start a registered worker
+/// whose script the manifest no longer names. Returns whether it has
+/// background code to start it before.
+fn add_relaunch_shim(dir: &Path) -> Result<bool, String> {
+  let manifest_path = dir.join("manifest.json");
+  let contents = fs::read_to_string(&manifest_path).map_err(|e| e.to_string())?;
+  let mut manifest =
+    serde_json::from_str::<serde_json::Value>(contents.trim_start_matches('\u{feff}'))
+      .map_err(|e| format!("manifest is not plain JSON: {e}"))?;
+  let Some(background) = manifest
+    .get_mut("background")
+    .and_then(|b| b.as_object_mut())
+  else {
+    return Ok(false);
+  };
+
+  if let Some(worker) = background.get("service_worker").and_then(|w| w.as_str()) {
+    let relative = Path::new(worker.trim_start_matches('/'));
+    if relative
+      .components()
+      .any(|part| !matches!(part, std::path::Component::Normal(_)))
+    {
+      return Err(format!(
+        "service worker path is not inside the extension: {worker}"
+      ));
+    }
+    let worker_path = dir.join(relative);
+    let source = fs::read_to_string(&worker_path).map_err(|e| e.to_string())?;
+    let source = source.trim_start_matches('\u{feff}');
+    let module = background.get("type").and_then(|t| t.as_str()) == Some("module");
+    // Kept on the first line, so line numbers in the extension's errors and
+    // source maps stay right. A module runs its imports in order, before its
+    // own code.
+    let started = if module {
+      format!("import \"/{RELAUNCH_SHIM_FILE}\";{source}")
+    } else {
+      let (prologue, rest) = source.split_at(directive_prologue_end(source));
+      format!("{prologue}importScripts(\"/{RELAUNCH_SHIM_FILE}\");{rest}")
+    };
+    write_staged_file(&worker_path, started.as_bytes()).map_err(|e| e.to_string())?;
+  } else if let Some(scripts) = background.get_mut("scripts").and_then(|s| s.as_array_mut()) {
+    scripts.insert(0, serde_json::Value::String(RELAUNCH_SHIM_FILE.to_string()));
+    let bytes = serde_json::to_vec_pretty(&manifest).map_err(|e| e.to_string())?;
+    write_staged_file(&manifest_path, &bytes).map_err(|e| e.to_string())?;
+  } else {
+    return Ok(false);
+  }
+
+  write_staged_file(&dir.join(RELAUNCH_SHIM_FILE), RELAUNCH_SHIM.as_bytes())
+    .map_err(|e| e.to_string())?;
+  Ok(true)
+}
+
+fn write_launch_file(dir: &Path, installed_before: bool) -> std::io::Result<()> {
+  let launch = serde_json::json!({ "installedBefore": installed_before });
+  write_staged_file(&dir.join(LAUNCH_FILE), launch.to_string().as_bytes())
+}
+
+/// What each extension's background worker was last registered from in a
+/// profile, by Tabhouse extension id: the shim revision and the archive it
+/// was unpacked from.
+fn registered_workers_file(profile_id: &str) -> PathBuf {
+  extensions_base_dir()
+    .join("registered_workers")
+    .join(format!("{profile_id}.json"))
+}
+
+fn read_registered_workers(profile_id: &str) -> HashMap<String, String> {
+  fs::read(registered_workers_file(profile_id))
+    .ok()
+    .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+    .unwrap_or_default()
+}
+
+fn write_registered_workers(profile_id: &str, workers: &HashMap<String, String>) {
+  let path = registered_workers_file(profile_id);
+  let written = path
+    .parent()
+    .map_or(Ok(()), fs::create_dir_all)
+    .and_then(|()| {
+      fs::write(
+        &path,
+        serde_json::to_vec_pretty(workers).unwrap_or_default(),
+      )
+    });
+  if let Err(e) = written {
+    log::warn!("Extension workers not recorded profile={profile_id} err=\"{e}\"");
+  }
+}
+
+/// Make the browser register every service worker of the profile again at
+/// this launch. It keeps the script an extension's worker was first
+/// registered with, whatever the files on disk say later, so an extension
+/// whose code changed (an update, or the relaunch shim) needs this to run the
+/// new code. Websites register their workers again on their next visit; their
+/// caches (`CacheStorage`), cookies and storage are kept.
+fn register_workers_again(profile_data_path: &Path) -> std::io::Result<()> {
+  let workers = profile_data_path.join("Default").join("Service Worker");
+  for part in ["Database", "ScriptCache"] {
+    let dir = workers.join(part);
+    if dir.exists() {
+      fs::remove_dir_all(&dir)?;
+    }
+  }
+  Ok(())
 }
 
 pub(crate) fn read_manifest_from_dir(dir: &Path) -> Option<serde_json::Value> {
@@ -1893,7 +2113,7 @@ impl ExtensionManager {
   pub fn install_extensions_for_profile(
     &self,
     profile: &crate::profile::BrowserProfile,
-    _profile_data_path: &std::path::Path,
+    profile_data_path: &std::path::Path,
   ) -> Result<Vec<String>, Box<dyn std::error::Error>> {
     let mut extension_ids: Vec<String> = Vec::new();
     for group in self.groups_for_profile(profile)? {
@@ -1912,6 +2132,12 @@ impl ExtensionManager {
     }
 
     let mut extension_paths = Vec::new();
+    let profile_id = profile.id.to_string();
+    let registered = read_registered_workers(&profile_id);
+    let mut registering = HashMap::new();
+    // Extensions the profile had whose code changed since their worker was
+    // registered.
+    let mut changed = Vec::new();
 
     // Staging is per-profile. Chromium records the absolute staging path and
     // reads the extension's files lazily for the life of the process, so a
@@ -1971,12 +2197,24 @@ impl ExtensionManager {
             });
           match staged {
             Ok(()) => {
-              give_portable_id(
-                &unpack_dir,
-                &profile.id.to_string(),
-                ext_id,
-                _profile_data_path,
+              give_portable_id(&unpack_dir, &profile_id, ext_id, profile_data_path);
+              let before = installed_before(&unpack_dir, profile_data_path);
+              let shimmed = add_relaunch_shim(&unpack_dir)
+                .and_then(|_| write_launch_file(&unpack_dir, before).map_err(|e| e.to_string()));
+              if let Err(e) = shimmed {
+                log::warn!(
+                  "Extension may open its welcome page on every start extension={} err=\"{e}\"",
+                  ext.id
+                );
+              }
+              let code = format!(
+                "{RELAUNCH_SHIM_REVISION}:{}",
+                file_stamp(&src_file).unwrap_or_default()
               );
+              if before && registered.get(ext_id) != Some(&code) {
+                changed.push(ext.id.clone());
+              }
+              registering.insert(ext_id.clone(), code);
               extension_paths.push(unpack_dir.to_string_lossy().to_string());
             }
             Err(e) => {
@@ -1988,6 +2226,22 @@ impl ExtensionManager {
       }
     }
 
+    if !changed.is_empty() && !profile_data_path.as_os_str().is_empty() {
+      match register_workers_again(profile_data_path) {
+        Ok(()) => log::info!(
+          "Extension workers registered again profile={profile_id} extensions={}",
+          changed.join(",")
+        ),
+        Err(e) => {
+          log::warn!("Extension workers keep their old code profile={profile_id} err=\"{e}\"");
+          // Try again at the next launch.
+          for id in &changed {
+            registering.remove(id);
+          }
+        }
+      }
+    }
+    write_registered_workers(&profile_id, &registering);
     Ok(extension_paths)
   }
 
@@ -2491,6 +2745,212 @@ pub async fn get_extension_group_for_profile(
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  fn staged(manifest: serde_json::Value, worker: Option<(&str, &str)>) -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("manifest.json"), manifest.to_string()).unwrap();
+    if let Some((path, source)) = worker {
+      let path = dir.path().join(path);
+      fs::create_dir_all(path.parent().unwrap()).unwrap();
+      fs::write(path, source).unwrap();
+    }
+    dir
+  }
+
+  fn manifest_of(dir: &Path) -> serde_json::Value {
+    read_manifest_from_dir(dir).unwrap()
+  }
+
+  #[test]
+  fn a_worker_starts_with_the_shim_and_keeps_its_path() {
+    let manifest = serde_json::json!({
+      "background": { "service_worker": "background/index.js" }
+    });
+    let dir = staged(
+      manifest.clone(),
+      Some(("background/index.js", "(function () {\n  run();\n})();\n")),
+    );
+    assert!(add_relaunch_shim(dir.path()).unwrap());
+    assert_eq!(manifest_of(dir.path()), manifest);
+    assert_eq!(
+      fs::read_to_string(dir.path().join("background/index.js")).unwrap(),
+      "importScripts(\"/tabhouse-relaunch.js\");(function () {\n  run();\n})();\n"
+    );
+    assert_eq!(
+      fs::read_to_string(dir.path().join(RELAUNCH_SHIM_FILE)).unwrap(),
+      RELAUNCH_SHIM
+    );
+  }
+
+  #[test]
+  fn the_shim_goes_after_a_use_strict_directive() {
+    let dir = staged(
+      serde_json::json!({ "background": { "service_worker": "/bg.js" } }),
+      Some(("bg.js", "// header\n'use strict';\nrun();\n")),
+    );
+    add_relaunch_shim(dir.path()).unwrap();
+    assert_eq!(
+      fs::read_to_string(dir.path().join("bg.js")).unwrap(),
+      "// header\n'use strict';importScripts(\"/tabhouse-relaunch.js\");\nrun();\n"
+    );
+  }
+
+  #[test]
+  fn only_a_leading_string_statement_is_a_directive() {
+    assert_eq!(directive_prologue_end("run();"), 0);
+    assert_eq!(directive_prologue_end("\"use strict\"\nrun();"), 12);
+    assert_eq!(directive_prologue_end("'a'; \"b\";run()"), 9);
+    assert_eq!(directive_prologue_end("\"use strict\".length;"), 0);
+    assert_eq!(directive_prologue_end("/* open"), 0);
+    assert_eq!(directive_prologue_end("\"open"), 0);
+    assert_eq!(
+      directive_prologue_end("\u{a0}'a';"),
+      0,
+      "no slicing inside a character"
+    );
+  }
+
+  #[test]
+  fn a_module_worker_imports_the_shim_first() {
+    let dir = staged(
+      serde_json::json!({ "background": { "service_worker": "bg.js", "type": "module" } }),
+      Some(("bg.js", "import \"./a.js\";\nrun();\n")),
+    );
+    assert!(add_relaunch_shim(dir.path()).unwrap());
+    assert_eq!(
+      fs::read_to_string(dir.path().join("bg.js")).unwrap(),
+      "import \"/tabhouse-relaunch.js\";import \"./a.js\";\nrun();\n"
+    );
+  }
+
+  #[test]
+  fn background_scripts_load_the_shim_first() {
+    let dir = staged(
+      serde_json::json!({ "background": { "scripts": ["a.js", "b.js"] } }),
+      None,
+    );
+    assert!(add_relaunch_shim(dir.path()).unwrap());
+    assert_eq!(
+      manifest_of(dir.path()).pointer("/background/scripts"),
+      Some(&serde_json::json!([RELAUNCH_SHIM_FILE, "a.js", "b.js"]))
+    );
+  }
+
+  #[test]
+  fn an_extension_without_background_code_is_left_as_it_is() {
+    let manifest = serde_json::json!({
+      "chrome_url_overrides": { "newtab": "newtab.html" }
+    });
+    let dir = staged(manifest.clone(), None);
+    assert!(!add_relaunch_shim(dir.path()).unwrap());
+    assert_eq!(manifest_of(dir.path()), manifest);
+    assert!(!dir.path().join(RELAUNCH_SHIM_FILE).exists());
+  }
+
+  #[test]
+  fn a_worker_path_outside_the_extension_is_refused() {
+    let dir = staged(
+      serde_json::json!({ "background": { "service_worker": "../bg.js" } }),
+      None,
+    );
+    assert!(add_relaunch_shim(dir.path()).is_err());
+  }
+
+  #[test]
+  fn the_shim_replaces_a_linked_worker_instead_of_writing_through_it() {
+    let dir = staged(
+      serde_json::json!({ "background": { "service_worker": "bg.js" } }),
+      None,
+    );
+    let kept = dir.path().join("kept.js");
+    fs::write(&kept, "run();").unwrap();
+    fs::hard_link(&kept, dir.path().join("bg.js")).unwrap();
+    add_relaunch_shim(dir.path()).unwrap();
+    assert_eq!(fs::read_to_string(&kept).unwrap(), "run();");
+  }
+
+  #[test]
+  fn workers_are_registered_again_only_when_extension_code_changed() {
+    let tmp = tempfile::tempdir().unwrap();
+    let _guard = crate::app_dirs::set_test_data_dir(tmp.path().to_path_buf());
+
+    let mgr = ExtensionManager::new();
+    let source = write_unpacked_fixture(&tmp.path().join("source-extension"), "Relaunch Fixture");
+    let ext = mgr
+      .add_unpacked_extension("Ignored".to_string(), &source, false)
+      .unwrap();
+    let group = mgr.create_group("Relaunch Group".to_string()).unwrap();
+    mgr.add_extension_to_group(&group.id, &ext.id).unwrap();
+    let profile = profile_with_group("Relaunch", &group.id);
+    let data = tmp.path().join("profile-data");
+    let database = data.join("Default").join("Service Worker").join("Database");
+    let caches = data
+      .join("Default")
+      .join("Service Worker")
+      .join("CacheStorage");
+    let launch_file = |paths: &[String]| -> serde_json::Value {
+      serde_json::from_slice(&fs::read(Path::new(&paths[0]).join(LAUNCH_FILE)).unwrap()).unwrap()
+    };
+    let workers_exist = || {
+      fs::create_dir_all(&database).unwrap();
+      fs::create_dir_all(&caches).unwrap();
+    };
+
+    // First install: the shim is there from the start, the welcome page opens.
+    workers_exist();
+    let first = mgr.install_extensions_for_profile(&profile, &data).unwrap();
+    let staged = Path::new(&first[0]);
+    assert!(staged.join(RELAUNCH_SHIM_FILE).exists());
+    assert!(fs::read_to_string(staged.join("background.js"))
+      .unwrap()
+      .starts_with("importScripts(\"/tabhouse-relaunch.js\");"));
+    assert_eq!(launch_file(&first)["installedBefore"], false);
+    assert!(database.exists(), "nothing was registered before");
+
+    let id = installed_id(staged);
+    let prefs = serde_json::json!({ "extensions": { "settings": { id: { "path": first[0] } } } });
+    fs::write(
+      data.join("Default").join("Secure Preferences"),
+      prefs.to_string(),
+    )
+    .unwrap();
+
+    // Relaunch with the code it was registered with.
+    let again = mgr.install_extensions_for_profile(&profile, &data).unwrap();
+    assert_eq!(launch_file(&again)["installedBefore"], true);
+    assert!(database.exists(), "same code, the registration is kept");
+
+    // A profile registered before the shim existed, or an updated extension.
+    fs::write(registered_workers_file(&profile.id.to_string()), "{}").unwrap();
+    mgr.install_extensions_for_profile(&profile, &data).unwrap();
+    assert!(!database.exists(), "changed code is registered again");
+    assert!(caches.exists(), "website caches are kept");
+
+    workers_exist();
+    mgr.install_extensions_for_profile(&profile, &data).unwrap();
+    assert!(database.exists(), "only once");
+
+    // The kept copy the staged files link to is not touched.
+    let tree =
+      ExtensionManager::unpacked_tree(&ext.id, &mgr.get_file_dir(&ext.id).join(&ext.file_name))
+        .unwrap();
+    assert!(!tree.join(RELAUNCH_SHIM_FILE).exists());
+    assert_eq!(
+      fs::read_to_string(tree.join("background.js")).unwrap(),
+      fs::read_to_string(source.join("background.js")).unwrap()
+    );
+  }
+
+  /// The id the engine gives the extension staged at `dir`.
+  fn installed_id(dir: &Path) -> String {
+    use base64::Engine;
+    let key = manifest_of(dir)["key"].as_str().unwrap().to_string();
+    extension_id_for_key(
+      &base64::engine::general_purpose::STANDARD
+        .decode(key)
+        .unwrap(),
+    )
+  }
 
   #[test]
   fn an_extension_counts_as_installed_once_its_id_is_in_the_profile() {
