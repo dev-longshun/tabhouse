@@ -514,6 +514,19 @@ export function useBrowserDownload() {
                 title: i18n.t("browserDownload.toast.geoipDownloaded"),
                 stage: "completed",
               });
+            } else if (stage === "error") {
+              dismissToast("geoip-download");
+              showDownloadErrorToast(
+                i18n.t("browserDownload.toast.geoipDownloadFailed"),
+                undefined,
+                i18n.t("browserDownload.toast.downloadFailedDescription"),
+                "geoip-download-error",
+                () => {
+                  invoke("download_geoip_database").catch((err: unknown) => {
+                    console.error("Failed to retry the GeoIP download:", err);
+                  });
+                },
+              );
             }
           },
         );

@@ -2538,6 +2538,7 @@
       "downloadingRolling": "ローリングリリースビルドをダウンロード中...",
       "geoipDownloading": "GeoIP データベースをダウンロード中",
       "geoipDownloaded": "GeoIP データベースのダウンロードが完了しました",
+      "geoipDownloadFailed": "GeoIP データベースのダウンロードに失敗しました",
       "downloadFailedDescription": "ダウンロードを完了できませんでした。接続を確認して、もう一度お試しください。"
     }
   },

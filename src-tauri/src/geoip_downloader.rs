@@ -209,6 +209,22 @@ impl GeoIPDownloader {
     }
     let result = self.download_geoip_database_inner(_app_handle).await;
     DOWNLOAD_IN_PROGRESS.store(false, Ordering::SeqCst);
+    // The window shows progress from the first event on; without an end it
+    // keeps saying the download is starting.
+    if result.is_err() {
+      let _ = events::emit(
+        "geoip-download-progress",
+        GeoIPDownloadProgress {
+          stage: "error".to_string(),
+          percentage: 0.0,
+          message: "GeoIP database download failed".to_string(),
+          downloaded_bytes: None,
+          total_bytes: None,
+          speed_bytes_per_sec: None,
+          eta_seconds: None,
+        },
+      );
+    }
     result
   }
 

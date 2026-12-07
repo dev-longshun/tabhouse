@@ -2538,6 +2538,7 @@
       "downloadingRolling": "Rolling-Release-Build wird heruntergeladen...",
       "geoipDownloading": "GeoIP-Datenbank wird heruntergeladen",
       "geoipDownloaded": "GeoIP-Datenbank erfolgreich heruntergeladen",
+      "geoipDownloadFailed": "Download der GeoIP-Datenbank fehlgeschlagen",
       "downloadFailedDescription": "Der Download konnte nicht abgeschlossen werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
     }
   },

@@ -2538,6 +2538,7 @@
       "downloadingRolling": "Downloading rolling release build...",
       "geoipDownloading": "Downloading GeoIP database",
       "geoipDownloaded": "GeoIP database downloaded",
+      "geoipDownloadFailed": "GeoIP database download failed",
       "downloadFailedDescription": "The download could not be completed. Check your connection and try again."
     }
   },
