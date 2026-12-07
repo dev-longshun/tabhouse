@@ -42,9 +42,16 @@ const OVERALL_DEADLINE: std::time::Duration = std::time::Duration::from_secs(30)
 
 /// Fetch public IP address, optionally through a proxy.
 pub async fn fetch_public_ip(proxy: Option<&str>) -> Result<String, IpError> {
+  // A profile with no proxy browses over the physical interface, so its exit
+  // is measured there and only there. Falling back to the default client sent
+  // the probe through the system proxy (reqwest's `system-proxy`): a profile
+  // created while Clash Verge was on got the node's location while it browsed
+  // from the machine's own address.
   if proxy.is_none() {
-    if let Some(ip) = crate::physical_route::public_ip().await {
-      return Ok(ip);
+    match crate::physical_route::public_ip().await {
+      Some(Ok(ip)) => return Ok(ip),
+      Some(Err(e)) => return Err(IpError::Network(format!("Direct exit not measured: {e}"))),
+      None => {}
     }
   }
   let client_builder = reqwest::Client::builder().timeout(REQUEST_TIMEOUT);
@@ -58,6 +65,7 @@ pub async fn fetch_public_ip(proxy: Option<&str>) -> Result<String, IpError> {
       .map_err(|e| IpError::Network(e.to_string()))?
   } else {
     client_builder
+      .no_proxy()
       .build()
       .map_err(|e| IpError::Network(e.to_string()))?
   };

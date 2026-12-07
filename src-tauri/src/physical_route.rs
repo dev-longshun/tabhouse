@@ -64,43 +64,128 @@ fn primary_interface() -> Option<Interface> {
   None
 }
 
+/// Asked at the same time; the first address wins. Reach differs by country:
+/// HTTPS to 1.1.1.1 times out from mainland China, where the first one
+/// answers, so no single endpoint can be relied on.
+const ECHO_ENDPOINTS: [&str; 3] = [
+  "https://ip.3322.net/",
+  "https://checkip.amazonaws.com/",
+  "https://1.1.1.1/cdn-cgi/trace",
+];
+
+/// `DEFAULT_DNS` over HTTPS at its IP literal, so a name is resolved over the
+/// bound route instead of by the system resolver, which a TUN client answers
+/// with fake addresses.
+const DOH_RESOLVE: &str = "https://223.5.5.5/resolve";
+
+/// Below the launch gate's 8s probe timeout, so a slow endpoint cannot make
+/// the gate give up on an exit another endpoint already reported.
+const ECHO_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
+
 /// The address sites see from a profile with no proxy: this machine's exit
-/// over its own interface, read from an IP-literal endpoint so no name has to
-/// be resolved past the TUN client. `None` when there is no such interface or
-/// the endpoint does not answer.
-pub async fn public_ip() -> Option<String> {
+/// over its own interface, the route the profile's traffic takes. `None` when
+/// there is no such interface; `Some(Err)` when there is one but no endpoint
+/// reported the exit over it.
+pub async fn public_ip() -> Option<Result<String, String>> {
   let interface = tokio::task::spawn_blocking(primary_interface)
     .await
     .ok()??;
+  Some(probe_exit(&interface).await)
+}
+
+async fn probe_exit(interface: &Interface) -> Result<String, String> {
+  use futures_util::stream::{FuturesUnordered, StreamExt};
+
+  let mut attempts: FuturesUnordered<_> = ECHO_ENDPOINTS
+    .iter()
+    .map(|url| ask_echo(interface, url))
+    .collect();
+  let mut errors = Vec::new();
+  while let Some(answer) = attempts.next().await {
+    match answer {
+      Ok(ip) => {
+        log::debug!("Direct exit resolved interface={}", interface.name);
+        return Ok(ip);
+      }
+      Err(e) => errors.push(e),
+    }
+  }
+  Err(errors.join("; "))
+}
+
+async fn ask_echo(interface: &Interface, url: &str) -> Result<String, String> {
+  let parsed = url::Url::parse(url).map_err(|e| format!("{url}: {e}"))?;
+  let host = parsed.host_str().ok_or_else(|| format!("{url}: no host"))?;
+  let mut builder = bound_client(interface);
+  if host.parse::<std::net::IpAddr>().is_err() {
+    let addr = resolve_v4(interface, host)
+      .await
+      .map_err(|e| format!("{url}: {e}"))?;
+    let port = parsed.port_or_known_default().unwrap_or(443);
+    builder = builder.resolve(host, SocketAddr::new(addr.into(), port));
+  }
+  let client = builder.build().map_err(|e| format!("{url}: {e}"))?;
+  let text = client
+    .get(url)
+    .send()
+    .await
+    .and_then(reqwest::Response::error_for_status)
+    .map_err(|e| format!("{url}: {e}"))?
+    .text()
+    .await
+    .map_err(|e| format!("{url}: {e}"))?;
+  parse_echo_ip(&text).ok_or_else(|| format!("{url}: no address in the answer"))
+}
+
+async fn resolve_v4(interface: &Interface, host: &str) -> Result<std::net::Ipv4Addr, String> {
+  let client = bound_client(interface).build().map_err(|e| e.to_string())?;
+  let url = url::Url::parse_with_params(DOH_RESOLVE, [("name", host), ("type", "A")])
+    .map_err(|e| format!("resolve: {e}"))?;
+  let answer: serde_json::Value = client
+    .get(url)
+    .send()
+    .await
+    .and_then(reqwest::Response::error_for_status)
+    .map_err(|e| format!("resolve: {e}"))?
+    .json()
+    .await
+    .map_err(|e| format!("resolve: {e}"))?;
+  first_a_record(&answer).ok_or_else(|| "resolve: no A record".to_string())
+}
+
+/// A client on the physical interface that never uses the system proxy.
+fn bound_client(interface: &Interface) -> reqwest::ClientBuilder {
   #[cfg(target_os = "macos")]
   let builder = reqwest::Client::builder().interface(&interface.name);
   #[cfg(not(target_os = "macos"))]
-  let builder = reqwest::Client::builder();
-  let client = builder
-    .no_proxy()
-    .timeout(std::time::Duration::from_secs(8))
-    .build()
-    .ok()?;
-  let text = client
-    .get("https://1.1.1.1/cdn-cgi/trace")
-    .send()
-    .await
-    .ok()?
-    .text()
-    .await
-    .ok()?;
-  let ip = parse_trace_ip(&text)?;
-  log::debug!("Direct exit resolved interface={}", interface.name);
-  Some(ip)
+  let builder = {
+    let _ = interface;
+    reqwest::Client::builder()
+  };
+  builder.no_proxy().timeout(ECHO_TIMEOUT)
 }
 
-fn parse_trace_ip(trace: &str) -> Option<String> {
-  trace
+/// The first A record of a DNS JSON answer (`/resolve`), past any CNAME.
+fn first_a_record(answer: &serde_json::Value) -> Option<std::net::Ipv4Addr> {
+  answer
+    .get("Answer")?
+    .as_array()?
+    .iter()
+    .filter(|record| record.get("type").and_then(serde_json::Value::as_u64) == Some(1))
+    .find_map(|record| record.get("data")?.as_str()?.parse().ok())
+}
+
+/// The address in an echo answer: a bare address, or a Cloudflare trace's
+/// `ip=` line.
+fn parse_echo_ip(answer: &str) -> Option<String> {
+  answer
     .lines()
     .find_map(|line| line.strip_prefix("ip="))
-    .map(str::trim)
-    .filter(|ip| ip.parse::<std::net::IpAddr>().is_ok())
-    .map(str::to_string)
+    .unwrap_or(answer)
+    .trim()
+    .parse::<std::net::IpAddr>()
+    .ok()
+    .map(|ip| ip.to_string())
 }
 
 /// `PrimaryInterface : en0` from `scutil`, unless it names a tunnel.
@@ -170,10 +255,29 @@ mod tests {
   }
 
   #[test]
-  fn the_exit_address_is_read_from_the_trace() {
+  fn the_exit_address_is_read_from_a_trace_or_a_bare_answer() {
     let trace = "fl=123\nh=1.1.1.1\nip=203.0.113.7\nts=1.2\nloc=CN\n";
-    assert_eq!(parse_trace_ip(trace).as_deref(), Some("203.0.113.7"));
-    assert_eq!(parse_trace_ip("ip=not-an-ip\n"), None);
+    assert_eq!(parse_echo_ip(trace).as_deref(), Some("203.0.113.7"));
+    assert_eq!(
+      parse_echo_ip("198.51.100.4\n").as_deref(),
+      Some("198.51.100.4")
+    );
+    assert_eq!(parse_echo_ip("ip=not-an-ip\n"), None);
+    assert_eq!(parse_echo_ip("<html>blocked</html>"), None);
+  }
+
+  #[test]
+  fn the_a_record_is_taken_past_a_cname() {
+    let answer = serde_json::json!({
+      "Status": 0,
+      "Answer": [
+        {"name": "ip.example.", "type": 5, "data": "edge.example."},
+        {"name": "edge.example.", "type": 1, "data": "192.0.2.9"}
+      ]
+    });
+    assert_eq!(first_a_record(&answer), Some("192.0.2.9".parse().unwrap()));
+    let empty = serde_json::json!({"Status": 0, "Authority": []});
+    assert_eq!(first_a_record(&empty), None);
   }
 
   #[tokio::test]
