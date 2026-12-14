@@ -11,8 +11,10 @@
 
 ## 构建与验证
 
+- 全量验证：`pnpm test`，以原始退出码为准；界面或打包效果按下方运行策略实测。
+
 - 检查：`pnpm format && pnpm lint`（含 biome、tsc、clippy、typos）
-- 单元测试：按模块筛着跑，如 `cd src-tauri && cargo test --lib extension_manager`；全量 `pnpm test` 输出太长，要跑就 `pnpm test 2>&1 | grep -E "test result|panicked|FAILED"`
+- 单元测试：按模块筛着跑，如 `cd src-tauri && cargo test --lib extension_manager`；全量执行 `pnpm test` 时保留退出状态，输出过长可在运行结束后筛选日志。
 - 运行策略：允许在本机运行验证。只用 `pnpm tauri build --debug --bundles app` 打出 `src-tauri/target/debug/bundle/macos/Tabhouse.app` 再 `open`，不用 `pnpm tauri dev`（会因为摄像头权限崩掉）
 - 浏览器里的效果用 CDP 看（启动参数里有 `--remote-debugging-port`），不截用户的屏幕
 - 加 Tauri 命令要同时登记：`lib.rs` 的 `generate_handler`、改团队数据的还要进 `team_roles.rs`、`e2e/coverage-map.mjs` 分配一次

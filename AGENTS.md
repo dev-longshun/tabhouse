@@ -42,12 +42,9 @@
 - `sync-skills` — 把本项目协议适配同步到本机其他仓库
 - `web-frontend-baseline` — 改 `src/` 下的 React 前端时，选型与组件复用以项目已有为准
 - `repo-detach-reset` — 用户要求把本仓库和上游 Donut 彻底断开时（删历史、断上游都要用户另外点头；AGPL 的许可证和版权声明保留）
-- `ui-wireframe-review` — 做新页面或布局重做前，先出多版线框图给用户审
+- `ui-wireframe-review` — 做新页面或布局重做前，布局未定时先审线框图
 
-- 生成 commit / merge 信息前，必须读 `.claude/skills/protocol-dev/references/commit-guide.md`；合并分支前必须读 `merge-guide.md`，合并一律 `--no-commit --no-ff`。
-- 普通开发只走 `protocol-dev` 这一个主工作流，用户点名的专项 skill 可以叠加。
-- 先给方案；用户回复「执行 / 开始开发 / 改吧 / 做吧」后直接实现并验证，不再插入规格文档、计划文档、TDD、代码审查等关卡。
-- 未经用户要求，不创建设计文档，不 `git commit`。
+- 普通开发先读 `protocol-dev`，专项任务再读对应 skill。
 - 同一规则多处出现时，以更具体、离当前任务更近的文件为准。需要背景时看 `README.md`、`.claude/skills/protocol-dev/references/codebase-guide.md`（上游留下的工程规范：翻译、错误码、日志、OpenAPI、配色）。
 
 ## 红线
