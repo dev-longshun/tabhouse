@@ -427,7 +427,21 @@ const IDENTITY_API_MIN_VERSION: &str = "151";
 /// which is the safe direction: the legacy commands exist on every Wayfern that
 /// ever shipped, while `createIdentity` on an older build is an unknown method.
 pub fn supports_identity_api(version: &str) -> bool {
-  crate::api_client::compare_versions(version, IDENTITY_API_MIN_VERSION) != std::cmp::Ordering::Less
+  supports_wayfern_contract(version, IDENTITY_API_MIN_VERSION)
+}
+
+fn supports_wayfern_contract(version: &str, minimum: &str) -> bool {
+  if !version.is_empty() {
+    #[cfg(all(debug_assertions, target_os = "macos"))]
+    if std::env::var("TABHOUSE_DEV_ENGINE_VERSION").as_deref() == Ok(version) {
+      return false;
+    }
+    #[cfg(target_os = "macos")]
+    if crate::engine_lifecycle::is_managed_engine_version(version) {
+      return false;
+    }
+  }
+  crate::api_client::compare_versions(version, minimum) != std::cmp::Ordering::Less
 }
 
 /// First Wayfern version that ships the 152 launch contract: the identity file
@@ -441,7 +455,7 @@ const WAYFERN_152_MIN_VERSION: &str = "152";
 /// Same rule as [`supports_identity_api`]: pass `BrowserProfile::version`, read
 /// it at the point of use, and an unparsable version takes the older path.
 pub fn supports_wayfern_152(version: &str) -> bool {
-  crate::api_client::compare_versions(version, WAYFERN_152_MIN_VERSION) != std::cmp::Ordering::Less
+  supports_wayfern_contract(version, WAYFERN_152_MIN_VERSION)
 }
 
 /// First Wayfern version that reads the stored config from the launch document
@@ -452,8 +466,7 @@ const LAUNCH_RESULT_MIN_VERSION: &str = "155";
 /// Whether `version` takes the stored config in the launch document and
 /// reports the config to store. Same rule as [`supports_wayfern_152`].
 pub fn supports_launch_result(version: &str) -> bool {
-  crate::api_client::compare_versions(version, LAUNCH_RESULT_MIN_VERSION)
-    != std::cmp::Ordering::Less
+  supports_wayfern_contract(version, LAUNCH_RESULT_MIN_VERSION)
 }
 
 /// Where the launch-time identity document lives inside the profile directory.
@@ -6060,6 +6073,41 @@ mod tests {
     );
     stop.await.unwrap();
     server.abort();
+  }
+
+  #[test]
+  #[cfg(all(debug_assertions, target_os = "macos"))]
+  fn development_engine_uses_standard_chromium_protocol() {
+    if std::env::var_os("TABHOUSE_TEST_DEV_ENGINE_CHILD").is_some() {
+      assert!(!supports_identity_api("159.0.8154.59"));
+      assert!(!supports_wayfern_152("159.0.8154.59"));
+      assert!(!supports_launch_result("159.0.8154.59"));
+      assert!(supports_identity_api("159.0.8154.60"));
+      assert!(supports_wayfern_152("159.0.8154.60"));
+      assert!(supports_launch_result("159.0.8154.60"));
+      assert!(!supports_identity_api("148.0.7778.215"));
+      assert_eq!(
+        crate::wayfern_cdp::Engine::for_version("159.0.8154.59"),
+        crate::wayfern_cdp::Engine::Fallback
+      );
+      return;
+    }
+    let output = std::process::Command::new(std::env::current_exe().unwrap())
+      .args([
+        "--exact",
+        "wayfern_manager::tests::development_engine_uses_standard_chromium_protocol",
+        "--nocapture",
+      ])
+      .env("TABHOUSE_TEST_DEV_ENGINE_CHILD", "1")
+      .env("TABHOUSE_DEV_ENGINE_VERSION", "159.0.8154.59")
+      .output()
+      .unwrap();
+    assert!(
+      output.status.success(),
+      "{}{}",
+      String::from_utf8_lossy(&output.stdout),
+      String::from_utf8_lossy(&output.stderr)
+    );
   }
 
   #[test]

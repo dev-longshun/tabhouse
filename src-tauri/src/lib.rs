@@ -186,6 +186,7 @@ pub mod dns_blocklist;
 mod downloaded_browsers_registry;
 mod downloader;
 mod engine;
+pub mod engine_lifecycle;
 mod entity_trash;
 mod ephemeral_dirs;
 mod extension_fetch;
@@ -3823,6 +3824,17 @@ pub fn run_with_builder(
       analyze_pasted_cookies,
       import_pasted_cookies,
       export_profile_cookies,
+      engine_lifecycle::engine_preflight,
+      engine_lifecycle::engine_install,
+      engine_lifecycle::engine_inventory_status,
+      engine_lifecycle::engine_activate,
+      engine_lifecycle::engine_rollback,
+      engine_lifecycle::engine_host_facts,
+      engine_lifecycle::profile_backup,
+      engine_lifecycle::profile_restore_backup,
+      engine_lifecycle::profile_migrate_copy,
+      engine_lifecycle::profile_backup_list,
+      engine_lifecycle::profile_launch_gate,
       check_wayfern_terms_accepted,
       check_wayfern_downloaded,
       accept_wayfern_terms,

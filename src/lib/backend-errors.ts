@@ -136,6 +136,7 @@ export type BackendErrorCode =
   | "IMPORT_NO_ITEMS"
   | "BROWSER_NOT_DOWNLOADED"
   | "BROWSER_DOWNLOAD_FAILED"
+  | "BROWSER_EXTRACTION_FAILED"
   | "ARCHIVE_EXTRACTION_FAILED"
   | "UNSUPPORTED_ARCHIVE_FORMAT"
   | "CLEAR_ON_CLOSE_UNAVAILABLE"
@@ -850,6 +851,10 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       return t("backendErrors.importNoItems");
     case "BROWSER_DOWNLOAD_FAILED":
       return t("backendErrors.browserDownloadFailed");
+    case "BROWSER_EXTRACTION_FAILED":
+      return t("backendErrors.browserExtractionFailed", {
+        detail: parsed.params?.detail ?? "",
+      });
     case "BROWSER_NOT_DOWNLOADED":
       return t("backendErrors.browserNotDownloaded", {
         browser: parsed.params?.browser ?? "",

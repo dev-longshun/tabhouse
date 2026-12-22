@@ -815,6 +815,17 @@ impl BrowserRunner {
 
       let profile_path_str = profile_data_path.to_string_lossy().to_string();
 
+      // A profile bound to another engine version (or a newer data format)
+      // must not be opened by this binary; open a compatible copy or restore
+      // the backup instead.
+      if let Err(error) = crate::engine_lifecycle::check_profile_launch_for_version(
+        &profile_data_path,
+        &updated_profile.version,
+        None,
+      ) {
+        return Err(error.into());
+      }
+
       // Install extensions if an extension group is assigned
       if launch_cancelled(&profile.id.to_string()) {
         return Err(crate::backend_error("LAUNCH_CANCELLED").into());

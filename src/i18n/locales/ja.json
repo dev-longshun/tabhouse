@@ -300,6 +300,23 @@
     },
     "network": {
       "title": "ネットワーク"
+    },
+    "engine": {
+      "title": "Managed engine",
+      "host": "Host {{arch}} · macOS {{os}} · App {{app}} · sidecar {{sidecar}}",
+      "loading": "Reading installed engines…",
+      "refresh": "Refresh",
+      "empty": "No managed engine is installed yet.",
+      "active": "Active",
+      "verified": "Manifest, files and bundle signature verified.",
+      "activate": "Activate",
+      "previous": "Previous version {{version}}",
+      "rollback": "Roll back",
+      "rollbackDescription": "Switch back to the previous verified engine. Profiles stay bound to their own version until migrated.",
+      "chooseCandidate": "Choose a verified engine candidate folder",
+      "installTitle": "Install a candidate",
+      "installDescription": "Preflights the signed manifest, file hashes, bundle signature and host compatibility before installing atomically.",
+      "install": "Install candidate…"
     }
   },
   "header": {
@@ -1794,6 +1811,20 @@
       "copyPort": "ポートをコピー",
       "copyWsUrl": "WebSocket URL をコピー",
       "copyCode": "{{tool}} のコードをコピー"
+    },
+    "engine": {
+      "title": "Engine binding & backups",
+      "binding": "Bound to engine {{version}} (data format {{format}}).",
+      "unbound": "No engine binding yet; this profile currently runs on {{version}}.",
+      "blocked": "Launch is blocked until the profile is migrated to a compatible copy or restored.",
+      "backup": "Back up",
+      "restore": "Restore latest",
+      "migrate": "Migrate copy",
+      "backupDone": "Profile backed up",
+      "restoreDone": "Profile restored from backup",
+      "migrateDone": "Migrated copy created",
+      "latestBackup": "Latest backup: engine {{version}} · {{count}} kept",
+      "noBackup": "No backup yet. Stop the profile, then back it up before upgrading."
     }
   },
   "profileTransfer": {
@@ -2532,7 +2563,7 @@
       "downloadFailed": "{{browser}} {{version}} のダウンロードに失敗しました",
       "calculating": "計算中...",
       "extractionFailed": "{{browser}} {{version}}: 展開に失敗しました",
-      "extractionFailedDescription": "破損したファイルは削除されました。次回の試行時に再ダウンロードされます。",
+      "extractionFailedDescription": "アーカイブを展開できませんでした。エラーを確認してから再試行してください。",
       "extracting": "ブラウザファイルを展開中... アプリを閉じないでください。",
       "verifying": "ブラウザファイルを検証中...",
       "downloadingRolling": "ローリングリリースビルドをダウンロード中...",
@@ -2662,6 +2693,7 @@
     "importNoItems": "インポートする項目が選択されていません",
     "browserNotDownloaded": "{{browser}}のダウンロード済みバージョンがありません。先にダウンロードしてから、再度インポートしてください。",
     "browserDownloadFailed": "ダウンロードに失敗しました。接続を確認してから、もう一度お試しください。",
+    "browserExtractionFailed": "ブラウザーをインストールできませんでした：{{detail}}。検証済みアーカイブは保持され、再試行時に再利用されます。",
     "archiveExtractionFailed": "アーカイブの展開に失敗しました：{{detail}}",
     "unsupportedArchiveFormat": "サポートされていないアーカイブ形式です。ZIPアーカイブのみサポートされています。",
     "clearOnCloseUnavailable": "終了時消去は、一時プロファイルやパスワード保護されたプロファイルでは利用できません。",

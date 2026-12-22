@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { writeText as writeClipboardText } from "@tauri-apps/plugin-clipboard-manager";
+import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { motion } from "motion/react";
 import {
@@ -204,9 +205,196 @@ const SECTIONS: Array<{
       "settings.keepDecryptedProfilesInRam",
       "settings.keepDecryptedProfilesInRamDescription",
       "logViewer.title",
+      "settings.engine",
     ],
   },
 ];
+
+interface EngineInventoryRow {
+  version: string;
+  verified: boolean;
+  detail: string;
+}
+
+interface EngineInventory {
+  active_version: string | null;
+  previous_version: string | null;
+  installed: EngineInventoryRow[];
+  history: Array<{ at: number; kind: string; version: string; detail: string }>;
+}
+
+interface EngineHostFacts {
+  arch: string;
+  os_major: number;
+  os_minor: number;
+  app_version: string;
+  sidecar_version: string;
+}
+
+/** Managed engine versions: inventory, verified state, activation and rollback. */
+function EngineSection() {
+  const { t } = useTranslation();
+  const [inventory, setInventory] = useState<EngineInventory | null>(null);
+  const [host, setHost] = useState<EngineHostFacts | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    try {
+      const [nextInventory, nextHost] = await Promise.all([
+        invoke<EngineInventory>("engine_inventory_status"),
+        invoke<EngineHostFacts>("engine_host_facts"),
+      ]);
+      setInventory(nextInventory);
+      setHost(nextHost);
+    } catch (error) {
+      console.error("Failed to read engine inventory:", error);
+      showErrorToast(translateBackendError(t, error));
+    }
+  }, [t]);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const runAction = useCallback(
+    async (action: "engine_activate" | "engine_rollback", version?: string) => {
+      setBusy(version ?? action);
+      try {
+        if (action === "engine_activate") {
+          await invoke("engine_activate", { version });
+        } else {
+          await invoke("engine_rollback");
+        }
+        await refresh();
+      } catch (error) {
+        showErrorToast(translateBackendError(t, error));
+      } finally {
+        setBusy(null);
+      }
+    },
+    [refresh, t],
+  );
+
+  const installCandidate = useCallback(async () => {
+    try {
+      const selected = await openDialog({
+        directory: true,
+        multiple: false,
+        title: t("settings.engine.chooseCandidate"),
+      });
+      if (typeof selected !== "string") return;
+      setBusy("install");
+      await invoke("engine_preflight", { candidateDir: selected });
+      await invoke("engine_install", {
+        candidateDir: selected,
+      });
+      await refresh();
+    } catch (error) {
+      showErrorToast(translateBackendError(t, error));
+    } finally {
+      setBusy(null);
+    }
+  }, [refresh, t]);
+
+  const installed = inventory?.installed ?? [];
+  return (
+    <SettingsCard>
+      <SettingRow
+        label={t("settings.engine.title")}
+        description={
+          host
+            ? t("settings.engine.host", {
+                arch: host.arch,
+                os: `${host.os_major}.${host.os_minor}`,
+                app: host.app_version,
+                sidecar: host.sidecar_version,
+              })
+            : t("settings.engine.loading")
+        }
+        icon={
+          <RowIcon
+            tone={installed.some((row) => row.verified) ? "success" : "muted"}
+          >
+            <LuWrench />
+          </RowIcon>
+        }
+      >
+        <Button variant="soft" size="sm" onClick={() => void refresh()}>
+          {t("settings.engine.refresh")}
+        </Button>
+      </SettingRow>
+      {installed.length === 0 ? (
+        <SectionNote>{t("settings.engine.empty")}</SectionNote>
+      ) : (
+        installed.map((row) => (
+          <SettingRow
+            key={row.version}
+            label={`${row.version}${inventory?.active_version === row.version ? ` · ${t("settings.engine.active")}` : ""}`}
+            description={
+              row.verified ? t("settings.engine.verified") : row.detail
+            }
+            icon={
+              <RowIcon tone={row.verified ? "success" : "muted"}>
+                <LuRotateCcw />
+              </RowIcon>
+            }
+          >
+            {inventory?.active_version !== row.version && row.verified && (
+              <Button
+                variant="soft"
+                size="sm"
+                disabled={busy !== null}
+                onClick={() => void runAction("engine_activate", row.version)}
+              >
+                {t("settings.engine.activate")}
+              </Button>
+            )}
+          </SettingRow>
+        ))
+      )}
+      {inventory?.previous_version && (
+        <SettingRow
+          label={t("settings.engine.previous", {
+            version: inventory.previous_version,
+          })}
+          description={t("settings.engine.rollbackDescription")}
+          icon={
+            <RowIcon tone="muted">
+              <LuRotateCcw />
+            </RowIcon>
+          }
+        >
+          <Button
+            variant="soft"
+            size="sm"
+            disabled={busy !== null}
+            onClick={() => void runAction("engine_rollback")}
+          >
+            {t("settings.engine.rollback")}
+          </Button>
+        </SettingRow>
+      )}
+      <SettingRow
+        label={t("settings.engine.installTitle")}
+        description={t("settings.engine.installDescription")}
+        icon={
+          <RowIcon tone="muted">
+            <LuWrench />
+          </RowIcon>
+        }
+      >
+        <Button
+          variant="soft"
+          size="sm"
+          disabled={busy !== null}
+          onClick={() => void installCandidate()}
+        >
+          {t("settings.engine.install")}
+        </Button>
+      </SettingRow>
+    </SettingsCard>
+  );
+}
 
 interface SettingsDialogProps {
   isOpen: boolean;
@@ -1235,6 +1423,7 @@ export function SettingsDialog({
                     <LogViewer />
                   </SettingBlock>
                 </SettingsCard>
+                <EngineSection />
               </SettingsSection>
 
               {matchingSections.length === 0 && (

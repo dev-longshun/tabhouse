@@ -332,6 +332,158 @@ function LocalDataTransferCard({
   );
 }
 
+interface ProfileBackupRecord {
+  dir: string;
+  record: {
+    profile_id: string;
+    engine_version: string;
+    data_format_version: number;
+    encrypted: boolean;
+    created_at: number;
+    files: Array<{ path: string; sha256: string; bytes: number }>;
+  };
+}
+
+/** Stop-consistent backups, restores and copy-migrations bound to the active engine. */
+function EngineDataCard({
+  profileId,
+  profileVersion,
+  isRunning,
+  t,
+}: {
+  profileId: string;
+  profileVersion: string;
+  isRunning: boolean;
+  t: TFunction;
+}) {
+  const [backups, setBackups] = React.useState<ProfileBackupRecord[]>([]);
+  const [gate, setGate] = React.useState<{
+    allowed: boolean;
+    binding: { version: string; data_format_version: number } | null;
+  } | null>(null);
+  const [activeVersion, setActiveVersion] = React.useState<string | null>(null);
+  const [busy, setBusy] = React.useState<string | null>(null);
+
+  const load = React.useCallback(async () => {
+    try {
+      const [nextBackups, nextGate, inventory] = await Promise.all([
+        invoke<ProfileBackupRecord[]>("profile_backup_list", { profileId }),
+        invoke<{
+          allowed: boolean;
+          binding: { version: string; data_format_version: number } | null;
+        }>("profile_launch_gate", { profileId }),
+        invoke<{ active_version: string | null }>("engine_inventory_status"),
+      ]);
+      setBackups(nextBackups);
+      setGate(nextGate);
+      setActiveVersion(inventory.active_version);
+    } catch (error) {
+      console.error("Failed to read profile engine state:", error);
+    }
+  }, [profileId]);
+
+  React.useEffect(() => {
+    void load();
+  }, [load]);
+
+  const run = async (
+    key: string,
+    work: () => Promise<unknown>,
+    done: string,
+  ) => {
+    setBusy(key);
+    try {
+      await work();
+      showSuccessToast(done);
+      await load();
+    } catch (error) {
+      showErrorToast(translateBackendError(t as never, error));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const latest = backups[0];
+  return (
+    <div className="flex flex-col gap-3">
+      <SectionHeader
+        icon={<LuFingerprint className="size-4" />}
+        title={t("profileInfo.engine.title")}
+      />
+      <p className="text-xs text-muted-foreground">
+        {gate?.binding
+          ? t("profileInfo.engine.binding", {
+              version: gate.binding.version,
+              format: gate.binding.data_format_version,
+            })
+          : t("profileInfo.engine.unbound", { version: profileVersion })}
+        {gate && !gate.allowed ? ` ${t("profileInfo.engine.blocked")}` : ""}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="soft"
+          size="sm"
+          disabled={isRunning || busy !== null}
+          onClick={() =>
+            void run(
+              "backup",
+              () => invoke("profile_backup", { profileId, keep: 3 }),
+              t("profileInfo.engine.backupDone"),
+            )
+          }
+        >
+          {t("profileInfo.engine.backup")}
+        </Button>
+        <Button
+          variant="soft"
+          size="sm"
+          disabled={isRunning || busy !== null || !latest}
+          onClick={() =>
+            latest &&
+            void run(
+              "restore",
+              () =>
+                invoke("profile_restore_backup", {
+                  profileId,
+                  backupDir: latest.dir,
+                }),
+              t("profileInfo.engine.restoreDone"),
+            )
+          }
+        >
+          {t("profileInfo.engine.restore")}
+        </Button>
+        <Button
+          variant="soft"
+          size="sm"
+          disabled={isRunning || busy !== null}
+          onClick={() =>
+            void run(
+              "migrate",
+              () =>
+                invoke("profile_migrate_copy", {
+                  profileId,
+                  targetVersion: activeVersion ?? profileVersion,
+                }),
+              t("profileInfo.engine.migrateDone"),
+            )
+          }
+        >
+          {t("profileInfo.engine.migrate")}
+        </Button>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {latest
+          ? t("profileInfo.engine.latestBackup", {
+              version: latest.record.engine_version,
+              count: backups.length,
+            })
+          : t("profileInfo.engine.noBackup")}
+      </p>
+    </div>
+  );
+}
+
 interface ProfileActivity {
   launches: number;
   run_seconds: number;
@@ -1616,6 +1768,14 @@ function ProfileInfoLayout({
                       isRunning={isRunning}
                     />
                   </div>
+                )}
+                {!isEphemeral && (
+                  <EngineDataCard
+                    profileId={profile.id}
+                    profileVersion={profile.version}
+                    isRunning={isRunning}
+                    t={t}
+                  />
                 )}
               </div>
             )}

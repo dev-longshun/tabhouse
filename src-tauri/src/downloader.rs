@@ -314,11 +314,47 @@ impl Downloader {
       .fetch_expected_archive_checksum(&download_url, browser_type.display_name(), version)
       .await?;
 
+    self
+      .download_verified_archive(
+        browser_type,
+        version,
+        &download_url,
+        file_path,
+        &expected_sha256,
+        cancel_token,
+      )
+      .await
+  }
+
+  async fn download_verified_archive(
+    &self,
+    browser_type: BrowserType,
+    version: &str,
+    download_url: &str,
+    file_path: PathBuf,
+    expected_sha256: &str,
+    cancel_token: Option<&CancellationToken>,
+  ) -> Result<PathBuf, Box<dyn std::error::Error + Send + Sync>> {
+    if cancel_token.is_some_and(CancellationToken::is_cancelled) {
+      return Err("Download cancelled".into());
+    }
+    if file_path.is_file()
+      && archive_checksum(&file_path)
+        .await?
+        .eq_ignore_ascii_case(expected_sha256)
+    {
+      log::info!(
+        "Reusing verified browser archive browser={} version={version}",
+        browser_type.as_str()
+      );
+      return Ok(file_path);
+    }
+
     let file_path = self
       .stream_download(
         browser_type.clone(),
         version,
-        &download_url,
+        download_url,
         file_path,
         cancel_token,
       )
@@ -342,7 +378,7 @@ impl Downloader {
     );
     verify_archive_checksum(
       &file_path,
-      &expected_sha256,
+      expected_sha256,
       browser_type.display_name(),
       version,
     )
@@ -905,29 +941,14 @@ impl Downloader {
           // Do not remove the archive here. We keep it until verification succeeds.
         }
         Err(e) => {
-          // Delete the corrupt/invalid archive so a fresh download happens next time
-          if download_path.exists() {
-            let _ = std::fs::remove_file(&download_path);
-          }
-
           let _ = self.registry.remove_browser(&browser_str, &version);
           let _ = self.registry.save();
 
-          // Emit error stage so the UI shows a toast
-          let progress = DownloadProgress {
-            browser: browser_str.clone(),
-            version: version.clone(),
-            downloaded_bytes: 0,
-            total_bytes: None,
-            percentage: 0.0,
-            speed_bytes_per_sec: 0.0,
-            eta_seconds: None,
-            stage: "error".to_string(),
-            error: None,
-          };
+          let failure = extraction_failure(&e.to_string());
+          let progress = DownloadProgress::failed(&browser_str, &version, Some(failure.clone()));
           let _ = events::emit("download-progress", &progress);
 
-          return Err(format!("Failed to extract browser: {e}").into());
+          return Err(failure.into());
         }
       }
 
@@ -1129,6 +1150,31 @@ fn asset_filename_from_url(url: &str) -> &str {
   url[..url_path_end(url)].rsplit('/').next().unwrap_or("")
 }
 
+fn extraction_failure(detail: &str) -> String {
+  serde_json::json!({
+    "code": "BROWSER_EXTRACTION_FAILED",
+    "params": { "detail": crate::log_redaction::text(detail) }
+  })
+  .to_string()
+}
+
+pub(crate) fn should_retry_browser_download(error: &str) -> bool {
+  !crate::system_proxy::is_unreachable_error(error)
+    && !serde_json::from_str::<serde_json::Value>(error)
+      .is_ok_and(|value| value["code"] == "BROWSER_EXTRACTION_FAILED")
+}
+
+async fn archive_checksum(
+  file_path: &Path,
+) -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
+  let hash_path = file_path.to_path_buf();
+  tokio::task::spawn_blocking(move || crate::checksum::sha256_file(&hash_path))
+    .await
+    .map_err(|error| -> Box<dyn std::error::Error + Send + Sync> {
+      format!("Checksum task failed: {error}").into()
+    })?
+}
+
 /// Compare the finished archive against the digest published beside it. A
 /// mismatch means the bytes on disk are not the asset the manifest promised,
 /// so the file is deleted instead of being handed to the extractor.
@@ -1138,12 +1184,7 @@ async fn verify_archive_checksum(
   browser: &str,
   version: &str,
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-  let hash_path = file_path.to_path_buf();
-  let actual = tokio::task::spawn_blocking(move || crate::checksum::sha256_file(&hash_path))
-    .await
-    .map_err(|e| -> Box<dyn std::error::Error + Send + Sync> {
-      format!("Checksum task failed: {e}").into()
-    })??;
+  let actual = archive_checksum(file_path).await?;
 
   if actual.eq_ignore_ascii_case(expected) {
     log::debug!("Checksum verified browser={browser} version={version} sha256={actual}");
@@ -1274,6 +1315,91 @@ mod tests {
   use tempfile::TempDir;
   use wiremock::matchers::{method, path};
   use wiremock::{Mock, MockServer, ResponseTemplate};
+
+  #[tokio::test]
+  async fn a_verified_archive_is_reused_without_requesting_the_asset() {
+    let server = MockServer::start().await;
+    let downloader = Downloader::new_for_test();
+    let directory = TempDir::new().unwrap();
+    let archive = directory.path().join("browser.zip");
+    std::fs::write(&archive, ARCHIVE_BODY).unwrap();
+    let digest = crate::checksum::sha256_file(&archive).unwrap();
+    Mock::given(method("GET"))
+      .respond_with(ResponseTemplate::new(500))
+      .expect(0)
+      .mount(&server)
+      .await;
+
+    for _ in 0..2 {
+      let reused = downloader
+        .download_verified_archive(
+          BrowserType::Wayfern,
+          "148.0.7778.215",
+          &format!("{}/browser.zip", server.uri()),
+          archive.clone(),
+          &digest.to_ascii_uppercase(),
+          None,
+        )
+        .await
+        .unwrap();
+      assert_eq!(reused, archive);
+      assert_eq!(std::fs::read(&archive).unwrap(), ARCHIVE_BODY);
+    }
+  }
+
+  #[tokio::test]
+  async fn an_unverified_partial_archive_is_resumed_and_verified() {
+    let server = MockServer::start().await;
+    let downloader = Downloader::new_for_test();
+    let directory = TempDir::new().unwrap();
+    let archive = directory.path().join("browser.zip");
+    let digest = digest_of(ARCHIVE_BODY);
+    std::fs::write(&archive, &ARCHIVE_BODY[..4]).unwrap();
+    Mock::given(method("GET"))
+      .and(path("/browser.zip"))
+      .and(wiremock::matchers::header("Range", "bytes=4-"))
+      .respond_with(
+        ResponseTemplate::new(206)
+          .insert_header(
+            "Content-Range",
+            format!("bytes 4-{}/{}", ARCHIVE_BODY.len() - 1, ARCHIVE_BODY.len()),
+          )
+          .set_body_bytes(&ARCHIVE_BODY[4..]),
+      )
+      .expect(1)
+      .mount(&server)
+      .await;
+    downloader
+      .download_verified_archive(
+        BrowserType::Wayfern,
+        "148.0.7778.215",
+        &format!("{}/browser.zip", server.uri()),
+        archive.clone(),
+        &digest,
+        None,
+      )
+      .await
+      .unwrap();
+    assert_eq!(std::fs::read(&archive).unwrap(), ARCHIVE_BODY);
+  }
+
+  #[test]
+  fn extraction_errors_reach_the_ui_and_stop_automatic_retries() {
+    let failure = extraction_failure("hdiutil: attach failed - 权限被拒绝");
+    let progress = DownloadProgress::failed("wayfern", "148", Some(failure.clone()));
+    assert_eq!(progress.error, Some(failure.clone()));
+    let parsed: serde_json::Value = serde_json::from_str(&failure).unwrap();
+    assert_eq!(parsed["code"], "BROWSER_EXTRACTION_FAILED");
+    assert!(parsed["params"]["detail"]
+      .as_str()
+      .unwrap()
+      .contains("权限被拒绝"));
+    assert!(!should_retry_browser_download(&failure));
+    assert!(!should_retry_browser_download(&crate::backend_error(
+      "SYSTEM_PROXY_UNREACHABLE"
+    )));
+    assert!(should_retry_browser_download("connection timed out"));
+  }
 
   #[test]
   fn a_failed_event_carries_a_code_never_raw_text() {

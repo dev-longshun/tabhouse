@@ -279,6 +279,8 @@ impl DownloadedBrowsersRegistry {
       }
     };
 
+    let protected_managed = crate::engine_lifecycle::protected_managed_versions();
+
     // Collect all downloaded browsers that are not in active profiles
     let mut to_remove = Vec::new();
     {
@@ -286,6 +288,11 @@ impl DownloadedBrowsersRegistry {
       for (browser, versions) in &data.browsers {
         for version in versions.keys() {
           let browser_version = (browser.clone(), version.clone());
+
+          if browser == "wayfern" && protected_managed.contains(version) {
+            log::debug!("Keeping browser={browser} version={version} reason=managed_engine");
+            continue;
+          }
 
           // Don't remove if it's used by any active profile
           if active_set.contains(&browser_version) {
@@ -1622,7 +1629,9 @@ pub async fn ensure_active_browsers_downloaded(
     const MAX_ATTEMPTS: u32 = 3;
     const ATTEMPT_STALL: std::time::Duration = std::time::Duration::from_secs(600);
     let mut succeeded = false;
+    let mut attempts = 0;
     for attempt in 1..=MAX_ATTEMPTS {
+      attempts = attempt;
       let result = crate::downloader::unless_stalled(
         crate::downloader::download_browser(
           app_handle.clone(),
@@ -1642,8 +1651,7 @@ pub async fn ensure_active_browsers_downloaded(
           break;
         }
         Some(Err(e)) => {
-          // A proxy setting stays wrong until the user changes it.
-          if crate::system_proxy::is_unreachable_error(&e.to_string()) {
+          if !crate::downloader::should_retry_browser_download(&e.to_string()) {
             break;
           }
         }
@@ -1673,7 +1681,7 @@ pub async fn ensure_active_browsers_downloaded(
       // Do NOT abort the whole routine: continue with remaining browsers
       // still gets its chance even though this one failed/timed out.
       log::error!(
-        "Browser auto-download gave up browser={browser} version={version} attempts={MAX_ATTEMPTS}"
+        "Browser auto-download gave up browser={browser} version={version} attempts={attempts}"
       );
     }
   }
