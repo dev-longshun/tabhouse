@@ -300,6 +300,23 @@
     },
     "network": {
       "title": "네트워크"
+    },
+    "engine": {
+      "title": "Managed engine",
+      "host": "Host {{arch}} · macOS {{os}} · App {{app}} · sidecar {{sidecar}}",
+      "loading": "Reading installed engines…",
+      "refresh": "Refresh",
+      "empty": "No managed engine is installed yet.",
+      "active": "Active",
+      "verified": "Manifest, files and bundle signature verified.",
+      "activate": "Activate",
+      "previous": "Previous version {{version}}",
+      "rollback": "Roll back",
+      "rollbackDescription": "Switch back to the previous verified engine. Profiles stay bound to their own version until migrated.",
+      "chooseCandidate": "Choose a verified engine candidate folder",
+      "installTitle": "Install a candidate",
+      "installDescription": "Preflights the signed manifest, file hashes, bundle signature and host compatibility before installing atomically.",
+      "install": "Install candidate…"
     }
   },
   "header": {
@@ -1794,6 +1811,20 @@
       "copyPort": "포트 복사",
       "copyWsUrl": "WebSocket URL 복사",
       "copyCode": "{{tool}} 코드 복사"
+    },
+    "engine": {
+      "title": "Engine binding & backups",
+      "binding": "Bound to engine {{version}} (data format {{format}}).",
+      "unbound": "No engine binding yet; this profile currently runs on {{version}}.",
+      "blocked": "Launch is blocked until the profile is migrated to a compatible copy or restored.",
+      "backup": "Back up",
+      "restore": "Restore latest",
+      "migrate": "Migrate copy",
+      "backupDone": "Profile backed up",
+      "restoreDone": "Profile restored from backup",
+      "migrateDone": "Migrated copy created",
+      "latestBackup": "Latest backup: engine {{version}} · {{count}} kept",
+      "noBackup": "No backup yet. Stop the profile, then back it up before upgrading."
     }
   },
   "profileTransfer": {
@@ -2532,7 +2563,7 @@
       "downloadFailed": "{{browser}} {{version}} 다운로드 실패",
       "calculating": "계산 중...",
       "extractionFailed": "{{browser}} {{version}}: 압축 해제 실패",
-      "extractionFailedDescription": "손상된 파일이 삭제되었습니다. 다음 시도 시 다시 다운로드됩니다.",
+      "extractionFailedDescription": "압축 파일을 풀 수 없습니다. 오류를 확인한 후 다시 시도하세요.",
       "extracting": "브라우저 파일 압축 해제 중... 앱을 닫지 마세요.",
       "verifying": "브라우저 파일 확인 중...",
       "downloadingRolling": "롤링 릴리스 빌드 다운로드 중...",
@@ -2662,6 +2693,7 @@
     "importNoItems": "가져올 항목이 선택되지 않았습니다",
     "browserNotDownloaded": "{{browser}}의 다운로드된 버전이 없습니다. 먼저 다운로드한 후 가져오기를 다시 시도하세요.",
     "browserDownloadFailed": "다운로드에 실패했습니다. 연결을 확인한 후 다시 시도하세요.",
+    "browserExtractionFailed": "브라우저를 설치할 수 없습니다: {{detail}}. 검증된 압축 파일은 보관되며 재시도 시 다시 사용됩니다.",
     "archiveExtractionFailed": "아카이브 추출에 실패했습니다: {{detail}}",
     "unsupportedArchiveFormat": "지원되지 않는 아카이브 형식입니다. ZIP 아카이브만 지원됩니다.",
     "clearOnCloseUnavailable": "닫을 때 지우기는 임시 프로필이나 비밀번호로 보호된 프로필에서는 사용할 수 없습니다.",

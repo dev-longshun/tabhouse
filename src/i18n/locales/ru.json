@@ -302,6 +302,23 @@
     },
     "network": {
       "title": "Сеть"
+    },
+    "engine": {
+      "title": "Managed engine",
+      "host": "Host {{arch}} · macOS {{os}} · App {{app}} · sidecar {{sidecar}}",
+      "loading": "Reading installed engines…",
+      "refresh": "Refresh",
+      "empty": "No managed engine is installed yet.",
+      "active": "Active",
+      "verified": "Manifest, files and bundle signature verified.",
+      "activate": "Activate",
+      "previous": "Previous version {{version}}",
+      "rollback": "Roll back",
+      "rollbackDescription": "Switch back to the previous verified engine. Profiles stay bound to their own version until migrated.",
+      "chooseCandidate": "Choose a verified engine candidate folder",
+      "installTitle": "Install a candidate",
+      "installDescription": "Preflights the signed manifest, file hashes, bundle signature and host compatibility before installing atomically.",
+      "install": "Install candidate…"
     }
   },
   "header": {
@@ -1816,6 +1833,20 @@
       "copyPort": "Скопировать порт",
       "copyWsUrl": "Скопировать URL WebSocket",
       "copyCode": "Скопировать код {{tool}}"
+    },
+    "engine": {
+      "title": "Engine binding & backups",
+      "binding": "Bound to engine {{version}} (data format {{format}}).",
+      "unbound": "No engine binding yet; this profile currently runs on {{version}}.",
+      "blocked": "Launch is blocked until the profile is migrated to a compatible copy or restored.",
+      "backup": "Back up",
+      "restore": "Restore latest",
+      "migrate": "Migrate copy",
+      "backupDone": "Profile backed up",
+      "restoreDone": "Profile restored from backup",
+      "migrateDone": "Migrated copy created",
+      "latestBackup": "Latest backup: engine {{version}} · {{count}} kept",
+      "noBackup": "No backup yet. Stop the profile, then back it up before upgrading."
     }
   },
   "profileTransfer": {
@@ -2570,7 +2601,7 @@
       "downloadFailed": "Не удалось загрузить {{browser}} {{version}}",
       "calculating": "вычисление...",
       "extractionFailed": "{{browser}} {{version}}: ошибка распаковки",
-      "extractionFailedDescription": "Повреждённый файл удалён. Он будет повторно загружен при следующей попытке.",
+      "extractionFailedDescription": "Не удалось распаковать архив. Проверьте причину ошибки перед повторной попыткой.",
       "extracting": "Распаковка файлов браузера... Не закрывайте приложение.",
       "verifying": "Проверка файлов браузера...",
       "downloadingRolling": "Загрузка rolling release сборки...",
@@ -2700,6 +2731,7 @@
     "importNoItems": "Ничего не выбрано для импорта",
     "browserNotDownloaded": "Нет загруженной версии {{browser}}. Сначала загрузите её, затем повторите импорт.",
     "browserDownloadFailed": "Не удалось загрузить. Проверьте подключение и повторите попытку.",
+    "browserExtractionFailed": "Не удалось установить браузер: {{detail}}. Проверенный архив сохранён и будет использован при повторной попытке.",
     "archiveExtractionFailed": "Не удалось распаковать архив: {{detail}}",
     "unsupportedArchiveFormat": "Неподдерживаемый формат архива. Поддерживаются только ZIP-архивы.",
     "clearOnCloseUnavailable": "Очистка при закрытии недоступна для эфемерных и защищённых паролем профилей.",

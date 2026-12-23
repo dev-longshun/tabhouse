@@ -300,6 +300,23 @@
     },
     "network": {
       "title": "Network"
+    },
+    "engine": {
+      "title": "Managed engine",
+      "host": "Host {{arch}} · macOS {{os}} · App {{app}} · sidecar {{sidecar}}",
+      "loading": "Reading installed engines…",
+      "refresh": "Refresh",
+      "empty": "No managed engine is installed yet.",
+      "active": "Active",
+      "verified": "Manifest, files and bundle signature verified.",
+      "activate": "Activate",
+      "previous": "Previous version {{version}}",
+      "rollback": "Roll back",
+      "rollbackDescription": "Switch back to the previous verified engine. Profiles stay bound to their own version until migrated.",
+      "chooseCandidate": "Choose a verified engine candidate folder",
+      "installTitle": "Install a candidate",
+      "installDescription": "Preflights the signed manifest, file hashes, bundle signature and host compatibility before installing atomically.",
+      "install": "Install candidate…"
     }
   },
   "header": {
@@ -1794,6 +1811,20 @@
       "copyPort": "Copy port",
       "copyWsUrl": "Copy WebSocket URL",
       "copyCode": "Copy {{tool}} code"
+    },
+    "engine": {
+      "title": "Engine binding & backups",
+      "binding": "Bound to engine {{version}} (data format {{format}}).",
+      "unbound": "No engine binding yet; this profile currently runs on {{version}}.",
+      "blocked": "Launch is blocked until the profile is migrated to a compatible copy or restored.",
+      "backup": "Back up",
+      "restore": "Restore latest",
+      "migrate": "Migrate copy",
+      "backupDone": "Profile backed up",
+      "restoreDone": "Profile restored from backup",
+      "migrateDone": "Migrated copy created",
+      "latestBackup": "Latest backup: engine {{version}} · {{count}} kept",
+      "noBackup": "No backup yet. Stop the profile, then back it up before upgrading."
     }
   },
   "profileTransfer": {
@@ -2532,7 +2563,7 @@
       "downloadFailed": "Could not download {{browser}} {{version}}",
       "calculating": "calculating...",
       "extractionFailed": "{{browser}} {{version}}: extraction failed",
-      "extractionFailedDescription": "The corrupt file was deleted. It will be re-downloaded on next attempt.",
+      "extractionFailedDescription": "The archive could not be extracted. Check the error before retrying.",
       "extracting": "Extracting browser files... Do not close the app.",
       "verifying": "Verifying browser files...",
       "downloadingRolling": "Downloading rolling release build...",
@@ -2662,6 +2693,7 @@
     "importNoItems": "Nothing selected to import",
     "browserNotDownloaded": "No downloaded version of {{browser}} is available. Download it first, then retry the import.",
     "browserDownloadFailed": "The download failed. Check the connection, then try again.",
+    "browserExtractionFailed": "Could not install the browser: {{detail}}. The verified archive was kept; retry will reuse it.",
     "archiveExtractionFailed": "Could not extract the archive: {{detail}}",
     "unsupportedArchiveFormat": "Unsupported archive format. Only ZIP archives are supported.",
     "clearOnCloseUnavailable": "Clear-on-close isn't available for ephemeral or password-protected profiles.",

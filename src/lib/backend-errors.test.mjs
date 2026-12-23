@@ -80,6 +80,19 @@ function translatorFor(bundle, locale) {
   };
 }
 
+test("browser extraction failures preserve the cause in every locale", () => {
+  for (const [locale, bundle] of localeFiles()) {
+    const detail = "hdiutil: attach failed - 权限被拒绝";
+    const rendered = translateBackendError(
+      translatorFor(bundle, locale),
+      JSON.stringify({ code: "BROWSER_EXTRACTION_FAILED", params: { detail } }),
+    );
+    assert.ok(rendered.includes(detail), locale);
+    assert.ok(!rendered.includes("BROWSER_EXTRACTION_FAILED"), locale);
+    assert.ok(!rendered.includes("{{detail}}"), locale);
+  }
+});
+
 test("every remote MCP error code resolves to a sentence in every locale", () => {
   const locales = localeFiles();
   assert.ok(locales.length >= 10, "expected at least ten locale files");

@@ -300,6 +300,23 @@
     },
     "network": {
       "title": "网络"
+    },
+    "engine": {
+      "title": "受管内核",
+      "host": "宿主 {{arch}} · macOS {{os}} · App {{app}} · sidecar {{sidecar}}",
+      "loading": "正在读取已安装的内核…",
+      "refresh": "刷新",
+      "empty": "尚未安装受管内核。",
+      "active": "当前使用",
+      "verified": "清单、文件与内核签名均已校验。",
+      "activate": "启用",
+      "previous": "上一版本 {{version}}",
+      "rollback": "回滚",
+      "rollbackDescription": "切回上一已校验内核。Profile 在迁移前仍绑定各自版本。",
+      "chooseCandidate": "选择已校验的内核候选目录",
+      "installTitle": "安装候选",
+      "installDescription": "安装前校验签名清单、文件哈希、内核签名和宿主兼容性，通过后原子安装。",
+      "install": "安装候选…"
     }
   },
   "header": {
@@ -1794,6 +1811,20 @@
       "copyPort": "复制端口",
       "copyWsUrl": "复制 WebSocket URL",
       "copyCode": "复制 {{tool}} 代码"
+    },
+    "engine": {
+      "title": "内核绑定与备份",
+      "binding": "绑定内核 {{version}}（数据格式 {{format}}）。",
+      "unbound": "尚未建立内核绑定；该 Profile 当前使用 {{version}}。",
+      "blocked": "启动已阻止，需迁移到兼容副本或从备份恢复。",
+      "backup": "备份",
+      "restore": "恢复最近备份",
+      "migrate": "迁移副本",
+      "backupDone": "Profile 已备份",
+      "restoreDone": "已从备份恢复 Profile",
+      "migrateDone": "已生成迁移副本",
+      "latestBackup": "最近备份：内核 {{version}} · 保留 {{count}} 份",
+      "noBackup": "尚无备份。升级前先停止 Profile 并备份。"
     }
   },
   "profileTransfer": {
@@ -2532,7 +2563,7 @@
       "downloadFailed": "下载 {{browser}} {{version}} 失败",
       "calculating": "计算中...",
       "extractionFailed": "{{browser}} {{version}}: 解压失败",
-      "extractionFailedDescription": "损坏的文件已删除。下次尝试时将重新下载。",
+      "extractionFailedDescription": "无法解压安装包。请检查错误原因后重试。",
       "extracting": "正在提取浏览器文件...不要关闭应用。",
       "verifying": "正在验证浏览器文件...",
       "downloadingRolling": "正在下载滚动发布版本...",
@@ -2662,6 +2693,7 @@
     "importNoItems": "未选择要导入的内容",
     "browserNotDownloaded": "没有已下载的 {{browser}} 版本。先下载，然后重试导入。",
     "browserDownloadFailed": "下载失败。检查网络连接后重试。",
+    "browserExtractionFailed": "浏览器安装失败：{{detail}}。已保留校验通过的安装包，重试将复用该文件。",
     "archiveExtractionFailed": "解压压缩包失败：{{detail}}",
     "unsupportedArchiveFormat": "不支持的压缩包格式。仅支持 ZIP 压缩包。",
     "clearOnCloseUnavailable": "关闭时清除功能不适用于临时配置文件或受密码保护的配置文件。",

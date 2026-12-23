@@ -300,6 +300,23 @@
     },
     "network": {
       "title": "Mạng"
+    },
+    "engine": {
+      "title": "Managed engine",
+      "host": "Host {{arch}} · macOS {{os}} · App {{app}} · sidecar {{sidecar}}",
+      "loading": "Reading installed engines…",
+      "refresh": "Refresh",
+      "empty": "No managed engine is installed yet.",
+      "active": "Active",
+      "verified": "Manifest, files and bundle signature verified.",
+      "activate": "Activate",
+      "previous": "Previous version {{version}}",
+      "rollback": "Roll back",
+      "rollbackDescription": "Switch back to the previous verified engine. Profiles stay bound to their own version until migrated.",
+      "chooseCandidate": "Choose a verified engine candidate folder",
+      "installTitle": "Install a candidate",
+      "installDescription": "Preflights the signed manifest, file hashes, bundle signature and host compatibility before installing atomically.",
+      "install": "Install candidate…"
     }
   },
   "header": {
@@ -1794,6 +1811,20 @@
       "copyPort": "Sao chép cổng",
       "copyWsUrl": "Sao chép URL WebSocket",
       "copyCode": "Sao chép mã {{tool}}"
+    },
+    "engine": {
+      "title": "Engine binding & backups",
+      "binding": "Bound to engine {{version}} (data format {{format}}).",
+      "unbound": "No engine binding yet; this profile currently runs on {{version}}.",
+      "blocked": "Launch is blocked until the profile is migrated to a compatible copy or restored.",
+      "backup": "Back up",
+      "restore": "Restore latest",
+      "migrate": "Migrate copy",
+      "backupDone": "Profile backed up",
+      "restoreDone": "Profile restored from backup",
+      "migrateDone": "Migrated copy created",
+      "latestBackup": "Latest backup: engine {{version}} · {{count}} kept",
+      "noBackup": "No backup yet. Stop the profile, then back it up before upgrading."
     }
   },
   "profileTransfer": {
@@ -2532,7 +2563,7 @@
       "downloadFailed": "Tải xuống {{browser}} {{version}} thất bại",
       "calculating": "đang tính...",
       "extractionFailed": "{{browser}} {{version}}: giải nén thất bại",
-      "extractionFailedDescription": "Tệp hỏng đã bị xóa. Sẽ được tải lại trong lần thử tiếp theo.",
+      "extractionFailedDescription": "Không thể giải nén tệp. Hãy kiểm tra lỗi trước khi thử lại.",
       "extracting": "Đang giải nén tệp trình duyệt... Không đóng ứng dụng.",
       "verifying": "Đang xác minh tệp trình duyệt...",
       "downloadingRolling": "Đang tải bản phát hành rolling...",
@@ -2662,6 +2693,7 @@
     "importNoItems": "Chưa chọn mục nào để nhập",
     "browserNotDownloaded": "Không có phiên bản {{browser}} nào đã tải xuống. Hãy tải xuống trước, sau đó thử nhập lại.",
     "browserDownloadFailed": "Tải xuống thất bại. Hãy kiểm tra kết nối rồi thử lại.",
+    "browserExtractionFailed": "Không thể cài đặt trình duyệt: {{detail}}. Tệp đã xác minh được giữ lại và sẽ được dùng lại khi thử lại.",
     "archiveExtractionFailed": "Không thể giải nén tệp: {{detail}}",
     "unsupportedArchiveFormat": "Định dạng tệp nén không được hỗ trợ. Chỉ hỗ trợ tệp ZIP.",
     "clearOnCloseUnavailable": "Tính năng xóa khi đóng không khả dụng với hồ sơ tạm thời hoặc hồ sơ được bảo vệ bằng mật khẩu.",

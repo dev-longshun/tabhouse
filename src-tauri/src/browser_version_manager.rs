@@ -191,6 +191,13 @@ impl BrowserVersionManager {
       return Err(format!("Unsupported browser: {browser}").into());
     }
 
+    #[cfg(target_os = "macos")]
+    if let Some(active) = crate::engine_lifecycle::active_managed_engine_version() {
+      return Ok(BrowserReleaseTypes {
+        stable: Some(active),
+      });
+    }
+
     // Only trust an unexpired cache. A stale entry can point at a version that
     // is no longer published — the downloader rejects such requests, so serving
     // it here would make every download started from this list fail.
