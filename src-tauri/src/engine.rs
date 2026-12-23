@@ -141,19 +141,54 @@ fn user_agent(os: &str, major: &str) -> String {
   )
 }
 
-/// CPU core counts real machines of each OS report, most common first.
-fn core_choices(os: &str) -> &'static [u32] {
-  match os {
-    "macos" => &[8, 10, 12, 8, 10, 14],
-    _ => &[8, 12, 16, 4, 6, 20],
-  }
+/// CPU core counts real Windows/Linux machines report, paired with coherent memory.
+fn non_mac_hardware_choices() -> &'static [(u32, u32)] {
+  &[(8, 16), (12, 16), (16, 32), (4, 8), (6, 16), (20, 32)]
 }
 
 /// A new device for `os` on engine `version`.
+///
+/// On macOS, hardware parameters (`hardwareConcurrency`, `deviceMemory`, GPU/WebGL
+/// profile and default Retina screen geometry) are drawn together from the
+/// authentic Apple Silicon Mac SKU catalog (`mac_sku::MAC_SILICON_SKUS`) and
+/// persisted so future launches keep the exact same coherent machine identity.
 pub fn generate_device(os: &str, version: &str) -> Value {
   let seed: u32 = rand::random::<u32>().max(1);
-  let cores = core_choices(os);
+  generate_device_with_seed(os, version, seed)
+}
+
+pub fn generate_device_with_seed(os: &str, version: &str, seed: u32) -> Value {
+  let seed = seed.max(1);
   let major = version.split('.').next().unwrap_or("148");
+  if os.eq_ignore_ascii_case("macos") {
+    let sku = crate::mac_sku::select_mac_sku_for_seed(seed);
+    return json!({
+      "engine": ENGINE_NAME,
+      "seed": seed,
+      "operatingSystem": os,
+      "platform": navigator_platform(os),
+      "brand": "Chrome",
+      "userAgent": user_agent(os, major),
+      "hardwareSku": sku.id,
+      "hardwareModel": sku.model,
+      "hardwareChip": sku.chip,
+      "gpuProfile": sku.gpu_slug,
+      "hardwareConcurrency": sku.hardware_concurrency,
+      "unifiedMemoryGb": sku.unified_memory_gb,
+      "deviceMemory": sku.device_memory,
+      "webglVendor": sku.webgl_vendor(),
+      "webglRenderer": sku.webgl_renderer(),
+      "webglMaxSamples": sku.webgl_max_samples,
+      "screenWidth": sku.screen_width,
+      "screenHeight": sku.screen_height,
+      "devicePixelRatio": sku.device_pixel_ratio,
+      // New devices draw canvas as this Mac does; see `canvas_noise`.
+      "canvasNoise": false,
+    });
+  }
+
+  let choices = non_mac_hardware_choices();
+  let (cores, memory) = choices[(seed as usize) % choices.len()];
   json!({
     "engine": ENGINE_NAME,
     "seed": seed,
@@ -161,7 +196,8 @@ pub fn generate_device(os: &str, version: &str) -> Value {
     "platform": navigator_platform(os),
     "brand": "Chrome",
     "userAgent": user_agent(os, major),
-    "hardwareConcurrency": cores[(seed as usize) % cores.len()],
+    "hardwareConcurrency": cores,
+    "deviceMemory": memory,
     // New devices draw canvas as this Mac does; see `canvas_noise`.
     "canvasNoise": false,
   })
@@ -215,6 +251,22 @@ pub fn launch_switches(device: &Map<String, Value>, config_os: Option<&str>) -> 
   }
   if let Some(cores) = device.get("hardwareConcurrency").and_then(Value::as_u64) {
     args.push(format!("--fingerprint-hardware-concurrency={cores}"));
+  }
+  if let Some(memory) = device
+    .get("deviceMemory")
+    .and_then(|v| v.as_u64().or_else(|| v.as_f64().map(|f| f.round() as u64)))
+    .filter(|&m| m > 0)
+  {
+    let bucket = crate::mac_sku::approximate_device_memory_gb(memory.min(u32::MAX as u64) as u32);
+    args.push(format!("--fingerprint-device-memory={bucket}"));
+  }
+  if let Some(gpu_profile) = str_field(device, "gpuProfile") {
+    if crate::mac_sku::is_known_gpu_slug(gpu_profile) {
+      args.push(format!(
+        "--fingerprint-gpu={}",
+        gpu_profile.to_ascii_lowercase()
+      ));
+    }
   }
   if !canvas_noise(device) {
     args.push("--disable-spoofing=canvas".to_string());
@@ -510,5 +562,84 @@ mod tests {
   fn a_device_without_a_seed_adds_no_switches() {
     let device = json!({ "platform": "MacIntel" });
     assert!(launch_switches(device.as_object().unwrap(), None).is_empty());
+  }
+
+  #[test]
+  fn a_new_macos_device_binds_an_official_mac_sku_and_emits_linked_switches() {
+    for seed in [1u32, 42, 230335, 999999, 2649310589] {
+      let device = generate_device_with_seed("macos", "159.0.8154.59", seed);
+      let obj = device.as_object().unwrap();
+      let sku_id = obj["hardwareSku"].as_str().expect("hardwareSku persisted");
+      let sku = crate::mac_sku::find_mac_sku(sku_id).expect("SKU exists in catalog");
+      assert_eq!(
+        obj["hardwareConcurrency"].as_u64(),
+        Some(sku.hardware_concurrency as u64)
+      );
+      assert_eq!(
+        obj["unifiedMemoryGb"].as_u64(),
+        Some(sku.unified_memory_gb as u64)
+      );
+      assert_eq!(obj["deviceMemory"].as_u64(), Some(sku.device_memory as u64));
+      assert_eq!(obj["gpuProfile"].as_str(), Some(sku.gpu_slug));
+      assert_eq!(obj["webglVendor"].as_str(), Some("Google Inc. (Apple)"));
+      assert_eq!(
+        obj["webglRenderer"].as_str(),
+        Some(sku.webgl_renderer().as_str())
+      );
+      assert_eq!(
+        obj["webglMaxSamples"].as_u64(),
+        Some(sku.webgl_max_samples as u64)
+      );
+      assert_eq!(obj["screenWidth"].as_u64(), Some(sku.screen_width as u64));
+      assert_eq!(obj["screenHeight"].as_u64(), Some(sku.screen_height as u64));
+      assert_eq!(
+        obj["devicePixelRatio"].as_u64(),
+        Some(sku.device_pixel_ratio as u64)
+      );
+
+      let args = launch_switches(obj, None);
+      assert!(args.contains(&format!(
+        "--fingerprint-hardware-concurrency={}",
+        sku.hardware_concurrency
+      )));
+      assert!(args.contains(&format!(
+        "--fingerprint-device-memory={}",
+        sku.device_memory
+      )));
+      assert!(args.contains(&format!("--fingerprint-gpu={}", sku.gpu_slug)));
+      assert!(args.contains(&"--disable-spoofing=canvas".to_string()));
+    }
+  }
+
+  #[test]
+  fn a_legacy_device_without_sku_fields_does_not_emit_memory_or_gpu_switches() {
+    let legacy = json!({
+      "engine": ENGINE_NAME,
+      "seed": 123456,
+      "operatingSystem": "macos",
+      "hardwareConcurrency": 10,
+      "canvasNoise": false
+    });
+    let args = launch_switches(legacy.as_object().unwrap(), None);
+    assert!(args.contains(&"--fingerprint=123456".to_string()));
+    assert!(args.contains(&"--fingerprint-hardware-concurrency=10".to_string()));
+    assert!(!args
+      .iter()
+      .any(|a| a.starts_with("--fingerprint-device-memory=")));
+    assert!(!args.iter().any(|a| a.starts_with("--fingerprint-gpu=")));
+  }
+
+  #[test]
+  fn device_memory_switch_quantizes_non_power_of_two_values() {
+    let device = json!({
+      "seed": 42,
+      "operatingSystem": "macos",
+      "deviceMemory": 24,
+      "gpuProfile": "apple-m4-pro",
+      "canvasNoise": false
+    });
+    let args = launch_switches(device.as_object().unwrap(), None);
+    assert!(args.contains(&"--fingerprint-device-memory=16".to_string()));
+    assert!(args.contains(&"--fingerprint-gpu=apple-m4-pro".to_string()));
   }
 }

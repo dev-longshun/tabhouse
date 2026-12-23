@@ -1,6 +1,6 @@
 # 任务档案：Tabhouse 自维护 Mac 内核首版
 
-更新：2026-12-23 10:25。#230、#231、#235、#335、#343、#344、#363（含本地合并回 `main` `55beb9b9`）均已完成；#364 已在隔离版宿主与独立测试根上完成公证发布态 `159.0.8154.59` 内核的新开配置业务与风控验收（IPFoxy 匹配地区住宅代理 + 全套 Claude/GPT/Cloudflare/Turnstile/指纹检测站 + 国内创作者平台 B站/抖音非登录态访问 + 重启持久化 + 本地 API/MCP/CDP 自动化），并定位修复了 Chromium 159 macOS 自定义 `--user-data-dir` 下 `v11`（salt `pepper` / 1003 次 PBKDF2）Cookie 导致宿主 `cookie_health` 误报与离线解密失败的根因。生产配置、真实 Profile、seed、Cookie 未改；未推送或打标签发布。
+更新：2026-12-23 12:40。#230、#231、#235、#335、#343、#344、#363、#364 均已完成；#367 已落地真实 Apple Silicon Mac 官方选配 SKU 档位表（46 档覆盖 M1–M5 及 Base/Pro/Max），完成宿主持久化生成/启动参数联动与 Chromium 159 内核 `deviceMemory` / HTTP Client Hints / WebGL / WebGPU 硬件声明同步改造，导出新补丁 `patches/159-stage367-mac-sku-r1`（705 文件，fuzz-0 重放通过）并构建独立发布态候选 `artifacts/engine-159-stage367-r1`，在隔离宿主多配置、跨线程、重启与本地/外部指纹基准（CreepJS、Pixelscan、Iphey、BrowserScan）下全部通过且无新增异常。生产配置、真实 Profile、seed、Cookie 未改；未推送或打标签发布。
 
 ## #231 最终候选与交接（2026-12-16 00:40）
 
@@ -884,3 +884,47 @@ bash /Volumes/TabhouseBuild/tabhouse-engine/scripts/run-recorded.sh final-rust-u
 | `cargo fmt --check`、`cargo clippy --all-targets --all-features -- -D warnings -D clippy::all`、`pnpm lint:js`、`typos .`、`git diff --check` | 0 | 全通过 |
 | 隔离 HOME `cargo test --lib`（去代理环境） | 101 | 2065 passed / 1 failed（既有 TUN 环境 `dialer::tests::a_real_unreachable_first_address_does_not_use_the_whole_limit`）/ 6 ignored |
 | 前端/脚本单测套件（除既有 `test:xray-packaging` 外全部套件） | 0 | 全通过 |
+
+## #367 真实 Mac 官网 SKU 档位表与硬件参数联动（2026-12-23）
+
+### 目标与设计
+
+- 解决此前 macOS 新建配置中 CPU 核数（宿主独立抽 `[8,10,12,8,10,14]`）、内存（内核 `fingerprint % 3` 盲抽 `{8,16,32}`）与 GPU（直接暴露本机 `Apple M5`）各自割裂、拼出 Apple 官网不存在机器（如 `Apple M5 + 8核 + 8GB` 或 `14核 + 8GB`）的问题。
+- **宿主 SKU 档位表与持久化**：
+  - 新增 `src-tauri/src/mac_sku.rs`（注册于 `src-tauri/src/lib.rs`），定义 **46 档** Apple 官网真实在售/曾售 Apple Silicon MacBook SKU，完整覆盖 **M1 / M2 / M3 / M4 / M5 × Base / Pro / Max** 共 15 款芯片；每档绑定 `hardwareSku`、`hardwareModel`、`hardwareChip`、`gpuProfile`（`apple-m1`..`apple-m5-max`）、`hardwareConcurrency`、`unifiedMemoryGb`、`deviceMemory`（精确按 Chromium 159 `ApproximatedDeviceMemory` 规则映射：`8→8`、`16/18/24→16`、`32/36/48/64→32`）、`webglVendor`、`webglRenderer`、`webglMaxSamples`（Apple7/8 M1–M2 为 `4`，Apple9/10 M3–M5 为 `8`）、`webgpu_atomic_vec2u_min_max`（Apple7 M1 为 `false`，Apple8–10 M2–M5 为 `true`）及默认 Retina 逻辑屏幕参数（`1440×900`/`1470×956`/`1512×982`/`1710×1107`/`1728×1117 @ 2x`）。
+  - 改造 `src-tauri/src/engine.rs` 与 `src/types.ts`：`generate_device("macos", ...)` 经 SplitMix32 加权抽签整套 SKU 并持久化所有硬件字段；`launch_switches` 新增传递 `--fingerprint-device-memory=<bucket>` 与 `--fingerprint-gpu=<slug>`；无这些字段的旧配置完全不传新开关，不静默改写旧配置身份。
+- **Chromium 159 内核硬件声明同步改造**（基于 `patches/159-stage343-fp-fix-r1`，同一 `feb46ee808abee961e9321277b70b55697d3f8ad` / V8 `f2f87d7723b08e31fde6cca9148937ce907309cf`）：
+  - `components/ungoogled/ungoogled_switches.{h,cc}`、`content/browser/renderer_host/render_process_host_impl.cc`：新增并透传 `--fingerprint-device-memory` 与 `--fingerprint-gpu`，新增 `switches::GetFingerprintDeviceMemoryGB()`（量化至桌面 `{2, 4, 8, 16, 32}`）。
+  - `third_party/blink/renderer/core/frame/navigator_device_memory.cc`、`content/browser/client_hints/client_hints.cc`、`third_party/blink/renderer/core/loader/frame_fetch_context.cc`：移除 `fingerprint % 3` 盲抽逻辑；有 `--fingerprint-device-memory` 时在主线程、`WorkerNavigator` 与 HTTP `Sec-CH-Device-Memory` / `Device-Memory` Client Hints 全链路返回同一值，未传时回落原生 `ApproximatedDeviceMemory`（保护旧配置）。
+  - `third_party/blink/renderer/core/frame/navigator_concurrent_hardware.cc`：改用非抛异常的 `base::StringToUint`/`StringToUint64` 解析参数。
+  - `components/ungoogled/webgl_config_data.h`、`third_party/blink/renderer/modules/webgl/webgl_fingerprint.{h,cc}`、`webgl2_rendering_context_base.cc`：将原 2 组旧 macOS GPU 表替换为 15 款 Apple Silicon 真实 ANGLE Metal 配置表（修正原 `Apple M4` 的 `MAX_SAMPLES=4` 为 `8`）；当显式传入 `--fingerprint-gpu=<slug>` 时即便是同平台 macOS 也按对应 SKU 声明 WebGL1/2 渲染器与参数上限，并同步裁剪 `getInternalformatParameter(..., GL_SAMPLES)` 使其不大于 `MAX_SAMPLES`；未传 `--fingerprint-gpu` 时保留 #343 原生直通。
+  - `third_party/blink/renderer/modules/webgpu/gpu_adapter.cc`：按 `GetActiveMacGpuProfileFromCommandLine()` 对齐 WebGPU `GPUAdapter` 特性（M1/Apple7 隐藏 `atomic-vec2u-min-max`，M2–M5 保留）与开发者模式 `description_`，消除 WebGL 与 WebGPU 在主线程/Worker 中的硬件矛盾。
+  - 屏幕尺寸说明：SKU 已将默认 Retina 逻辑屏幕与缩放比持久化进配置档案，但本阶段不强行伪造 `screen.width/height`（避免与实际 macOS 窗口/CSS media 冲突，留待 #368 评估窗口/屏幕差异化策略）。
+
+### 补丁、候选产物与隔离验证
+
+- **补丁导出**：`patches/159-stage367-mac-sku-r1/`（705 文件，SHA256 `5be6cd3bad2b04124627103d16cf424b97e22ed4cbae4d6f592c5a4d6eea0c38`），fuzz-0 干净重放 `all_target_bytes_equal=true`（`logs/20261223-105819-engine367-export-port.Lgma9S` exit 0），`apply-ported-source.py` 705 文件哈希核验通过（`logs/20261223-105848-engine367-apply-verify.ZTLUaC` exit 0）；`inputs/manifest.json` 已更新指向该补丁。
+- **独立发布态构建与候选**：`out/TabhouseRelease` 增量编译 exit 0（`logs/20261223-105905-chromium-release-build.szDtiC`，2m41s）；本地 ad-hoc 签名与 `--version` 预检 exit 0（`logs/20261223-110204-engine367-release-sign.WZitXt`，顺手修复 `sign-engine-release.py` 在 `--ad-hoc` 模式下仍加 Hardened Runtime `library` 标志触发非平台 Team ID 校验的问题）；产物记录 `evidence/engine367-release-artifact.json` 与 Ed25519 签名候选 `artifacts/engine-159-stage367-r1`（489 文件 / 5 符号链接，`engine-manifest.json` SHA256 `6faa6aa07142658d5fc4e0657b70114884f10bdf05a4a2863b9ea1c1813fa470`；未走 Apple 公证，正式发布前公证留待阶段 3 统一进行）。
+- **隔离宿主多配置 SKU 验收**（`Tabhouse Stage 367.app` + 独立根 `test-runs/stage367-SitGCz`，脚本 `scripts/stage367-sku-verify.py`，日志 `logs/20261223-111101-stage367-sku-verify.HoaPp4` exit 0，证据 `test-runs/stage367-SitGCz/evidence/sku-verify-20261223-111102/result.json`）：
+  - 6 组新开持久化 macOS 配置分别抽中 `mba13-m2-8c-16g`（Apple M2 / 8c / 16GB / MSAA4）、`mbp16-m4max-16c-64g`（Apple M4 Max / 16c / 32GB / MSAA8）、`mbp16-m2pro-12c-32g`（Apple M2 Pro / 12c / 32GB / MSAA4）、`mba13-m1-8c-16g`（Apple M1 / 8c / 16GB / MSAA4）、`mba13-m5-10c-16g`（Apple M5 / 10c / 16GB / MSAA8）、`mbp14-m2pro-10c-16g`（Apple M2 Pro / 10c / 16GB / MSAA4），零不可能组合；
+  - 2 组重启前后全量硬件指纹 100% 精确一致，且 HTTP `Sec-CH-Device-Memory` / `Device-Memory` 与 `navigator.deviceMemory` 完全匹配；
+  - 四代显式矩阵（M1 / M2 / M4 Pro / M5 Max）主线程、iframe、Worker（含 OffscreenCanvas WebGL2 与 Worker WebGPU）全部一致，`M1` 正确隐藏 `atomic-vec2u-min-max` 且 `getInternalformatParameter(SAMPLES)=[4, 2]`，`M4 Pro`/`M5 Max` 保留 `[8, 4, 2]`；
+  - 旧配置回归（`seed=3` 无新字段）未传 `--fingerprint-device-memory`/`--fingerprint-gpu`，返回原生 16 GB 与 `Apple M5`（已彻底消除旧 `seed % 3` 盲抽 8 GB）；测试后 0 残留 Profile。
+
+### 指纹基准与项目验证台账（#367，原始退出码）
+
+| 验证项 | 原始退出码 | 证据 / 说明 |
+| --- | --- | --- |
+| 本地指纹基准 `stage367-fp-benchmark.py`（`cand-m4pro`/`cand-m1`/`cand-m2`/`cand-legacy`/`chrome-noauto`） | 0（5 用例全过） | `logs/20261223-123000-fp367-local-and-ext.4bq813` / `evidence/fp367-bench-20261223-123000/`：全部 `totalLies=0`、`fakeShadowRoot=false`、`clientRectsLied=false`、`sannysoft_failed={}`、`botd.bot=false`、跨线程 100% 一致；3 档 SKU 产生 3 个不同 FingerprintJS `visitorId`，`cand-legacy` 与 `chrome-noauto` `visitorId` 完全一致 |
+| 外部基准 `fp367-ext-only`（`127.0.0.1:7897`，`cand-m4pro`/`cand-m1`/`cand-legacy`） | 0 | `logs/20261223-123347-fp367-ext-only.2oE8DA` / `evidence/fp367-ext-20261223-123347/`：**Iphey** 三档全 `100 MX SCORE / Trustworthy / HARDWARE Everything is fine`（分别识别 `Apple M4 Pro` / `Apple M1` / `Apple M5`）；**BrowserScan** 三档全 `Browser fingerprint authenticity: 100%`；**CreepJS 上游** 三档全 `0% headless / 0% stealth`，各自对应正确核数/内存/GPU 且产出 3 个不同 `FP ID` |
+| 外部 Pixelscan 后台隐藏复核（`open -n -g -j`，`cand-m4pro`/`cand-m1`） | 0 | `evidence/fp367-pixelscan-bg-20261223-123823/summary.json`：两档均 `consistent`、`No proxy detected`、`No masking detected`、`No automated behavior detected` |
+| Rust 单元单测 `mac_sku` + `engine::tests` | 0 | 54 passed / 0 failed（覆盖 46 档不变量、禁止不可能组合、权重全覆盖、新/旧配置开关） |
+| `cargo fmt --check`、`cargo clippy --all-targets --all-features -- -D warnings -D clippy::all`、`pnpm format:js`、`pnpm lint:js`、`typos .`、`git diff --check` | 0 | 全通过 |
+| 隔离 HOME `cargo test --lib`（去代理环境） | 101 | 2072 passed / 1 failed（既有 TUN 环境 `dialer::tests::a_real_unreachable_first_address_does_not_use_the_whole_limit`）/ 6 ignored |
+| `pnpm test` | 1 | 唯一失败仍为既有 `src-tauri/download-xray.test.mjs` portable license 断言；其余全部前端/脚本套件通过 |
+
+### 交接边界与留给 #368/#369 的事项
+
+- 本阶段构建的 `artifacts/engine-159-stage367-r1` 为本地 ad-hoc 签名候选（`spctl_ok=False`），未覆盖已公证的 `artifacts/engine-159-release-r1`，等 #368/#369 收口后再统一做 Developer ID 签名与 Apple 公证。
+- 已记录用户的防打扰约定：后续测试脚本非视觉检查一律 `--headless`，必须有窗口的外部检测站优先采用 `open -n -g -j` 后台隐藏运行（已实测 Pixelscan 完整出结果且不抢桌面焦点）或在独立闲置桌面（如桌面 8）执行。
+- 本阶段未改生产真实 Profile/seed/Cookie，未推送或打标签发布。

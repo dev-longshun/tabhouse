@@ -636,8 +636,13 @@ export interface WayfernFingerprintConfig {
   brandVersion?: string;
 
   // Hardware
+  hardwareSku?: string;
+  hardwareModel?: string;
+  hardwareChip?: string;
+  gpuProfile?: string;
   hardwareConcurrency?: number;
   maxTouchPoints?: number;
+  unifiedMemoryGb?: number;
   deviceMemory?: number;
 
   // Screen
@@ -670,6 +675,7 @@ export interface WayfernFingerprintConfig {
   // WebGL
   webglVendor?: string;
   webglRenderer?: string;
+  webglMaxSamples?: number;
   webglVersion?: string;
   webglShadingLanguageVersion?: string;
   webglParameters?: string; // JSON string
