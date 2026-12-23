@@ -89,6 +89,35 @@ fn every_key_carries_chromiums_fallbacks() {
 }
 
 #[test]
+fn v11_decrypt_candidates_include_linux_and_macos_custom_dir_keys() {
+  let password = MOCK_KEYCHAIN_PASSWORD;
+  let candidates: Vec<Vec<u8>> = decrypt_candidates(password, b"v11")
+    .iter()
+    .map(key_bytes)
+    .collect();
+  assert_eq!(
+    candidates,
+    vec![
+      derive_key(password, POSIX_ITERATIONS).to_vec(),
+      derive_key_with_salt(password, MAC_CUSTOM_DIR_SALT, MAC_ITERATIONS).to_vec(),
+      EMPTY_PASSWORD_KEY.to_vec(),
+      POSIX_FALLBACK_KEY.to_vec(),
+    ]
+  );
+  // Real macOS Chromium >=159 custom user-data-dir ciphertext decrypts.
+  let mac159 = CryptoKey::Aes128Cbc(derive_key_with_salt(
+    password,
+    MAC_CUSTOM_DIR_SALT,
+    MAC_ITERATIONS,
+  ));
+  let ct = mac159.encrypt(b"cookie-payload").unwrap();
+  let opened = decrypt_candidates(password, b"v11")
+    .iter()
+    .find_map(|k| k.decrypt(&ct));
+  assert_eq!(opened.as_deref(), Some(b"cookie-payload".as_slice()));
+}
+
+#[test]
 fn a_key_file_from_another_os_is_kept_and_written_with() {
   // Both Chromium formats, on whichever host runs this: a profile synced from
   // another OS must keep its key, or every record it already holds is lost.

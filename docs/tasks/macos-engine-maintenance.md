@@ -1,6 +1,6 @@
 # 任务档案：Tabhouse 自维护 Mac 内核首版
 
-更新：2026-12-21 22:55。#230、#231 已验收，#235 第三阶段测试候选完成并交用户验收；#335 本地与外部指纹检测基准均已跑完，外部证据在构建根 `evidence/fp335-external-run3`（退出码 0），候选 Iphey 补跑在 `evidence/fp335-external-run4`（退出码 0），Chrome Iphey 在 `evidence/fp335-external-run5`（退出码 0）。最终补丁 `159-stage231-final-r1` 在同一 Chromium 159 / V8 修订上修完文字度量、Canvas noise-on 读回/导出语义、块级选择性能、WebGL 扩展门控，并对 UA/UA-CH、Audio、font、clientRects、整页渲染做覆盖；最终产物重建、签名、runtime/宿主 smoke、身份与多 seed/重启验证、项目测试均已记录。生产配置、真实 Profile、seed 未改；未提交、推送、发布或开新验收票。
+更新：2026-12-23 10:25。#230、#231、#235、#335、#343、#344、#363（含本地合并回 `main` `55beb9b9`）均已完成；#364 已在隔离版宿主与独立测试根上完成公证发布态 `159.0.8154.59` 内核的新开配置业务与风控验收（IPFoxy 匹配地区住宅代理 + 全套 Claude/GPT/Cloudflare/Turnstile/指纹检测站 + 国内创作者平台 B站/抖音非登录态访问 + 重启持久化 + 本地 API/MCP/CDP 自动化），并定位修复了 Chromium 159 macOS 自定义 `--user-data-dir` 下 `v11`（salt `pepper` / 1003 次 PBKDF2）Cookie 导致宿主 `cookie_health` 误报与离线解密失败的根因。生产配置、真实 Profile、seed、Cookie 未改；未推送或打标签发布。
 
 ## #231 最终候选与交接（2026-12-16 00:40）
 
@@ -819,3 +819,68 @@ bash /Volumes/TabhouseBuild/tabhouse-engine/scripts/run-recorded.sh final-rust-u
 
 - 已在工作树 `/Users/longshun/Desktop/Program/00_use/tabhouse-macos-engine` 的 `feat/macos-engine-maintenance` 分支完成本地提交；未推送、未打 `v*` 标签、未改动生产真实 Profile/seed/Cookie/网络。
 - 主目录 `/Users/longshun/Desktop/Program/00_use/tabhouse` 的 `main` 工作区存在用户既有未提交改动（`src-tauri/src/mcp_server.rs` 与 11 个 `src/i18n/locales/*.json`），与本分支的 11 个 locale 文件存在重叠；按 `merge-guide.md` 规则暂不覆盖 `main` 工作区，待用户确认处理方式（先提交 `main` 上这 12 个 MCP 改动，或暂存后再合入）后执行本地合并。
+
+## #364 新开配置过 Cloudflare/Turnstile 与真实业务验收（2026-12-23）
+
+### 测试环境与边界
+
+- 宿主：基于 `main`（`55beb9b9`）构建独立隔离测试包 `Tabhouse Stage 364.app`（Bundle ID `com.tabhouse.stage364`，构建日志 `logs/20261223-095954-stage364-tabhouse-build.y5dBA1` exit 0，ad-hoc 签名严格校验通过）；独立数据根 `/Volumes/TabhouseBuild/tabhouse-engine/test-runs/stage364-xoM9rE`（本地 API 端口 `52453`），**未设置** `TABHOUSE_DEV_ENGINE_VERSION`，全程走正式受管内核路径。生产 `/Applications/Tabhouse.app` 与 `~/Library/Application Support/Tabhouse/` 全程未动。
+- 内核：将阶段 1 交付的独立公证候选 `artifacts/engine-159-release-r1`（`159.0.8154.59`，`spctl` 返回 `accepted / source=Notarized Developer ID`，`codesign --verify --deep --strict` exit 0，`engine-manifest.json` SHA256 `96c516e5b36bff6b270f0d03d33ac5cd38bf1961f7f32d7b3f2622749cacce65`，489 文件逐项 SHA256 核验通过）安装并激活至隔离根 `data/binaries/wayfern/159.0.8154.59/`。
+- 范围：按用户确认，本轮不注册或登录真实/测试账号，聚焦非登录态访问、匹配地区住宅代理（复用本地 IPFoxy LA 桥接 `127.0.0.1:17892`，出口脱敏 `198.65.38.x` / AS2914 US-CA）下全套 Claude/GPT/Cloudflare/Turnstile/指纹检测站、国内创作者平台（B站、抖音）与本地 API/MCP/CDP 自动化及重启持久化；严格遵守不点击、不绕过任何 CAPTCHA / Turnstile 交互质询的红线。
+
+### 海外住宅代理出口与全套检测结果（新开配置 `geoip: true`）
+
+- 默认版本与环境对齐：新开持久化配置不指定版本号，宿主自动选用 `159.0.8154.59`；CDP `/json/version` 为 `Chrome/159.0.8154.59`、`uaFullVersion=159.0.8154.59`、`platformVersion=26.5.2`；启动参数自动携带 `--disable-spoofing=canvas`、`--webrtc-ip-handling-policy=disable_non_proxied_udp`、`--timezone=America/Los_Angeles`、`--lang=en-US`、`--accept-lang=en-US,en`、`-AppleLanguages`、`--proxy-pac-url=`；`navigator.webdriver=false`、`fakeShadowRoot=false`、WebGL 为真实 `Apple M5`（`MAX_SAMPLES=8`）；`Intl.DateTimeFormat` 时区与出口 GeoIP（`America/Los_Angeles`）完全一致，重启前后指纹与区域完全一致；MCP `list_tabs` 与本地 API 均通过。
+
+| 站点 / 项 | 实测结果（`159.0.8154.59` Release + IPFoxy US-CA） | 结论 |
+| --- | --- | --- |
+| `ip.net.coffee/cloudflare/` | 风险指数 **0 / 100（环境干净）**；**Turnstile 非交互模式 PASS ✅（80 ms，智能无感通过）**；**Turnstile 托管模式 PASS ✅（47 ms，智能无感通过）**；LAX 节点，HTTP/2 · TLS 1.3 · `X25519MLKEM768` | **通过** |
+| `ip.net.coffee/claude/` | **100 极度纯净**（家庭住宅 IP / ISP）；VPN/Proxy/Tor/Crawler 未检测到；DNS 无泄露（Google US）；WebRTC 无泄露；时区一致 `America/Los_Angeles`；语言一致 `en-US, en`；`claude.ai` 197 ms 正常；WebGL `Apple M5` | **通过** |
+| `ip.net.coffee/gpt/` | **100 极度纯净**；`chatgpt.com` 193 ms 正常；DNS 无泄露（Cloudflare US）；WebRTC 无泄露；时区/语言一致 | **通过** |
+| `ip.net.coffee/ip/` | **100 极度纯净**；美国原生家庭住宅 IP；TikTok 10/10、社媒运营 10/10、AI 应用 10/10 | **通过** |
+| `ip.net.coffee/webrtc/` | `✓ WebRTC 已禁用或未暴露，没有泄露` | **通过** |
+| `pixelscan.net/fingerprint-check` | **`Your Browser Fingerprint is consistent`**；`Chrome 159.0.0.0 on Mac OS`；`United States / Los Angeles`；**`No proxy detected`**；**`No masking detected`**；**`No automated behavior detected`**；Font hash `24d9fa4d...` 与真实 Chrome 一致 | **全绿通过** |
+| `iphey.com/` | **`100 MX SCORE` / `Your Digital Identity Looks Trustworthy`**；`BROWSER: Chrome`、`LOCATION: United States`、`HARDWARE/SOFTWARE: Everything is fine`（6.91s 完成，零崩溃） | **全绿通过** |
+| `browserscan.net/` | **`Browser fingerprint authenticity: 100%`**；`Proxy: No`、`Bot Detection: No`、`WebRTC: disabled`、`IP Time Zone = Time Zone = America/Los_Angeles`、`Languages: en-US,en`、`Apple M5` / `Canvas 40621E9F` / `WebGL Report 6CB17264` / `Audio 114F3E9E` 全对齐 Chrome | **全绿通过** |
+| `browserleaks.com/{webrtc,dns,tls,webgl}` | WebRTC `✔ No Leak`（本地/公网均为 `-`）；DNS `34 Servers, 2 ISP (Google/Cloudflare), 1 Location (US Los Angeles)` 零国内 DNS 泄露；TLS `JA4=t13d1517h2_8daaf6152771_cb7bf5808d99`（TLS 1.3 + `X25519MLKEM768`）；WebGL `Apple M5` 哈希与 Chrome 一致 | **通过** |
+| `abrahamjuliot.github.io/creepjs/` | `0% headless`、`0% stealth`、`America/Los_Angeles`、`en-US`、`Apple M5`、`Google Chrome 159 (159.0.8154.59) / macOS 26.5.2 arm_64` | **通过** |
+| `fuck-claude.com/` | **18 / 100（Low）**：时区 +0、语言 +0、Intl +0、偏移 +0；仅 macOS 自带中文字体（PingFang SC 等）+18，与此前真实 macOS Chrome / 1.0.0 基线一致 | **正常（符合基线）** |
+| `checkcc.org/` | **58%**（与此前 IPFoxy 1.0.0 基线完全一致）：时区/语言/Intl/WebRTC 全 +0；仅 macOS 自带中文字体 +16、Apple Emoji +1 与站点自身 IP 情报项 | **正常（符合基线）** |
+| `chatgpt.com/`（非登录态） | 正常加载首页与登录/注册入口（`ChatGPT: Chat, Work, Create & Code with AI`），无 Cloudflare 阻断 | **通过** |
+| `claude.ai/login`（非登录态） | 4.05s 观测到 Cloudflare `Performing security verification`（`Just a moment...`）；按红线立即停止且未点击/等待/绕过。结合 `claude-env/dmit-tabhouse/evidence/turnstile-control.txt` 记录，该路由在同出口原生 Chrome 上同样触发托管质询，属站点/出口路由策略 | **已记录（未绕过）** |
+| `ping0.cc/`、`ip.net.coffee/dns/` 按钮页 | `ping0.cc` 8s 观测为空白页（未完成）；`ip.net.coffee/dns/` 点击快速测试后 1/5 未跑完，DNS 泄露结论已由 `net_coffee_claude`/`gpt` 与 `browserleaks/dns`（34 台全 US-LA）充分覆盖 | **未完成项已登记** |
+
+### 国内创作者平台、持久化与 API/CDP 自动化（新开直连配置）
+
+- 证据：`test-runs/stage364-xoM9rE/evidence/domestic-baseline-20261223-101010/result.json`（日志 `logs/20261223-101010-stage364-domestic-baseline.WMArBO`，exit 0）。
+- 直连 `donut-proxy` 正确绑定物理网卡 `en0`；新开配置默认版本 `159.0.8154.59`、`canvasNoise=false`、`webdriver=false`、`fakeShadowRoot=false`、`Apple M5`、`webrtcCandidates=[]`。
+- 公开页与创作者登录入口均正常渲染且无滑块/盾阻断：`bilibili.com`、`member.bilibili.com`（跳转 `passport.bilibili.com/login`）、`douyin.com`（首页视频流正常渲染）、`creator.douyin.com`（创作者中心登录页完整渲染）。
+- 自动化与持久化：MCP `initialize` + `tools/list`（135 工具）+ `list_tabs`、本地 REST API 创建/启动/批量停止（`POST /v1/profiles/batch/stop`）、CDP 导航与读写稳定；重启后 `localStorage` 标记与 `Network.setCookie` 写入的 `HttpOnly/Secure` Cookie 值均 100% 保持（`COOKIE_ROUNDTRIP_MATCH: True`）。
+
+### 实测暴露的问题、根因定位与针对性修复
+
+- **发现问题**：隔离宿主日志 `TabhouseDev.log` 在每次重启 `159.0.8154.59` 新开配置时触发误报：
+  `[cookie_health][ERROR] Cookie store before launch ... key=mock_keychain ... undecryptable=67 undecryptable_tags=v11:67 oldest_ok=false newest_ok=false`。
+- **根因定位**：
+  - 核对 Chromium 159 源码 `chrome/browser/browser_process_impl.cc:1703-1721`：macOS 启用 `features::kKeychainKeyProviderUserDataDirProtection`，当使用自定义 `--user-data-dir`（Tabhouse 所有配置均如此）时，浏览器改用 `KeychainKeyProvider("v11", salt="pepper")`（PBKDF2-HMAC-SHA1 1003 次迭代）加密 Cookie，并为旧 `v10` 注册 `UnavailableKeyProvider("v10")`（这也是不直接迁移旧 148 Profile 的关键底层原因）。
+  - 实测读取本轮 `159` 配置的 `Default/Cookies`（50 条 `v11` 加密记录）：`PBKDF2(b"mock_password", b"pepper", 1003)` 解密并通过 SHA-256(host_key) 校验 **50/50（100%）**，而原 `os_crypt.rs` 对 `v11` 仅按 Linux 格式（`saltysalt` / 1 次迭代）派生导致 **0/50**；同时 `CookieManager::get_chrome_encryption_key` 在 macOS 无 `os_crypt_key` 文件时未回退 `MOCK_KEYCHAIN_PASSWORD`，导致离线 Cookie 导出无法解密。
+- **针对性修复**（宿主 Rust 层，不改内核）：
+  - `src-tauri/src/profile_import/os_crypt.rs`：新增 `MAC_CUSTOM_DIR_SALT = b"pepper"`、`derive_key_with_salt` 与 `decrypt_candidates(contents, tag)`，使 `v11` 同时兼容 Linux（`saltysalt`/1）与 macOS Chromium ≥159 自定义目录（`pepper`/1003）；
+  - `src-tauri/src/cookie_health.rs`、`src-tauri/src/cookie_manager.rs`、`src-tauri/src/agent_tasks/logins.rs`：改用 `os_crypt::decrypt_candidates`，并在 macOS 无 `os_crypt_key` 时由 `CookieManager::get_chrome_encryption_key` 回退 `MOCK_KEYCHAIN_PASSWORD`；
+  - `src-tauri/src/profile_import/os_crypt_tests.rs` 与 `src-tauri/src/cookie_health.rs`：新增 macOS Chromium 159 `v11`（`pepper`/1003）单元测试。
+- **遗留边界**：
+  - 本轮按用户要求仅验证非登录态与无感过盾，未实际登录 ChatGPT/Claude/抖音/B站账号；后续实际小号登录后如需验证登录态保持，可直接在隔离/新开配置中复测。
+  - `src-tauri/src/engine.rs` 对 macOS 新配置仍从 `[8, 10, 12, 8, 10, 14]` 随机选取 `hardwareConcurrency`（本轮海外配置抽到 8 核 / 8 GB，与真实 M5 10 核 / 16 GB 不同）；Pixelscan/Iphey/BrowserScan 均已 100% 通过，未因此触发风控，暂不修改生成策略。
+
+### 验证台账（#364，原始退出码）
+
+| 验证项 | 原始退出码 | 证据 / 说明 |
+| --- | --- | --- |
+| 隔离宿主构建 `Tabhouse Stage 364.app` + ad-hoc 签名 | 0 | `logs/20261223-095954-stage364-tabhouse-build.y5dBA1`；`codesign --verify --deep --strict` 通过 |
+| 公证内核 `engine-159-release-r1` 校验安装到 `stage364-xoM9rE` | 0 | `spctl` `Notarized Developer ID`、489 文件 SHA256 全匹配 |
+| 国内基线 + 重启持久化 + API/MCP/CDP 自动化 | 0 | `logs/20261223-101010-stage364-domestic-baseline.WMArBO`、`test-runs/stage364-xoM9rE/evidence/domestic-baseline-20261223-101010/result.json`；`COOKIE_ROUNDTRIP_MATCH: True` |
+| 海外 IPFoxy 套测（18 站点 + 重启一致性） | 0 | `logs/20261223-101132-stage364-overseas-suite.oAuEz8`、`logs/20261223-101635-stage364-overseas-followup.DigZYo`、`test-runs/stage364-xoM9rE/evidence/overseas-final-verify-20261223-101922/` |
+| 受改 Rust 模块单测（`cookie_health` / `os_crypt` / `cookie_manager` / `logins`） | 0 | 57 passed / 0 failed（含 macOS Chromium 159 `v11`/`pepper` 回归测试） |
+| `cargo fmt --check`、`cargo clippy --all-targets --all-features -- -D warnings -D clippy::all`、`pnpm lint:js`、`typos .`、`git diff --check` | 0 | 全通过 |
+| 隔离 HOME `cargo test --lib`（去代理环境） | 101 | 2065 passed / 1 failed（既有 TUN 环境 `dialer::tests::a_real_unreachable_first_address_does_not_use_the_whole_limit`）/ 6 ignored |
+| 前端/脚本单测套件（除既有 `test:xray-packaging` 外全部套件） | 0 | 全通过 |

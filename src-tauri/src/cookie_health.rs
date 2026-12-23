@@ -92,12 +92,12 @@ fn row_opens(key: Option<&[u8]>, encrypted: &[u8]) -> bool {
     return false;
   }
   let (tag, ciphertext) = encrypted.split_at(3);
-  let Some(primary) = os_crypt::key_for_tag(key, tag) else {
+  let candidates = os_crypt::decrypt_candidates(key, tag);
+  if candidates.is_empty() {
     return false;
-  };
+  }
   ciphertext.is_empty()
-    || primary
-      .with_fallbacks()
+    || candidates
       .iter()
       .any(|candidate| candidate.decrypt(ciphertext).is_some())
 }
@@ -458,5 +458,32 @@ mod tests {
     let (level, line) = report("p", KeyFile::of(None), KeyChange::Same, Some(&store));
     assert_eq!(level, log::Level::Debug);
     assert!(line.contains("key=mock_keychain"));
+  }
+
+  #[test]
+  fn chromium_159_macos_custom_user_data_dir_v11_cookies_open() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = dir.path().join("Cookies");
+    let key = os_crypt::derive_key_with_salt(
+      os_crypt::MOCK_KEYCHAIN_PASSWORD,
+      os_crypt::MAC_CUSTOM_DIR_SALT,
+      os_crypt::MAC_ITERATIONS,
+    );
+    let mut sealed = b"v11".to_vec();
+    sealed.extend(
+      os_crypt::CryptoKey::Aes128Cbc(key)
+        .encrypt(b"chromium-159-cookie")
+        .unwrap(),
+    );
+    cookie_db(&db, &[(1, sealed)]);
+    let store = inspect_cookies(&db, Some(os_crypt::MOCK_KEYCHAIN_PASSWORD)).unwrap();
+    assert_eq!(store.cookies, 1);
+    assert_eq!(store.encrypted, 1);
+    assert_eq!(store.undecryptable_total(), 0);
+    assert_eq!(store.oldest_ok, Some(true));
+    assert_eq!(store.newest_ok, Some(true));
+    let (level, line) = report("p", KeyFile::of(None), KeyChange::Same, Some(&store));
+    assert_eq!(level, log::Level::Debug);
+    assert!(line.contains("undecryptable_tags=-"));
   }
 }

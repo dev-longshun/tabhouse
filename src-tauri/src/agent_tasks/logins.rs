@@ -3,7 +3,7 @@
 //! for that site. They go only into `Wayfern.agentStart` over the profile's
 //! own local debugging socket: never into a prompt, a log or the cloud.
 
-use crate::profile_import::os_crypt::key_for_tag;
+use crate::profile_import::os_crypt::decrypt_candidates;
 use crate::totp::TotpKey;
 use rusqlite::{Connection, OpenFlags};
 use serde::Serialize;
@@ -150,9 +150,7 @@ fn open_value(key_file: &[u8], stored: &[u8]) -> Option<String> {
   if !matches!(tag, b"v10" | b"v11") {
     return String::from_utf8(stored.to_vec()).ok();
   }
-  let key = key_for_tag(key_file, tag)?;
-  let plain = key
-    .with_fallbacks()
+  let plain = decrypt_candidates(key_file, tag)
     .iter()
     .find_map(|candidate| candidate.decrypt(body))?;
   String::from_utf8(plain).ok()

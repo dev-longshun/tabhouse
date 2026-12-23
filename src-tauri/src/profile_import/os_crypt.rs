@@ -41,8 +41,12 @@ use std::path::Path;
 type Aes128CbcDec = cbc::Decryptor<aes::Aes128>;
 type Aes128CbcEnc = cbc::Encryptor<aes::Aes128>;
 
-/// Chromium's fixed PBKDF2 salt for every CBC-based os_crypt provider.
+/// Chromium's fixed PBKDF2 salt for default CBC-based os_crypt providers.
 pub const SALT: &[u8] = b"saltysalt";
+/// Chromium >=159's PBKDF2 salt for macOS custom `--user-data-dir` profiles
+/// (`KeychainKeyProviderUserDataDirProtection`), sealed under tag `v11` with
+/// [`MAC_ITERATIONS`].
+pub const MAC_CUSTOM_DIR_SALT: &[u8] = b"pepper";
 /// Chromium's fixed CBC IV: sixteen spaces.
 pub const CBC_IV: [u8; 16] = [b' '; 16];
 /// AES-256-GCM nonce length, prepended to the ciphertext by `Encryptor::Key::Encrypt`.
@@ -88,23 +92,57 @@ pub const POSIX_FALLBACK_KEY: [u8; 16] = [
 pub const MAC_ITERATIONS: u32 = 1003;
 pub const POSIX_ITERATIONS: u32 = 1;
 
-/// Derive a 16-byte AES-128 key the way every CBC os_crypt provider does.
-///
-/// `password` is the raw bytes, never trimmed: Chromium passes the exact
-/// `ReadFileToString` result to the KDF, so normalising here would silently
-/// produce a different key and every decrypt would fail.
-pub fn derive_key(password: &[u8], iterations: u32) -> [u8; 16] {
+/// Derive a 16-byte AES-128 key with an explicit PBKDF2 salt.
+pub fn derive_key_with_salt(password: &[u8], salt: &[u8], iterations: u32) -> [u8; 16] {
   let mut key = [0u8; 16];
   // ring rather than the `pbkdf2` crate: sha1 0.11 (digest 0.11) and
   // pbkdf2 0.12 (digest 0.10) cannot coexist. ring is self-contained.
   pbkdf2::derive(
     pbkdf2::PBKDF2_HMAC_SHA1,
     NonZeroU32::new(iterations).expect("iterations must be non-zero"),
-    SALT,
+    salt,
     password,
     &mut key,
   );
   key
+}
+
+/// Derive a 16-byte AES-128 key the way every default CBC os_crypt provider does.
+///
+/// `password` is the raw bytes, never trimmed: Chromium passes the exact
+/// `ReadFileToString` result to the KDF, so normalising here would silently
+/// produce a different key and every decrypt would fail.
+pub fn derive_key(password: &[u8], iterations: u32) -> [u8; 16] {
+  derive_key_with_salt(password, SALT, iterations)
+}
+
+/// Every candidate key that may legitimately open a record tagged `tag` in a
+/// profile whose key material is `contents` (primary key plus OS/version
+/// variants and Chromium's fixed CBC fallbacks).
+///
+/// Both Linux Freedesktop (`saltysalt`, 1 iter) and macOS Chromium >=159 with
+/// a custom `--user-data-dir` (`pepper`, 1003 iters) seal records under `v11`,
+/// so `v11` returns both derivations before the empty/peanuts fallbacks.
+pub fn decrypt_candidates(contents: &[u8], tag: &[u8]) -> Vec<CryptoKey> {
+  if contents.is_empty() {
+    return Vec::new();
+  }
+  match tag {
+    b"v10" => key_for_tag(contents, b"v10")
+      .map(|key| key.with_fallbacks())
+      .unwrap_or_default(),
+    b"v11" => vec![
+      CryptoKey::Aes128Cbc(derive_key(contents, POSIX_ITERATIONS)),
+      CryptoKey::Aes128Cbc(derive_key_with_salt(
+        contents,
+        MAC_CUSTOM_DIR_SALT,
+        MAC_ITERATIONS,
+      )),
+      CryptoKey::Aes128Cbc(EMPTY_PASSWORD_KEY),
+      CryptoKey::Aes128Cbc(POSIX_FALLBACK_KEY),
+    ],
+    _ => Vec::new(),
+  }
 }
 
 /// The key for records tagged `tag` in a profile whose `os_crypt_key` holds

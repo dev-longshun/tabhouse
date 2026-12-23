@@ -58,12 +58,14 @@ pub mod chrome_decrypt {
       return None;
     }
     let (tag, ciphertext) = encrypted.split_at(3);
-    let primary = os_crypt::key_for_tag(&key.contents, tag)?;
+    let candidates = os_crypt::decrypt_candidates(&key.contents, tag);
+    if candidates.is_empty() {
+      return None;
+    }
     if ciphertext.is_empty() {
       return Some(String::new());
     }
-    primary
-      .with_fallbacks()
+    candidates
       .iter()
       .filter_map(|candidate| candidate.decrypt(ciphertext))
       .find_map(|plaintext| cookie_value(&plaintext, host_key))
@@ -265,7 +267,15 @@ impl CookieManager {
     profiles_dir: &Path,
   ) -> Option<chrome_decrypt::EncryptionKey> {
     let profile_data_path = profile.get_profile_data_path(profiles_dir);
-    chrome_decrypt::get_encryption_key(&profile_data_path)
+    chrome_decrypt::get_encryption_key(&profile_data_path).or_else(|| {
+      cfg!(target_os = "macos")
+        .then(|| {
+          chrome_decrypt::EncryptionKey::from_contents(
+            crate::profile_import::os_crypt::MOCK_KEYCHAIN_PASSWORD.to_vec(),
+          )
+        })
+        .flatten()
+    })
   }
 
   /// The cookie database Chromium uses for this profile directory. A profile
