@@ -301,7 +301,13 @@
       "defaultSpoofingModeDescription": "Yeni profiller oluşturulurken uygulanır. Mevcut profiller siz değiştirene kadar mevcut cihaz kimliğini korur."
     },
     "network": {
-      "title": "Ağ"
+      "title": "Ağ",
+      "defaultRelayLabel": "Varsayılan aktarım proxy'si (Via Proxy)",
+      "defaultRelayDescription": "Geri döngü dışı standart proxy eklerken veya içe aktarırken bu aktarımı otomatik olarak bağlar. Tekil proxy için yine değiştirilebilir.",
+      "defaultRelayUnavailable": "Kullanılamıyor (silinmiş veya geçersiz)",
+      "defaultRelayUnavailableNamed": "{{name}} (kullanılamıyor)",
+      "defaultRelayMissingWarning": "Ayarlanan varsayılan aktarım proxy'si artık yok veya aktarım olarak kullanılamıyor. Başka bir aktarım seçene kadar veya temizleyene kadar yeni ve içe aktarılan proxy'ler doğrudan bağlanır.",
+      "defaultRelayClear": "Temizle"
     },
     "engine": {
       "title": "Managed engine",
@@ -812,7 +818,8 @@
       "doneButton": "Bitti",
       "failed": "Proxy'ler içe aktarılamadı",
       "plaintextFirstHopCount": "Bunlardan {{count}} tanesi şifresiz bir ilk adım kullanıyor.",
-      "cipherUndecidedCount": "Bunlardan {{count}} tanesinde şifreleme algoritması yok, bu yüzden ilk adımlarının şifreli olup olmadığı henüz belli değil."
+      "cipherUndecidedCount": "Bunlardan {{count}} tanesinde şifreleme algoritması yok, bu yüzden ilk adımlarının şifreli olup olmadığı henüz belli değil.",
+      "relayHint": "İçe aktarılan geri döngü dışı standart proxy'lere uygulanır. Localhost ve Xray bağlantıları doğrudan kalır."
     },
     "bulkDelete": {
       "proxiesTitle": "Seçili Proxy'leri Sil",
@@ -836,6 +843,26 @@
       "requestedMany_other": "{{count}} proxy için yeni IP istendi",
       "failedFor": "{{name}}: {{error}}",
       "noneSelected": "Bu proxy'lerin hiçbirinde IP değiştirme bağlantısı yok. Bir proxy'yi düzenlerken ekleyin."
+    },
+    "relay": {
+      "label": "Aktarma proxy'si (Via Proxy)",
+      "none": "Yok (doğrudan bağlan)",
+      "hint": "İsteğe bağlı. Bu proxy'ye önce kayıtlı başka bir SOCKS5/HTTP/HTTPSTLS proxy üzerinden bağlan (yalnızca tek atlama).",
+      "inUseHint": "Diğer proxy'ler bu proxy'yi zaten aktarma olarak kullanıyor. Buraya aktarma ayarlamadan önce o referansları kaldırın.",
+      "viaBadge": "{{name}} üzerinden",
+      "viaTooltip": "İlk atlama aktarması: {{relay}}"
+    },
+    "bulkRelay": {
+      "action": "Aktarım proxy'sini ayarla veya temizle",
+      "title": "Aktarım proxy'sini ayarla",
+      "description": "Seçili {{count}} proxy için ilk atlama aktarımı seçin veya doğrudan bağlanmak için Yok seçin.",
+      "apply": "Uygula",
+      "clear": "Aktarımı temizle",
+      "updated": "{{count}} proxy için aktarım güncellendi",
+      "cleared": "{{count}} proxy için aktarım temizlendi",
+      "unchanged": "Seçili proxy'ler zaten bu aktarım ayarını kullanıyor",
+      "skipped": "{{count}} uyumsuz proxy atlandı: {{details}}",
+      "failed": "Aktarım proxy'si güncellenemedi"
     }
   },
   "groups": {
@@ -3078,7 +3105,15 @@
     "strategyVersionNotFound": "Bu sürüm artık yok.",
     "strategySaveFailed": "Strateji kaydedilemedi: {{detail}}",
     "spoofingModeInvalid": "Desteklenmeyen gizleme modu. Saf mod veya çoklu hesap modunu seçin.",
-    "invalidMacSku": "Bilinmeyen Apple Silicon Mac SKU. Resmi katalogdan bir model seçin."
+    "invalidMacSku": "Bilinmeyen Apple Silicon Mac SKU. Resmi katalogdan bir model seçin.",
+    "proxyRelayNotFound": "Seçilen aktarma proxy'si artık mevcut değil.",
+    "proxyRelaySelf": "Bir proxy kendisini aktarma olarak kullanamaz.",
+    "proxyRelayCycle": "Bu ayar iki proxy arasında döngü oluşturur.",
+    "proxyRelayChainNotAllowed": "Yalnızca tek atlamalı aktarma desteklenir; bir aktarma proxy'si başka bir aktarmaya zincirlenemez.",
+    "proxyRelayUnsupportedType": "Aktarma zincirinde yalnızca standart SOCKS5, HTTP, HTTPS ve HTTPSTLS proxy'leri kullanılabilir.",
+    "proxyInUseAsRelay": "{{count}} proxy tarafından aktarma olarak kullanılıyor. Önce onların aktarma ayarını temizleyin.",
+    "proxyInUseAsRelay_one": "{{count}} proxy tarafından aktarma olarak kullanılıyor. Önce onun aktarma ayarını temizleyin.",
+    "proxyInUseAsRelay_other": "{{count}} proxy tarafından aktarma olarak kullanılıyor. Önce onların aktarma ayarını temizleyin."
   },
   "rail": {
     "profiles": "Profiller",

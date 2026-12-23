@@ -83,6 +83,18 @@ pub fn udp_verdict_from_socks_reply(reply: u8) -> UdpSupport {
 /// uses. No datagram is sent and no third-party host is named, so nothing
 /// about this check reaches anywhere the browser would not already go.
 pub async fn probe_udp_support(settings: &ProxySettings) -> UdpSupport {
+  probe_udp_support_with_relay(settings, false).await
+}
+
+/// Same as [`probe_udp_support`], but accounts for a first-hop relay proxy.
+///
+/// Chained proxies always refuse `UDP ASSOCIATE` in `socks5_local` so UDP
+/// never leaks around the relay, and probing the exit host directly would both
+/// leak a direct packet and stall behind a system TUN. Answer `No` immediately.
+pub async fn probe_udp_support_with_relay(settings: &ProxySettings, has_relay: bool) -> UdpSupport {
+  if has_relay {
+    return UdpSupport::No;
+  }
   if let Some(verdict) = udp_verdict_for_type(&settings.proxy_type) {
     return verdict;
   }
@@ -432,5 +444,32 @@ mod tests {
       vless_uri: None,
     };
     assert_eq!(probe_udp_support(&settings).await, UdpSupport::No);
+  }
+
+  #[tokio::test]
+  async fn chained_proxy_skips_direct_udp_probe_and_reports_no() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let settings = ProxySettings {
+      proxy_type: "socks5".to_string(),
+      host: "127.0.0.1".to_string(),
+      port,
+      username: None,
+      password: None,
+      vless_uri: None,
+    };
+
+    assert_eq!(
+      probe_udp_support_with_relay(&settings, true).await,
+      UdpSupport::No
+    );
+
+    // Ensure the exit listener was never dialed directly.
+    let accepted =
+      tokio::time::timeout(std::time::Duration::from_millis(50), listener.accept()).await;
+    assert!(
+      accepted.is_err(),
+      "chained UDP probe must not dial the exit host directly"
+    );
   }
 }

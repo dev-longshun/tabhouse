@@ -635,6 +635,7 @@ async fn test_xray_reality_chain_and_local_traffic_monitoring(
   let mut outer = donutbrowser_lib::proxy_runner::start_proxy_process_with_profile(
     Some(upstream_url),
     None,
+    None,
     Some(profile_id.clone()),
     Vec::new(),
     None,
@@ -2157,6 +2158,7 @@ async fn start_lifecycle_worker(
     TEST_WATCHDOG_INTERVAL_MS,
   );
   donutbrowser_lib::proxy_runner::start_proxy_process_with_profile(
+    None,
     None,
     None,
     Some(profile_id.to_string()),

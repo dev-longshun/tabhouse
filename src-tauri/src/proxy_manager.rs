@@ -38,6 +38,24 @@ pub struct ExportedProxy {
   pub password: Option<String>,
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub vless_uri: Option<String>,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub relay_proxy_id: Option<String>,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub relay_proxy_name: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct BulkRelaySkippedItem {
+  pub proxy_id: String,
+  pub proxy_name: String,
+  pub error: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct BulkRelayUpdateResult {
+  pub updated_count: usize,
+  pub unchanged_count: usize,
+  pub skipped: Vec<BulkRelaySkippedItem>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -119,6 +137,10 @@ pub struct ProxyInfo {
   pub blocklist_file: Option<String>,
   #[serde(default)]
   pub dns_server: Option<String>,
+  /// SHA-256 fingerprint of the resolved first-hop relay URL (if any), so
+  /// worker reuse detects relay edits without storing relay credentials.
+  #[serde(default)]
+  pub relay_fingerprint: Option<String>,
 }
 
 // Proxy check result cache
@@ -193,13 +215,66 @@ struct CachedProxyCheck {
 }
 
 impl CachedProxyCheck {
-  fn settings_hash(settings: &ProxySettings) -> Result<[u8; 32], serde_json::Error> {
-    Ok(Sha256::digest(serde_json::to_vec(settings)?).into())
+  fn settings_hash(
+    settings: &ProxySettings,
+    relay_url: Option<&str>,
+  ) -> Result<[u8; 32], serde_json::Error> {
+    match relay_url {
+      Some(relay) => Ok(Sha256::digest(serde_json::to_vec(&(settings, relay))?).into()),
+      None => Ok(Sha256::digest(serde_json::to_vec(settings)?).into()),
+    }
   }
 
-  fn for_settings(self, settings: &ProxySettings) -> Option<ProxyCheckResult> {
-    (self.settings_hash == Self::settings_hash(settings).ok()?).then_some(self.result)
+  fn for_settings(
+    self,
+    settings: &ProxySettings,
+    relay_url: Option<&str>,
+  ) -> Option<ProxyCheckResult> {
+    (self.settings_hash == Self::settings_hash(settings, relay_url).ok()?).then_some(self.result)
   }
+}
+
+/// Phase 1 supported first-hop relay proxy protocols.
+pub fn is_supported_relay_proxy_type(proxy_type: &str) -> bool {
+  matches!(
+    proxy_type.trim().to_ascii_lowercase().as_str(),
+    "socks5" | "http" | "https" | "httpstls"
+  )
+}
+
+/// Whether `host` refers to a loopback address (`localhost`, `127.0.0.0/8`, `::1`).
+/// Loopback proxies (such as local Clash/Mihomo/relay ports) must not inherit
+/// the app's default first-hop relay automatically.
+pub fn is_loopback_proxy_host(host: &str) -> bool {
+  let trimmed = host.trim();
+  if trimmed.is_empty() {
+    return false;
+  }
+  let unbracketed = trimmed
+    .strip_prefix('[')
+    .and_then(|s| s.strip_suffix(']'))
+    .unwrap_or(trimmed);
+  let lowered = unbracketed.trim_end_matches('.').to_ascii_lowercase();
+  if lowered == "localhost" || lowered.ends_with(".localhost") {
+    return true;
+  }
+  unbracketed
+    .parse::<std::net::IpAddr>()
+    .is_ok_and(|ip| ip.is_loopback())
+}
+
+/// Whether a newly created or imported proxy is eligible to automatically
+/// receive the configured default first-hop relay.
+pub fn is_eligible_for_default_relay(proxy_settings: &ProxySettings) -> bool {
+  !crate::xray::is_xray_proxy_type(&proxy_settings.proxy_type)
+    && !is_loopback_proxy_host(&proxy_settings.host)
+}
+
+/// Hex-encoded SHA-256 fingerprint of a relay URL, used to compare relay
+/// configurations without logging or persisting credentials in `ProxyInfo`.
+pub(crate) fn relay_url_fingerprint(relay_url: &str) -> String {
+  let digest = Sha256::digest(relay_url.as_bytes());
+  digest.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 pub const CLOUD_PROXY_ID: &str = "cloud-included-proxy";
@@ -243,6 +318,10 @@ pub struct StoredProxy {
   /// password: never logged, redacted for remote MCP callers.
   #[serde(default)]
   pub rotation_url: Option<String>,
+  /// Optional ID of another stored proxy used as a first-hop relay (Via Proxy).
+  /// Single-hop only: cycles, self-references, and multi-hop chains are rejected.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub relay_proxy_id: Option<String>,
 }
 
 /// Current unix time in whole seconds. Used to stamp `updated_at` on edits.
@@ -503,6 +582,7 @@ impl StoredProxy {
       dynamic_proxy_url: None,
       dynamic_proxy_format: None,
       rotation_url: None,
+      relay_proxy_id: None,
     }
   }
 
@@ -525,6 +605,11 @@ impl StoredProxy {
 
   pub fn update_name(&mut self, name: String) {
     self.name = name;
+    self.updated_at = Some(now_secs());
+  }
+
+  pub fn update_relay_proxy_id(&mut self, relay_proxy_id: Option<String>) {
+    self.relay_proxy_id = relay_proxy_id;
     self.updated_at = Some(now_secs());
   }
 }
@@ -600,9 +685,10 @@ impl ProxyManager {
     };
 
     let settings = self.get_proxy_settings_by_id(proxy_id)?;
+    let relay_url = self.resolve_relay_url_for_proxy(proxy_id).ok().flatten();
     serde_json::from_str::<CachedProxyCheck>(&content)
       .ok()?
-      .for_settings(&settings)
+      .for_settings(&settings, relay_url.as_deref())
   }
 
   // Save proxy check result to cache
@@ -610,11 +696,12 @@ impl ProxyManager {
     &self,
     proxy_id: &str,
     settings: &ProxySettings,
+    relay_url: Option<&str>,
     result: &ProxyCheckResult,
   ) -> Result<(), Box<dyn std::error::Error>> {
     let cache_file = self.get_proxy_check_cache_file(proxy_id)?;
     let cache = CachedProxyCheck {
-      settings_hash: CachedProxyCheck::settings_hash(settings)?,
+      settings_hash: CachedProxyCheck::settings_hash(settings, relay_url)?,
       result: result.clone(),
     };
     let content = serde_json::to_string_pretty(&cache)?;
@@ -801,27 +888,246 @@ impl ProxyManager {
     Ok(proxy_settings)
   }
 
+  /// Validate an optional `relay_proxy_id` against the current stored proxies.
+  ///
+  /// Enforces:
+  /// - No self-reference (`A -> A`)
+  /// - Target relay proxy must exist
+  /// - Relay must be a supported regular proxy type (SOCKS5/HTTP/HTTPS/HTTPSTLS)
+  ///   and not cloud-managed/derived
+  /// - Exit proxy must not be an Xray share-link proxy (Xray runs in its own
+  ///   sidecar and is not dialed through `donut-proxy`'s relay)
+  /// - Single-hop only: no cycle (`A <-> B`) and no multi-hop chain (`A -> B -> C`)
+  fn validate_relay_proxy_id_locked(
+    stored_proxies: &HashMap<String, StoredProxy>,
+    editing_proxy_id: Option<&str>,
+    exit_settings: &ProxySettings,
+    relay_proxy_id: Option<&str>,
+  ) -> Result<Option<String>, String> {
+    let Some(relay_id) = relay_proxy_id.map(str::trim).filter(|id| !id.is_empty()) else {
+      return Ok(None);
+    };
+
+    if editing_proxy_id == Some(relay_id) {
+      return Err(crate::backend_error("PROXY_RELAY_SELF"));
+    }
+
+    if crate::xray::is_xray_proxy_type(&exit_settings.proxy_type) {
+      return Err(crate::backend_error("PROXY_RELAY_UNSUPPORTED_TYPE"));
+    }
+
+    let relay = stored_proxies
+      .get(relay_id)
+      .ok_or_else(|| crate::backend_error("PROXY_RELAY_NOT_FOUND"))?;
+
+    if relay.is_cloud_managed
+      || relay.is_cloud_derived
+      || !is_supported_relay_proxy_type(&relay.proxy_settings.proxy_type)
+    {
+      return Err(crate::backend_error("PROXY_RELAY_UNSUPPORTED_TYPE"));
+    }
+
+    // Check cycle / multi-hop when editing an existing proxy that other proxies
+    // already rely on as their first-hop relay.
+    if let Some(self_id) = editing_proxy_id {
+      if relay.relay_proxy_id.as_deref() == Some(self_id) {
+        return Err(crate::backend_error("PROXY_RELAY_CYCLE"));
+      }
+      if stored_proxies
+        .values()
+        .any(|p| p.id != self_id && p.relay_proxy_id.as_deref() == Some(self_id))
+      {
+        return Err(crate::backend_error("PROXY_RELAY_CHAIN_NOT_ALLOWED"));
+      }
+    }
+
+    // Single-hop only: cannot point to a proxy that itself relays through another.
+    if relay.relay_proxy_id.is_some() {
+      return Err(crate::backend_error("PROXY_RELAY_CHAIN_NOT_ALLOWED"));
+    }
+
+    Ok(Some(relay_id.to_string()))
+  }
+
+  /// Validate a target relay ID up front for a batch operation (bulk relay
+  /// update or batch import). Rejects nonexistent, cloud-managed/derived,
+  /// unsupported-protocol, or already-relayed proxies.
+  fn validate_batch_relay_target_locked(
+    stored_proxies: &HashMap<String, StoredProxy>,
+    relay_id: &str,
+  ) -> Result<String, String> {
+    let trimmed = relay_id.trim();
+    let relay = stored_proxies
+      .get(trimmed)
+      .ok_or_else(|| crate::backend_error("PROXY_RELAY_NOT_FOUND"))?;
+    if relay.is_cloud_managed
+      || relay.is_cloud_derived
+      || !is_supported_relay_proxy_type(&relay.proxy_settings.proxy_type)
+    {
+      return Err(crate::backend_error("PROXY_RELAY_UNSUPPORTED_TYPE"));
+    }
+    if relay.relay_proxy_id.is_some() {
+      return Err(crate::backend_error("PROXY_RELAY_CHAIN_NOT_ALLOWED"));
+    }
+    Ok(trimmed.to_string())
+  }
+
+  /// Resolve the effective `relay_proxy_id` for creating a new proxy:
+  /// - `explicit_relay_proxy_id == Some("")` -> explicitly direct (bypasses default relay)
+  /// - `explicit_relay_proxy_id == Some(id)` -> validated explicitly; errors if invalid
+  /// - `explicit_relay_proxy_id == None` -> applies `configured_default_relay_id`
+  ///   when the proxy is eligible (regular, non-loopback) and the default relay is
+  ///   still valid; safely degrades to `None` if deleted or invalid.
+  fn resolve_create_relay_proxy_id_locked(
+    stored_proxies: &HashMap<String, StoredProxy>,
+    exit_settings: &ProxySettings,
+    explicit_relay_proxy_id: Option<&str>,
+    configured_default_relay_id: Option<&str>,
+  ) -> Result<Option<String>, String> {
+    if let Some(raw) = explicit_relay_proxy_id {
+      let trimmed = raw.trim();
+      if trimmed.is_empty() {
+        return Ok(None);
+      }
+      return Self::validate_relay_proxy_id_locked(
+        stored_proxies,
+        None,
+        exit_settings,
+        Some(trimmed),
+      );
+    }
+
+    if !is_eligible_for_default_relay(exit_settings) {
+      return Ok(None);
+    }
+
+    let Some(default_id) = configured_default_relay_id
+      .map(str::trim)
+      .filter(|id| !id.is_empty())
+    else {
+      return Ok(None);
+    };
+
+    match Self::validate_relay_proxy_id_locked(
+      stored_proxies,
+      None,
+      exit_settings,
+      Some(default_id),
+    ) {
+      Ok(valid) => Ok(valid),
+      Err(err) => {
+        log::warn!(
+          "Default relay proxy unavailable; falling back to direct relay={default_id} err=\"{err}\""
+        );
+        Ok(None)
+      }
+    }
+  }
+
+  /// Count how many stored proxies currently reference `proxy_id` as their relay.
+  pub fn count_relay_dependents(&self, proxy_id: &str) -> usize {
+    let stored_proxies = self.stored_proxies.lock().unwrap();
+    stored_proxies
+      .values()
+      .filter(|p| p.relay_proxy_id.as_deref() == Some(proxy_id))
+      .count()
+  }
+
+  /// Resolve the first-hop relay `ProxySettings` for a stored proxy, if it has
+  /// `relay_proxy_id` configured. Returns an error if the configured relay no
+  /// longer exists or is invalid (fail closed — never silently drop the relay).
+  pub fn resolve_relay_settings_for_proxy(
+    &self,
+    proxy_id: &str,
+  ) -> Result<Option<ProxySettings>, String> {
+    let stored_proxies = self.stored_proxies.lock().unwrap();
+    let Some(proxy) = stored_proxies.get(proxy_id) else {
+      return Ok(None);
+    };
+    let Some(relay_id) = proxy
+      .relay_proxy_id
+      .as_deref()
+      .map(str::trim)
+      .filter(|id| !id.is_empty())
+    else {
+      return Ok(None);
+    };
+    if relay_id == proxy_id {
+      return Err(crate::backend_error("PROXY_RELAY_SELF"));
+    }
+    let relay = stored_proxies
+      .get(relay_id)
+      .ok_or_else(|| crate::backend_error("PROXY_RELAY_NOT_FOUND"))?;
+    if !is_supported_relay_proxy_type(&relay.proxy_settings.proxy_type) {
+      return Err(crate::backend_error("PROXY_RELAY_UNSUPPORTED_TYPE"));
+    }
+    if relay.relay_proxy_id.is_some() {
+      return Err(crate::backend_error("PROXY_RELAY_CHAIN_NOT_ALLOWED"));
+    }
+    Ok(Some(relay.proxy_settings.clone()))
+  }
+
+  /// Resolve the first-hop relay URL for a stored proxy, if configured.
+  pub fn resolve_relay_url_for_proxy(&self, proxy_id: &str) -> Result<Option<String>, String> {
+    Ok(
+      self
+        .resolve_relay_settings_for_proxy(proxy_id)?
+        .map(|settings| Self::build_proxy_url(&settings)),
+    )
+  }
+
   // Create a new stored proxy
+  /// `relay_proxy_id`:
+  /// - `None`: apply the app's configured `default_relay_proxy_id` when eligible
+  ///   (non-loopback regular proxy) and still valid; safely falls back to direct.
+  /// - `Some("")`: explicitly connect directly (bypasses the default relay).
+  /// - `Some(id)`: validate and attach `id` as the first-hop relay.
   pub fn create_stored_proxy(
     &self,
     _app_handle: &tauri::AppHandle,
     name: String,
     proxy_settings: ProxySettings,
+    relay_proxy_id: Option<String>,
+  ) -> Result<StoredProxy, String> {
+    let default_relay =
+      crate::settings_manager::SettingsManager::instance().default_relay_proxy_id();
+    self.create_stored_proxy_with_default_relay(
+      name,
+      proxy_settings,
+      relay_proxy_id,
+      default_relay.as_deref(),
+    )
+  }
+
+  pub(crate) fn create_stored_proxy_with_default_relay(
+    &self,
+    name: String,
+    proxy_settings: ProxySettings,
+    relay_proxy_id: Option<String>,
+    default_relay_proxy_id: Option<&str>,
   ) -> Result<StoredProxy, String> {
     if name.trim().is_empty() {
       return Err(serde_json::json!({ "code": "NAME_CANNOT_BE_EMPTY" }).to_string());
     }
 
-    // Check if name already exists
-    {
+    let proxy_settings = Self::normalize_proxy_settings(proxy_settings)?;
+
+    // Check name conflict and validate/resolve relay under one lock acquisition
+    let validated_relay_id = {
       let stored_proxies = self.stored_proxies.lock().unwrap();
       if stored_proxies.values().any(|p| p.name == name) {
         return Err(format!("Proxy with name '{name}' already exists"));
       }
-    }
+      Self::resolve_create_relay_proxy_id_locked(
+        &stored_proxies,
+        &proxy_settings,
+        relay_proxy_id.as_deref(),
+        default_relay_proxy_id,
+      )?
+    };
 
-    let proxy_settings = Self::normalize_proxy_settings(proxy_settings)?;
-    let stored_proxy = StoredProxy::new(name, proxy_settings);
+    let mut stored_proxy = StoredProxy::new(name, proxy_settings);
+    stored_proxy.relay_proxy_id = validated_relay_id;
 
     {
       let mut stored_proxies = self.stored_proxies.lock().unwrap();
@@ -853,6 +1159,140 @@ impl ProxyManager {
     }
 
     Ok(stored_proxy)
+  }
+
+  /// Bulk-set or clear `relay_proxy_id` for multiple stored proxies.
+  ///
+  /// - `relay_proxy_id == None` or `Some("")` clears the relay on every eligible
+  ///   selected proxy.
+  /// - `relay_proxy_id == Some(id)` validates `id` up front, then validates each
+  ///   selected proxy via `validate_relay_proxy_id_locked`, skipping invalid
+  ///   items (such as the target relay itself, cloud proxies, Xray proxies, or
+  ///   proxies currently used as relays by others) and returning them in `skipped`.
+  /// - Updates `updated_at` via `StoredProxy::update_relay_proxy_id`, saves
+  ///   modified files, emits `proxies-changed`, and queues cloud sync for synced
+  ///   proxies.
+  pub fn bulk_set_relay_proxy_id(
+    &self,
+    proxy_ids: &[String],
+    relay_proxy_id: Option<String>,
+  ) -> Result<BulkRelayUpdateResult, String> {
+    let target_relay = relay_proxy_id
+      .as_deref()
+      .map(str::trim)
+      .filter(|id| !id.is_empty())
+      .map(str::to_string);
+
+    let mut seen = std::collections::HashSet::new();
+    let unique_ids: Vec<String> = proxy_ids
+      .iter()
+      .filter(|id| seen.insert((*id).clone()))
+      .cloned()
+      .collect();
+
+    let mut updated_proxies = Vec::new();
+    let mut unchanged_count = 0usize;
+    let mut skipped = Vec::new();
+
+    {
+      let mut stored_proxies = self.stored_proxies.lock().unwrap();
+
+      if let Some(ref relay_id) = target_relay {
+        Self::validate_batch_relay_target_locked(&stored_proxies, relay_id)?;
+      }
+
+      // Process proxies that are NOT currently referenced as relays first so
+      // moving both a dependent exit proxy and its previous relay in one batch
+      // succeeds cleanly.
+      let referenced_as_relay: std::collections::HashSet<String> = stored_proxies
+        .values()
+        .filter_map(|p| p.relay_proxy_id.clone())
+        .collect();
+      let mut ordered_ids: Vec<&String> = unique_ids
+        .iter()
+        .filter(|id| !referenced_as_relay.contains(id.as_str()))
+        .collect();
+      ordered_ids.extend(
+        unique_ids
+          .iter()
+          .filter(|id| referenced_as_relay.contains(id.as_str())),
+      );
+
+      for proxy_id in ordered_ids {
+        let Some(existing) = stored_proxies.get(proxy_id) else {
+          skipped.push(BulkRelaySkippedItem {
+            proxy_id: proxy_id.clone(),
+            proxy_name: proxy_id.clone(),
+            error: crate::backend_error("PROXY_NOT_FOUND"),
+          });
+          continue;
+        };
+
+        if existing.is_cloud_managed || existing.is_cloud_derived {
+          skipped.push(BulkRelaySkippedItem {
+            proxy_id: existing.id.clone(),
+            proxy_name: existing.name.clone(),
+            error: crate::backend_error("PROXY_RELAY_UNSUPPORTED_TYPE"),
+          });
+          continue;
+        }
+
+        match Self::validate_relay_proxy_id_locked(
+          &stored_proxies,
+          Some(proxy_id),
+          &existing.proxy_settings,
+          target_relay.as_deref(),
+        ) {
+          Ok(validated_relay) => {
+            if existing.relay_proxy_id == validated_relay {
+              unchanged_count += 1;
+              continue;
+            }
+            let stored_proxy = stored_proxies.get_mut(proxy_id).unwrap();
+            stored_proxy.update_relay_proxy_id(validated_relay);
+            updated_proxies.push(stored_proxy.clone());
+          }
+          Err(err) => {
+            skipped.push(BulkRelaySkippedItem {
+              proxy_id: existing.id.clone(),
+              proxy_name: existing.name.clone(),
+              error: err,
+            });
+          }
+        }
+      }
+    }
+
+    for proxy in &updated_proxies {
+      if let Err(e) = self.save_proxy(proxy) {
+        log::error!("Proxy save failed proxy={} err=\"{e}\"", proxy.id);
+      }
+    }
+
+    if !updated_proxies.is_empty() {
+      if let Err(e) = events::emit_empty("proxies-changed") {
+        log::warn!("Event emit failed event=proxies-changed err=\"{e}\"");
+      }
+
+      let scheduler = crate::sync::get_global_scheduler();
+      for proxy in &updated_proxies {
+        if proxy.sync_enabled {
+          crate::team_activity::record("proxy.update", &proxy.id, Some(&proxy.name), None);
+          if let Some(scheduler) = scheduler.clone() {
+            let id = proxy.id.clone();
+            tauri::async_runtime::spawn(async move {
+              scheduler.queue_proxy_sync(id).await;
+            });
+          }
+        }
+      }
+    }
+
+    Ok(BulkRelayUpdateResult {
+      updated_count: updated_proxies.len(),
+      unchanged_count,
+      skipped,
+    })
   }
 
   // Check if a cloud-managed proxy exists
@@ -895,6 +1335,7 @@ impl ProxyManager {
         dynamic_proxy_url: None,
         dynamic_proxy_format: None,
         rotation_url: None,
+        relay_proxy_id: None,
       };
       stored_proxies.insert(CLOUD_PROXY_ID.to_string(), cloud_proxy.clone());
       drop(stored_proxies);
@@ -1089,6 +1530,7 @@ impl ProxyManager {
       dynamic_proxy_url: None,
       dynamic_proxy_format: None,
       rotation_url: None,
+      relay_proxy_id: None,
     };
 
     {
@@ -1207,12 +1649,15 @@ impl ProxyManager {
   // Get a stored proxy by ID
 
   // Update a stored proxy
+  /// `relay_proxy_id`: `None` leaves the existing relay unchanged; `Some(None)`
+  /// clears it; `Some(Some(id))` validates and sets it.
   pub fn update_stored_proxy(
     &self,
     _app_handle: &tauri::AppHandle,
     proxy_id: &str,
     name: Option<String>,
     proxy_settings: Option<ProxySettings>,
+    relay_proxy_id: Option<Option<String>>,
   ) -> Result<StoredProxy, String> {
     if name.as_deref().is_some_and(|n| n.trim().is_empty()) {
       return Err(serde_json::json!({ "code": "NAME_CANNOT_BE_EMPTY" }).to_string());
@@ -1222,20 +1667,17 @@ impl ProxyManager {
       .map(Self::normalize_proxy_settings)
       .transpose()?;
 
-    // First, check for conflicts without holding a mutable reference
-    {
-      let stored_proxies = self.stored_proxies.lock().unwrap();
+    // Validate conflicts, relay rules, and update under a single lock so
+    // concurrent edits cannot violate the acyclic / single-hop invariant.
+    let updated_proxy = {
+      let mut stored_proxies = self.stored_proxies.lock().unwrap();
 
-      // Check if proxy exists
-      if !stored_proxies.contains_key(proxy_id) {
-        return Err(format!("Proxy with ID '{proxy_id}' not found"));
-      }
+      let existing = stored_proxies
+        .get(proxy_id)
+        .ok_or_else(|| format!("Proxy with ID '{proxy_id}' not found"))?;
 
       // Block editing cloud-managed proxies
-      if stored_proxies
-        .get(proxy_id)
-        .is_some_and(|p| p.is_cloud_managed)
-      {
+      if existing.is_cloud_managed {
         return Err("Cannot edit a cloud-managed proxy".to_string());
       }
 
@@ -1248,12 +1690,30 @@ impl ProxyManager {
           return Err(format!("Proxy with name '{new_name}' already exists"));
         }
       }
-    } // Release the lock here
 
-    // Now get mutable access for updates
-    let updated_proxy = {
-      let mut stored_proxies = self.stored_proxies.lock().unwrap();
-      let stored_proxy = stored_proxies.get_mut(proxy_id).unwrap(); // Safe because we checked above
+      let effective_settings = proxy_settings.as_ref().unwrap_or(&existing.proxy_settings);
+      let effective_relay = match &relay_proxy_id {
+        Some(next) => next.as_deref(),
+        None => existing.relay_proxy_id.as_deref(),
+      };
+
+      // If other proxies rely on this proxy as their relay, changing its type
+      // to an unsupported relay protocol is forbidden.
+      let is_referenced_as_relay = stored_proxies
+        .values()
+        .any(|p| p.id != proxy_id && p.relay_proxy_id.as_deref() == Some(proxy_id));
+      if is_referenced_as_relay && !is_supported_relay_proxy_type(&effective_settings.proxy_type) {
+        return Err(crate::backend_error("PROXY_RELAY_UNSUPPORTED_TYPE"));
+      }
+
+      let validated_relay = Self::validate_relay_proxy_id_locked(
+        &stored_proxies,
+        Some(proxy_id),
+        effective_settings,
+        effective_relay,
+      )?;
+
+      let stored_proxy = stored_proxies.get_mut(proxy_id).unwrap();
 
       if let Some(new_name) = name {
         stored_proxy.update_name(new_name);
@@ -1261,6 +1721,10 @@ impl ProxyManager {
 
       if let Some(new_settings) = proxy_settings {
         stored_proxy.update_settings(new_settings);
+      }
+
+      if relay_proxy_id.is_some() && stored_proxy.relay_proxy_id != validated_relay {
+        stored_proxy.update_relay_proxy_id(validated_relay);
       }
 
       stored_proxy.clone()
@@ -1384,6 +1848,21 @@ impl ProxyManager {
         .is_some_and(|p| p.is_cloud_managed)
       {
         return Err("Cannot delete a cloud-managed proxy".to_string());
+      }
+
+      // Block deleting proxies referenced as a first-hop relay by other proxies
+      let relay_dependents = stored_proxies
+        .values()
+        .filter(|p| p.relay_proxy_id.as_deref() == Some(proxy_id))
+        .count();
+      if relay_dependents > 0 {
+        return Err(
+          serde_json::json!({
+            "code": "PROXY_IN_USE_AS_RELAY",
+            "params": { "count": relay_dependents.to_string() }
+          })
+          .to_string(),
+        );
       }
 
       stored_proxies
@@ -1558,20 +2037,24 @@ impl ProxyManager {
   /// "connect anyway" path: verification is the property that makes this proxy
   /// type resistant to an active man-in-the-middle rather than only to a
   /// passive one, so a failure here is fatal by design.
-  async fn verify_upstream_tls(proxy_settings: &ProxySettings) -> Result<(), String> {
+  async fn verify_upstream_tls(
+    proxy_settings: &ProxySettings,
+    relay_url: Option<&str>,
+  ) -> Result<(), String> {
     let host = crate::proxy_storage::bare_host(&proxy_settings.host).to_string();
     let port = proxy_settings.port;
     let addr = crate::proxy_server::connect_authority(&host, port);
 
     let attempt = async {
-      let tcp = tokio::net::TcpStream::connect((host.as_str(), port))
-        .await
-        .map_err(|e| e.to_string())?;
+      let hop =
+        crate::proxy_server::open_hop_stream(host.as_str(), port, relay_url, "upstream proxy")
+          .await
+          .map_err(|e| e.to_string())?;
       let connector = tokio_native_tls::TlsConnector::from(
         native_tls::TlsConnector::new().map_err(|e| e.to_string())?,
       );
       connector
-        .connect(host.as_str(), tcp)
+        .connect(host.as_str(), hop)
         .await
         .map(|_| ())
         .map_err(|e| e.to_string())
@@ -1595,12 +2078,14 @@ impl ProxyManager {
 
   // Check if a proxy is valid by routing through a temporary donut-proxy process.
   // This tests the exact same code path the browser uses.
-  // Falls back to direct reqwest check if the proxy worker fails to start.
+  // Falls back to direct reqwest check if the proxy worker fails to start (unless
+  // Xray or a first-hop relay is active, which reqwest cannot dial).
   pub async fn check_proxy_validity(
     &self,
     proxy_id: &str,
     proxy_settings: &ProxySettings,
   ) -> Result<ProxyCheckResult, String> {
+    let relay_url = self.resolve_relay_url_for_proxy(proxy_id)?;
     let mut xray_worker_id = None;
     let effective_proxy_settings = if crate::xray::is_xray_proxy_type(&proxy_settings.proxy_type) {
       let uri = proxy_settings
@@ -1622,10 +2107,11 @@ impl ProxyManager {
     // dials. Spawned rather than awaited here so it runs alongside the exit
     // lookup: a check should not take twice as long to answer twice as much,
     // and for a VLESS proxy the probe has to reach the local worker while it
-    // is still up.
+    // is still up. Chained proxies skip direct UDP probing and report No.
     let probe_settings = effective_proxy_settings.clone();
+    let has_relay = relay_url.is_some();
     let udp_probe = tauri::async_runtime::spawn(async move {
-      crate::proxy_udp::probe_udp_support(&probe_settings).await
+      crate::proxy_udp::probe_udp_support_with_relay(&probe_settings, has_relay).await
     });
 
     // The dominant failure for a TLS-wrapped hop is a certificate that will not
@@ -1637,16 +2123,20 @@ impl ProxyManager {
       .proxy_type
       .eq_ignore_ascii_case("httpstls")
     {
-      Self::verify_upstream_tls(&effective_proxy_settings).await?;
+      Self::verify_upstream_tls(&effective_proxy_settings, relay_url.as_deref()).await?;
     }
 
     // Try process-based check first (identical to browser launch path).
     // If the proxy worker fails to start (e.g. Gatekeeper, antivirus, signing
-    // restrictions), fall back to a direct reqwest check.
-    let proxy_start_result =
-      crate::proxy_runner::start_proxy_process(Some(upstream_url.clone()), None)
-        .await
-        .map_err(|e| e.to_string());
+    // restrictions), fall back to a direct reqwest check only when no Xray
+    // sidecar and no first-hop relay are involved.
+    let proxy_start_result = crate::proxy_runner::start_proxy_process_with_relay(
+      Some(upstream_url.clone()),
+      relay_url.clone(),
+      None,
+    )
+    .await
+    .map_err(|e| e.to_string());
 
     let ip_result = match proxy_start_result {
       Ok(proxy_config) => {
@@ -1678,9 +2168,9 @@ impl ProxyManager {
         result
       }
       Err(err_msg) => {
-        if xray_worker_id.is_some() {
+        if xray_worker_id.is_some() || relay_url.is_some() {
           log::warn!(
-            "Proxy worker start failed in front of Xray err=\"{}\"",
+            "Proxy worker start failed for chained/Xray route err=\"{}\"",
             crate::log_redaction::text(&err_msg)
           );
           Err(ip_utils::IpError::Network(err_msg))
@@ -1732,7 +2222,12 @@ impl ProxyManager {
           udp,
           latency_ms: Some(started.elapsed().as_millis() as u64),
         };
-        let _ = self.save_proxy_check_cache(proxy_id, proxy_settings, &failed_result);
+        let _ = self.save_proxy_check_cache(
+          proxy_id,
+          proxy_settings,
+          relay_url.as_deref(),
+          &failed_result,
+        );
         self.record_proxy_check(proxy_id, Self::history_entry(&failed_result));
 
         let err_str = e.to_string();
@@ -1767,7 +2262,7 @@ impl ProxyManager {
     };
 
     // Save to cache
-    let _ = self.save_proxy_check_cache(proxy_id, proxy_settings, &result);
+    let _ = self.save_proxy_check_cache(proxy_id, proxy_settings, relay_url.as_deref(), &result);
     self.record_proxy_check(proxy_id, Self::history_entry(&result));
 
     Ok(result)
@@ -1799,14 +2294,23 @@ impl ProxyManager {
     let proxies: Vec<ExportedProxy> = stored_proxies
       .values()
       .filter(|p| !p.is_cloud_managed && !p.is_cloud_derived)
-      .map(|p| ExportedProxy {
-        name: p.name.clone(),
-        proxy_type: p.proxy_settings.proxy_type.clone(),
-        host: p.proxy_settings.host.clone(),
-        port: p.proxy_settings.port,
-        username: p.proxy_settings.username.clone(),
-        password: p.proxy_settings.password.clone(),
-        vless_uri: p.proxy_settings.vless_uri.clone(),
+      .map(|p| {
+        let relay_proxy_name = p
+          .relay_proxy_id
+          .as_deref()
+          .and_then(|relay_id| stored_proxies.get(relay_id))
+          .map(|relay| relay.name.clone());
+        ExportedProxy {
+          name: p.name.clone(),
+          proxy_type: p.proxy_settings.proxy_type.clone(),
+          host: p.proxy_settings.host.clone(),
+          port: p.proxy_settings.port,
+          username: p.proxy_settings.username.clone(),
+          password: p.proxy_settings.password.clone(),
+          vless_uri: p.proxy_settings.vless_uri.clone(),
+          relay_proxy_id: p.relay_proxy_id.clone(),
+          relay_proxy_name,
+        }
       })
       .collect();
 
@@ -2082,17 +2586,71 @@ impl ProxyManager {
   // Import proxies from JSON content
   pub fn import_proxies_json(
     &self,
-    app_handle: &tauri::AppHandle,
+    _app_handle: &tauri::AppHandle,
     content: &str,
+    relay_proxy_id: Option<String>,
+  ) -> Result<ProxyImportResult, String> {
+    let default_relay =
+      crate::settings_manager::SettingsManager::instance().default_relay_proxy_id();
+    self.import_proxies_json_with_default_relay(content, relay_proxy_id, default_relay.as_deref())
+  }
+
+  pub(crate) fn import_proxies_json_with_default_relay(
+    &self,
+    content: &str,
+    relay_proxy_id: Option<String>,
+    app_default_relay_id: Option<&str>,
   ) -> Result<ProxyImportResult, String> {
     let export_data: ProxyExportData =
       serde_json::from_str(content).map_err(|e| format!("Invalid JSON format: {e}"))?;
+
+    // Validate an explicit non-empty batch relay up front so invalid IDs fail
+    // fast rather than repeating errors per row.
+    let explicit_batch_relay = match relay_proxy_id.as_deref().map(str::trim) {
+      Some("") => Some(String::new()),
+      Some(id) => {
+        let stored_proxies = self.stored_proxies.lock().unwrap();
+        Some(Self::validate_batch_relay_target_locked(
+          &stored_proxies,
+          id,
+        )?)
+      }
+      None => None,
+    };
+
+    // Any exported proxy referenced as a relay by name by another entry in the
+    // same file must be imported first and kept direct so pass-2 dependents can
+    // attach without creating a multi-hop chain.
+    let referenced_relay_names: std::collections::HashSet<String> = export_data
+      .proxies
+      .iter()
+      .filter_map(|p| {
+        p.relay_proxy_name
+          .as_deref()
+          .map(str::trim)
+          .filter(|n| !n.is_empty())
+          .map(str::to_string)
+      })
+      .collect();
+
+    let (without_relay, with_relay): (Vec<_>, Vec<_>) =
+      export_data.proxies.into_iter().partition(|p| {
+        p.relay_proxy_id
+          .as_deref()
+          .map(str::trim)
+          .is_none_or(str::is_empty)
+          && p
+            .relay_proxy_name
+            .as_deref()
+            .map(str::trim)
+            .is_none_or(str::is_empty)
+      });
 
     let mut imported = Vec::new();
     let mut skipped = 0;
     let mut errors = Vec::new();
 
-    for exported in export_data.proxies {
+    for exported in without_relay.into_iter().chain(with_relay) {
       let proxy_settings = ProxySettings {
         proxy_type: exported.proxy_type,
         host: exported.host,
@@ -2102,7 +2660,65 @@ impl ProxyManager {
         vless_uri: exported.vless_uri,
       };
 
-      match self.create_stored_proxy(app_handle, exported.name.clone(), proxy_settings) {
+      let exported_relay_id = exported
+        .relay_proxy_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|id| !id.is_empty());
+      let exported_relay_name = exported
+        .relay_proxy_name
+        .as_deref()
+        .map(str::trim)
+        .filter(|name| !name.is_empty());
+
+      let resolved_relay = if exported_relay_id.is_some() || exported_relay_name.is_some() {
+        let stored_proxies = self.stored_proxies.lock().unwrap();
+        if let Some(id) = exported_relay_id.filter(|id| stored_proxies.contains_key(*id)) {
+          Some(id.to_string())
+        } else if let Some(found) =
+          exported_relay_name.and_then(|name| stored_proxies.values().find(|p| p.name == name))
+        {
+          Some(found.id.clone())
+        } else if let Some(id) = exported_relay_id {
+          // Preserve explicit relay ID so create_stored_proxy fails with
+          // PROXY_RELAY_NOT_FOUND instead of silently dropping it.
+          Some(id.to_string())
+        } else {
+          // Skip duplicates cleanly before reporting a missing relay name.
+          if stored_proxies.values().any(|p| p.name == exported.name) {
+            skipped += 1;
+            continue;
+          }
+          // Only relay_proxy_name was given and no matching proxy exists.
+          errors.push(format!(
+            "Failed to import '{}': {}",
+            exported.name,
+            crate::backend_error("PROXY_RELAY_NOT_FOUND")
+          ));
+          continue;
+        }
+      } else if referenced_relay_names.contains(&exported.name) {
+        Some(String::new())
+      } else {
+        match explicit_batch_relay.as_deref() {
+          Some("") => Some(String::new()),
+          Some(id) => {
+            if is_eligible_for_default_relay(&proxy_settings) {
+              Some(id.to_string())
+            } else {
+              Some(String::new())
+            }
+          }
+          None => None,
+        }
+      };
+
+      match self.create_stored_proxy_with_default_relay(
+        exported.name.clone(),
+        proxy_settings,
+        resolved_relay,
+        app_default_relay_id,
+      ) {
         Ok(proxy) => imported.push(proxy),
         Err(e) => {
           if e.contains("already exists") {
@@ -2125,10 +2741,40 @@ impl ProxyManager {
   // Import proxies from already parsed proxy lines
   pub fn import_proxies_from_parsed(
     &self,
-    app_handle: &tauri::AppHandle,
+    _app_handle: &tauri::AppHandle,
     parsed_proxies: Vec<ParsedProxyLine>,
     name_prefix: Option<String>,
+    relay_proxy_id: Option<String>,
   ) -> Result<ProxyImportResult, String> {
+    let default_relay =
+      crate::settings_manager::SettingsManager::instance().default_relay_proxy_id();
+    self.import_proxies_from_parsed_with_default_relay(
+      parsed_proxies,
+      name_prefix,
+      relay_proxy_id,
+      default_relay.as_deref(),
+    )
+  }
+
+  pub(crate) fn import_proxies_from_parsed_with_default_relay(
+    &self,
+    parsed_proxies: Vec<ParsedProxyLine>,
+    name_prefix: Option<String>,
+    relay_proxy_id: Option<String>,
+    app_default_relay_id: Option<&str>,
+  ) -> Result<ProxyImportResult, String> {
+    let explicit_batch_relay = match relay_proxy_id.as_deref().map(str::trim) {
+      Some("") => Some(String::new()),
+      Some(id) => {
+        let stored_proxies = self.stored_proxies.lock().unwrap();
+        Some(Self::validate_batch_relay_target_locked(
+          &stored_proxies,
+          id,
+        )?)
+      }
+      None => None,
+    };
+
     let mut imported = Vec::new();
     let mut skipped = 0;
     let mut errors = Vec::new();
@@ -2161,7 +2807,24 @@ impl ProxyManager {
         vless_uri: parsed.vless_uri,
       };
 
-      match self.create_stored_proxy(app_handle, proxy_name.clone(), proxy_settings) {
+      let item_relay = match explicit_batch_relay.as_deref() {
+        Some("") => Some(String::new()),
+        Some(id) => {
+          if is_eligible_for_default_relay(&proxy_settings) {
+            Some(id.to_string())
+          } else {
+            Some(String::new())
+          }
+        }
+        None => None,
+      };
+
+      match self.create_stored_proxy_with_default_relay(
+        proxy_name.clone(),
+        proxy_settings,
+        item_relay,
+        app_default_relay_id,
+      ) {
         Ok(proxy) => imported.push(proxy),
         Err(e) => {
           if e.contains("already exists") {
@@ -2188,6 +2851,7 @@ impl ProxyManager {
     &self,
     app_handle: tauri::AppHandle,
     proxy_settings: Option<&ProxySettings>,
+    relay_settings: Option<&ProxySettings>,
     browser_pid: u32,
     profile_id: Option<&str>,
     bypass_rules: Vec<String>,
@@ -2202,6 +2866,9 @@ impl ProxyManager {
     let _lifecycle = self.worker_lifecycle.lock().await;
     ensure_route_health_monitor();
     let started = std::time::Instant::now();
+    let desired_relay_fingerprint = relay_settings
+      .filter(|_| proxy_settings.is_some())
+      .map(|r| relay_url_fingerprint(&Self::build_proxy_url(r)));
     if let Some(name) = profile_id {
       // Check if we have an active proxy recorded for this profile
       let maybe_existing_id = {
@@ -2226,7 +2893,8 @@ impl ProxyManager {
           let is_same_upstream = existing.upstream_type == desired_type
             && existing.upstream_host == desired_host
             && existing.upstream_port == desired_port
-            && existing.dns_server.as_deref() == dns_server;
+            && existing.dns_server.as_deref() == dns_server
+            && existing.relay_fingerprint == desired_relay_fingerprint;
 
           if is_same_upstream {
             // Settings match - can reuse existing proxy
@@ -2264,7 +2932,8 @@ impl ProxyManager {
         let is_same_upstream = existing.upstream_type == desired_type
           && existing.upstream_host == desired_host
           && existing.upstream_port == desired_port
-          && existing.dns_server.as_deref() == dns_server;
+          && existing.dns_server.as_deref() == dns_server
+          && existing.relay_fingerprint == desired_relay_fingerprint;
 
         if is_same_upstream {
           // Check if profile_id matches
@@ -2322,6 +2991,23 @@ impl ProxyManager {
       }
       if let Some(password) = &proxy_settings.password {
         proxy_cmd = proxy_cmd.env("DONUT_PROXY_PASSWORD", password);
+      }
+
+      if let Some(relay) = relay_settings {
+        proxy_cmd = proxy_cmd
+          .arg("--relay-host")
+          .arg(&relay.host)
+          .arg("--relay-port")
+          .arg(relay.port.to_string())
+          .arg("--relay-type")
+          .arg(&relay.proxy_type);
+
+        if let Some(username) = &relay.username {
+          proxy_cmd = proxy_cmd.env("DONUT_RELAY_PROXY_USERNAME", username);
+        }
+        if let Some(password) = &relay.password {
+          proxy_cmd = proxy_cmd.env("DONUT_RELAY_PROXY_PASSWORD", password);
+        }
       }
     }
 
@@ -2399,6 +3085,7 @@ impl ProxyManager {
       profile_id: profile_id.map(|s| s.to_string()),
       blocklist_file: blocklist_file.clone(),
       dns_server: dns_server.map(str::to_string),
+      relay_fingerprint: desired_relay_fingerprint,
     };
 
     // Wait for the local proxy port to be ready to accept connections
@@ -2431,7 +3118,7 @@ impl ProxyManager {
     }
 
     log::info!(
-      "Proxy worker started id={} pid={} port={} profile={} upstream={} elapsed_ms={}",
+      "Proxy worker started id={} pid={} port={} profile={} upstream={} relay={} elapsed_ms={}",
       proxy_info.id,
       crate::proxy_storage::get_proxy_config(&proxy_info.id)
         .and_then(|config| config.pid)
@@ -2440,6 +3127,10 @@ impl ProxyManager {
       proxy_info.local_port,
       profile_id.unwrap_or("none"),
       crate::log_redaction::Plain(&proxy_info.upstream_type.to_lowercase()),
+      relay_settings
+        .filter(|_| proxy_settings.is_some())
+        .map(|r| r.proxy_type.to_lowercase())
+        .unwrap_or_else(|| "none".to_string()),
       started.elapsed().as_millis()
     );
 
@@ -3235,6 +3926,21 @@ async fn probe_proxy_route(proxy_id: &str) -> Option<String> {
   if settings.host.is_empty() || settings.port == 0 {
     return None;
   }
+  if let Ok(Some(relay_url)) = PROXY_MANAGER.resolve_relay_url_for_proxy(proxy_id) {
+    let upstream_url = ProxyManager::build_proxy_url(&settings);
+    let dial = crate::proxy_server::dial_route(
+      "cp.cloudflare.com",
+      443,
+      Some(&upstream_url),
+      Some(&relay_url),
+      false,
+    );
+    return match tokio::time::timeout(ROUTE_REQUEST_TIMEOUT, dial).await {
+      Ok(Ok(_)) => None,
+      Ok(Err(e)) => Some(route_failure_code(&e.to_string()).to_string()),
+      Err(_) => Some("PROXY_UPSTREAM_TIMEOUT".to_string()),
+    };
+  }
   let url = ProxyManager::build_probe_proxy_url(&settings);
   if !crate::proxy_storage::reqwest_can_proxy(&url) {
     return None;
@@ -3855,7 +4561,7 @@ mod tests {
       latency_ms: None,
     };
     let encoded = serde_json::to_string(&CachedProxyCheck {
-      settings_hash: CachedProxyCheck::settings_hash(&settings).unwrap(),
+      settings_hash: CachedProxyCheck::settings_hash(&settings, None).unwrap(),
       result: result.clone(),
     })
     .unwrap();
@@ -3863,7 +4569,7 @@ mod tests {
     let decode = |current: &ProxySettings| {
       serde_json::from_str::<CachedProxyCheck>(&encoded)
         .unwrap()
-        .for_settings(current)
+        .for_settings(current, None)
     };
     assert_eq!(decode(&settings).unwrap().ip, result.ip);
     let mut changed = settings.clone();
@@ -3963,6 +4669,7 @@ mod tests {
           profile_id: None,
           blocklist_file: None,
           dns_server: None,
+          relay_fingerprint: None,
         };
 
         // Add proxy
@@ -4243,6 +4950,7 @@ mod tests {
       profile_id: profile_id.map(|s| s.to_string()),
       blocklist_file: None,
       dns_server: None,
+      relay_fingerprint: None,
     }
   }
 
@@ -4630,6 +5338,7 @@ mod tests {
     let live_config = ProxyConfig {
       id: live_id.clone(),
       upstream_url: "DIRECT".to_string(),
+      relay_url: None,
       local_port: Some(19001),
       ignore_proxy_certificate: None,
       local_url: Some("http://127.0.0.1:19001".to_string()),
@@ -4647,6 +5356,7 @@ mod tests {
     let dead_config = ProxyConfig {
       id: dead_id.clone(),
       upstream_url: "DIRECT".to_string(),
+      relay_url: None,
       local_port: Some(19002),
       ignore_proxy_certificate: None,
       local_url: Some("http://127.0.0.1:19002".to_string()),
@@ -4692,6 +5402,7 @@ mod tests {
     let config = ProxyConfig {
       id: id.clone(),
       upstream_url: "socks5://user:pass@10.0.0.1:1080".to_string(),
+      relay_url: None,
       local_port: Some(18080),
       ignore_proxy_certificate: Some(true),
       local_url: Some("http://127.0.0.1:18080".to_string()),
@@ -4837,6 +5548,7 @@ mod tests {
       profile_id: Some("profile_alpha".to_string()),
       blocklist_file: None,
       dns_server: None,
+      relay_fingerprint: None,
     };
     let info_b = ProxyInfo {
       id: "px_shared_b".to_string(),
@@ -4848,6 +5560,7 @@ mod tests {
       profile_id: Some("profile_beta".to_string()),
       blocklist_file: None,
       dns_server: None,
+      relay_fingerprint: None,
     };
 
     pm.insert_active_proxy(3001, info_a);
@@ -5395,6 +6108,7 @@ mod tests {
       dynamic_proxy_url: None,
       dynamic_proxy_format: None,
       rotation_url: None,
+      relay_proxy_id: None,
     };
 
     // Before migration
@@ -5436,6 +6150,7 @@ mod tests {
     let config = ProxyConfig {
       id: recent_id.clone(),
       upstream_url: "DIRECT".to_string(),
+      relay_url: None,
       local_port: Some(19999),
       ignore_proxy_certificate: None,
       local_url: None,
@@ -5674,6 +6389,7 @@ mod tests {
         profile_id: Some(format!("profile_{ptype}")),
         blocklist_file: None,
         dns_server: None,
+        relay_fingerprint: None,
       };
       pm.insert_active_proxy(4000 + i as u32, info);
     }
@@ -5731,5 +6447,778 @@ mod tests {
     assert_eq!(loaded.profile_id.as_deref(), Some("prof_bypass"));
 
     delete_proxy_config(&id);
+  }
+
+  #[test]
+  fn relay_validation_rejects_self_cycles_chains_missing_and_unsupported() {
+    let regular = |proxy_type: &str, port: u16| ProxySettings {
+      proxy_type: proxy_type.to_string(),
+      host: "127.0.0.1".to_string(),
+      port,
+      username: None,
+      password: None,
+      vless_uri: None,
+    };
+
+    let mut map = HashMap::new();
+    let relay_node = StoredProxy {
+      id: "relay-1".to_string(),
+      name: "Relay 1".to_string(),
+      proxy_settings: regular("socks5", 1080),
+      sync_enabled: false,
+      last_sync: None,
+      updated_at: Some(1),
+      is_cloud_managed: false,
+      is_cloud_derived: false,
+      geo_country: None,
+      geo_state: None,
+      geo_region: None,
+      geo_city: None,
+      geo_isp: None,
+      dynamic_proxy_url: None,
+      dynamic_proxy_format: None,
+      rotation_url: None,
+      relay_proxy_id: None,
+    };
+    let mut exit_a = relay_node.clone();
+    exit_a.id = "exit-a".to_string();
+    exit_a.name = "Exit A".to_string();
+    exit_a.relay_proxy_id = Some("relay-1".to_string());
+
+    let mut vless_node = relay_node.clone();
+    vless_node.id = "vless-1".to_string();
+    vless_node.name = "VLESS".to_string();
+    vless_node.proxy_settings = ProxySettings {
+      proxy_type: "vless".to_string(),
+      host: "example.com".to_string(),
+      port: 443,
+      username: None,
+      password: None,
+      vless_uri: Some(valid_vless_uri()),
+    };
+
+    map.insert(relay_node.id.clone(), relay_node.clone());
+    map.insert(exit_a.id.clone(), exit_a.clone());
+    map.insert(vless_node.id.clone(), vless_node.clone());
+
+    // Valid single-hop relay
+    assert_eq!(
+      ProxyManager::validate_relay_proxy_id_locked(
+        &map,
+        Some("new-exit"),
+        &regular("socks5", 12323),
+        Some("relay-1"),
+      )
+      .unwrap(),
+      Some("relay-1".to_string())
+    );
+
+    // Self-reference rejected
+    let err = ProxyManager::validate_relay_proxy_id_locked(
+      &map,
+      Some("relay-1"),
+      &relay_node.proxy_settings,
+      Some("relay-1"),
+    )
+    .unwrap_err();
+    assert!(err.contains("PROXY_RELAY_SELF"), "got: {err}");
+
+    // Direct cycle (relay-1 -> exit-a while exit-a -> relay-1) rejected
+    let err = ProxyManager::validate_relay_proxy_id_locked(
+      &map,
+      Some("relay-1"),
+      &relay_node.proxy_settings,
+      Some("exit-a"),
+    )
+    .unwrap_err();
+    assert!(err.contains("PROXY_RELAY_CYCLE"), "got: {err}");
+
+    // Multi-hop chain (new -> exit-a -> relay-1) rejected
+    let err = ProxyManager::validate_relay_proxy_id_locked(
+      &map,
+      Some("new-exit"),
+      &regular("http", 8080),
+      Some("exit-a"),
+    )
+    .unwrap_err();
+    assert!(err.contains("PROXY_RELAY_CHAIN_NOT_ALLOWED"), "got: {err}");
+
+    // Multi-hop chain (editing relay-1 to point to another relay while exit-a depends on relay-1) rejected
+    let mut other = relay_node.clone();
+    other.id = "other".to_string();
+    map.insert(other.id.clone(), other);
+    let err = ProxyManager::validate_relay_proxy_id_locked(
+      &map,
+      Some("relay-1"),
+      &relay_node.proxy_settings,
+      Some("other"),
+    )
+    .unwrap_err();
+    assert!(err.contains("PROXY_RELAY_CHAIN_NOT_ALLOWED"), "got: {err}");
+
+    // Missing relay rejected
+    let err = ProxyManager::validate_relay_proxy_id_locked(
+      &map,
+      None,
+      &regular("socks5", 12323),
+      Some("does-not-exist"),
+    )
+    .unwrap_err();
+    assert!(err.contains("PROXY_RELAY_NOT_FOUND"), "got: {err}");
+
+    // Unsupported relay type (VLESS) rejected
+    let err = ProxyManager::validate_relay_proxy_id_locked(
+      &map,
+      None,
+      &regular("socks5", 12323),
+      Some("vless-1"),
+    )
+    .unwrap_err();
+    assert!(err.contains("PROXY_RELAY_UNSUPPORTED_TYPE"), "got: {err}");
+
+    // Xray exit cannot use a relay
+    let err = ProxyManager::validate_relay_proxy_id_locked(
+      &map,
+      None,
+      &vless_node.proxy_settings,
+      Some("relay-1"),
+    )
+    .unwrap_err();
+    assert!(err.contains("PROXY_RELAY_UNSUPPORTED_TYPE"), "got: {err}");
+  }
+
+  #[test]
+  fn stored_proxy_backward_compat_deserialization_and_cache_hash() {
+    // Legacy JSON without relay_proxy_id must deserialize cleanly as None.
+    let legacy_json = serde_json::json!({
+      "id": "legacy-1",
+      "name": "Legacy Proxy",
+      "proxy_settings": {
+        "proxy_type": "socks5",
+        "host": "203.0.113.10",
+        "port": 1080,
+        "username": "u",
+        "password": "p"
+      }
+    });
+    let parsed: StoredProxy = serde_json::from_value(legacy_json).unwrap();
+    assert_eq!(parsed.relay_proxy_id, None);
+
+    // Changing the relay URL must invalidate CachedProxyCheck.
+    let settings = parsed.proxy_settings;
+    let h_direct = CachedProxyCheck::settings_hash(&settings, None).unwrap();
+    let h_relay1 =
+      CachedProxyCheck::settings_hash(&settings, Some("socks5://127.0.0.1:10800")).unwrap();
+    let h_relay2 =
+      CachedProxyCheck::settings_hash(&settings, Some("http://127.0.0.1:10800")).unwrap();
+    assert_ne!(h_direct, h_relay1);
+    assert_ne!(h_relay1, h_relay2);
+  }
+
+  #[test]
+  fn relay_dependent_count_and_resolution() {
+    let pm = ProxyManager::new();
+    let relay = StoredProxy::new(
+      "Relay 1".to_string(),
+      ProxySettings {
+        proxy_type: "socks5".to_string(),
+        host: "127.0.0.1".to_string(),
+        port: 10800,
+        username: None,
+        password: None,
+        vless_uri: None,
+      },
+    );
+    let mut exit = StoredProxy::new(
+      "US Exit".to_string(),
+      ProxySettings {
+        proxy_type: "socks5".to_string(),
+        host: "203.0.113.10".to_string(),
+        port: 1080,
+        username: Some("u".to_string()),
+        password: Some("p".to_string()),
+        vless_uri: None,
+      },
+    );
+    exit.relay_proxy_id = Some(relay.id.clone());
+
+    pm.upsert_stored_proxy(relay.clone());
+    pm.upsert_stored_proxy(exit.clone());
+
+    assert_eq!(pm.count_relay_dependents(&relay.id), 1);
+    assert_eq!(pm.count_relay_dependents(&exit.id), 0);
+    assert_eq!(
+      pm.resolve_relay_url_for_proxy(&exit.id).unwrap().as_deref(),
+      Some("socks5://127.0.0.1:10800")
+    );
+    assert_eq!(pm.resolve_relay_url_for_proxy(&relay.id).unwrap(), None);
+  }
+
+  #[test]
+  fn loopback_host_detection_and_default_relay_eligibility() {
+    for host in [
+      "127.0.0.1",
+      "127.0.0.2",
+      "localhost",
+      "LOCALHOST",
+      "localhost.",
+      "sub.localhost",
+      "::1",
+      "[::1]",
+    ] {
+      assert!(is_loopback_proxy_host(host), "{host} must be loopback");
+    }
+    for host in ["203.0.113.10", "198.51.100.20", "proxy.example.com", ""] {
+      assert!(!is_loopback_proxy_host(host), "{host} must not be loopback");
+    }
+
+    let public_socks5 = ProxySettings {
+      proxy_type: "socks5".to_string(),
+      host: "203.0.113.10".to_string(),
+      port: 1080,
+      username: None,
+      password: None,
+      vless_uri: None,
+    };
+    assert!(is_eligible_for_default_relay(&public_socks5));
+
+    let loopback_socks5 = ProxySettings {
+      host: "127.0.0.1".to_string(),
+      ..public_socks5.clone()
+    };
+    assert!(!is_eligible_for_default_relay(&loopback_socks5));
+
+    let vless = ProxySettings {
+      proxy_type: "vless".to_string(),
+      host: "203.0.113.10".to_string(),
+      port: 443,
+      username: None,
+      password: None,
+      vless_uri: Some(valid_vless_uri()),
+    };
+    assert!(!is_eligible_for_default_relay(&vless));
+  }
+
+  #[test]
+  fn create_with_default_relay_applies_skips_loopback_and_degrades_safely() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let _data_guard = crate::app_dirs::set_test_data_dir(dir.path().to_path_buf());
+    let pm = ProxyManager::new();
+
+    let relay = pm
+      .create_stored_proxy_with_default_relay(
+        "DMIT Relay".to_string(),
+        ProxySettings {
+          proxy_type: "socks5".to_string(),
+          host: "127.0.0.1".to_string(),
+          port: 10800,
+          username: None,
+          password: None,
+          vless_uri: None,
+        },
+        None,
+        None,
+      )
+      .unwrap();
+
+    // Public regular proxy inherits configured default relay automatically.
+    let public_exit = pm
+      .create_stored_proxy_with_default_relay(
+        "US Res 1".to_string(),
+        ProxySettings {
+          proxy_type: "socks5".to_string(),
+          host: "203.0.113.10".to_string(),
+          port: 1080,
+          username: Some("u".to_string()),
+          password: Some("p".to_string()),
+          vless_uri: None,
+        },
+        None,
+        Some(&relay.id),
+      )
+      .unwrap();
+    assert_eq!(
+      public_exit.relay_proxy_id.as_deref(),
+      Some(relay.id.as_str())
+    );
+
+    // Explicit empty string opts out of the default relay (direct).
+    let explicit_direct = pm
+      .create_stored_proxy_with_default_relay(
+        "US Res Direct".to_string(),
+        ProxySettings {
+          proxy_type: "http".to_string(),
+          host: "203.0.113.11".to_string(),
+          port: 8080,
+          username: None,
+          password: None,
+          vless_uri: None,
+        },
+        Some(String::new()),
+        Some(&relay.id),
+      )
+      .unwrap();
+    assert_eq!(explicit_direct.relay_proxy_id, None);
+
+    // Loopback proxies never inherit the default relay automatically.
+    let local_clash = pm
+      .create_stored_proxy_with_default_relay(
+        "Local Clash".to_string(),
+        ProxySettings {
+          proxy_type: "socks5".to_string(),
+          host: "localhost".to_string(),
+          port: 7890,
+          username: None,
+          password: None,
+          vless_uri: None,
+        },
+        None,
+        Some(&relay.id),
+      )
+      .unwrap();
+    assert_eq!(local_clash.relay_proxy_id, None);
+
+    let ipv6_loopback = pm
+      .create_stored_proxy_with_default_relay(
+        "Local IPv6".to_string(),
+        ProxySettings {
+          proxy_type: "http".to_string(),
+          host: "::1".to_string(),
+          port: 7891,
+          username: None,
+          password: None,
+          vless_uri: None,
+        },
+        None,
+        Some(&relay.id),
+      )
+      .unwrap();
+    assert_eq!(ipv6_loopback.relay_proxy_id, None);
+
+    // Xray proxies never inherit the default relay automatically.
+    let xray = pm
+      .create_stored_proxy_with_default_relay(
+        "VLESS Direct".to_string(),
+        ProxySettings {
+          proxy_type: "vless".to_string(),
+          host: "203.0.113.12".to_string(),
+          port: 443,
+          username: None,
+          password: None,
+          vless_uri: Some(valid_vless_uri()),
+        },
+        None,
+        Some(&relay.id),
+      )
+      .unwrap();
+    assert_eq!(xray.relay_proxy_id, None);
+
+    // Stale/deleted default relay safely degrades to direct rather than failing creation.
+    let degraded = pm
+      .create_stored_proxy_with_default_relay(
+        "US Res Fallback".to_string(),
+        ProxySettings {
+          proxy_type: "socks5".to_string(),
+          host: "203.0.113.13".to_string(),
+          port: 1080,
+          username: None,
+          password: None,
+          vless_uri: None,
+        },
+        None,
+        Some("deleted-relay-id"),
+      )
+      .unwrap();
+    assert_eq!(degraded.relay_proxy_id, None);
+  }
+
+  #[test]
+  fn bulk_set_relay_proxy_id_updates_skips_invalid_and_bumps_updated_at() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let _data_guard = crate::app_dirs::set_test_data_dir(dir.path().to_path_buf());
+    let pm = ProxyManager::new();
+
+    let relay = pm
+      .create_stored_proxy_with_default_relay(
+        "DMIT".to_string(),
+        ProxySettings {
+          proxy_type: "socks5".to_string(),
+          host: "127.0.0.1".to_string(),
+          port: 10800,
+          username: None,
+          password: None,
+          vless_uri: None,
+        },
+        None,
+        None,
+      )
+      .unwrap();
+
+    let mut exit1 = StoredProxy::new(
+      "Exit 1".to_string(),
+      ProxySettings {
+        proxy_type: "socks5".to_string(),
+        host: "203.0.113.10".to_string(),
+        port: 1080,
+        username: None,
+        password: None,
+        vless_uri: None,
+      },
+    );
+    exit1.updated_at = Some(100);
+    pm.upsert_stored_proxy(exit1.clone());
+
+    let mut exit2 = StoredProxy::new(
+      "Exit 2".to_string(),
+      ProxySettings {
+        proxy_type: "http".to_string(),
+        host: "203.0.113.11".to_string(),
+        port: 8080,
+        username: None,
+        password: None,
+        vless_uri: None,
+      },
+    );
+    exit2.relay_proxy_id = Some(relay.id.clone());
+    exit2.updated_at = Some(100);
+    pm.upsert_stored_proxy(exit2.clone());
+
+    let xray = StoredProxy::new(
+      "VLESS".to_string(),
+      ProxySettings {
+        proxy_type: "vless".to_string(),
+        host: "203.0.113.12".to_string(),
+        port: 443,
+        username: None,
+        password: None,
+        vless_uri: Some(valid_vless_uri()),
+      },
+    );
+    pm.upsert_stored_proxy(xray.clone());
+
+    let mut cloud = StoredProxy::new(
+      "Cloud".to_string(),
+      ProxySettings {
+        proxy_type: "http".to_string(),
+        host: "198.51.100.5".to_string(),
+        port: 8080,
+        username: None,
+        password: None,
+        vless_uri: None,
+      },
+    );
+    cloud.is_cloud_managed = true;
+    pm.upsert_stored_proxy(cloud.clone());
+
+    // Invalid target relay fails up front.
+    let err = pm
+      .bulk_set_relay_proxy_id(&[exit1.id.clone()], Some("missing-relay".to_string()))
+      .unwrap_err();
+    assert!(err.contains("PROXY_RELAY_NOT_FOUND"), "got: {err}");
+
+    // Mixed selection: exit1 updated, exit2 unchanged, relay/xray/cloud skipped with exact error codes.
+    let res = pm
+      .bulk_set_relay_proxy_id(
+        &[
+          exit1.id.clone(),
+          exit2.id.clone(),
+          relay.id.clone(),
+          xray.id.clone(),
+          cloud.id.clone(),
+        ],
+        Some(relay.id.clone()),
+      )
+      .unwrap();
+
+    assert_eq!(res.updated_count, 1);
+    assert_eq!(res.unchanged_count, 1);
+    assert_eq!(res.skipped.len(), 3);
+    assert!(res
+      .skipped
+      .iter()
+      .any(|s| s.proxy_id == relay.id && s.error.contains("PROXY_RELAY_SELF")));
+    assert!(res
+      .skipped
+      .iter()
+      .any(|s| s.proxy_id == xray.id && s.error.contains("PROXY_RELAY_UNSUPPORTED_TYPE")));
+    assert!(res
+      .skipped
+      .iter()
+      .any(|s| s.proxy_id == cloud.id && s.error.contains("PROXY_RELAY_UNSUPPORTED_TYPE")));
+
+    let stored_exit1 = pm
+      .get_stored_proxies()
+      .into_iter()
+      .find(|p| p.id == exit1.id)
+      .unwrap();
+    assert_eq!(
+      stored_exit1.relay_proxy_id.as_deref(),
+      Some(relay.id.as_str())
+    );
+    assert!(
+      stored_exit1.updated_at.unwrap_or(0) > 100,
+      "updated_at must bump for LWW sync"
+    );
+
+    let stored_exit2 = pm
+      .get_stored_proxies()
+      .into_iter()
+      .find(|p| p.id == exit2.id)
+      .unwrap();
+    assert_eq!(
+      stored_exit2.updated_at,
+      Some(100),
+      "unchanged proxy keeps updated_at"
+    );
+
+    // Bulk clear removes relay from both exit1 and exit2.
+    let cleared = pm
+      .bulk_set_relay_proxy_id(&[exit1.id.clone(), exit2.id.clone()], None)
+      .unwrap();
+    assert_eq!(cleared.updated_count, 2);
+    assert!(cleared.skipped.is_empty());
+    assert_eq!(pm.count_relay_dependents(&relay.id), 0);
+  }
+
+  #[test]
+  fn export_and_import_json_preserves_relay_and_handles_legacy_and_default_relay() {
+    let dir1 = tempfile::TempDir::new().unwrap();
+    let exported_json = {
+      let _data_guard = crate::app_dirs::set_test_data_dir(dir1.path().to_path_buf());
+      let pm1 = ProxyManager::new();
+
+      let dmit = pm1
+        .create_stored_proxy_with_default_relay(
+          "DMIT".to_string(),
+          ProxySettings {
+            proxy_type: "socks5".to_string(),
+            host: "127.0.0.1".to_string(),
+            port: 10800,
+            username: None,
+            password: None,
+            vless_uri: None,
+          },
+          None,
+          None,
+        )
+        .unwrap();
+      pm1
+        .create_stored_proxy_with_default_relay(
+          "US Res 1".to_string(),
+          ProxySettings {
+            proxy_type: "socks5".to_string(),
+            host: "203.0.113.10".to_string(),
+            port: 1080,
+            username: Some("u1".to_string()),
+            password: Some("p1".to_string()),
+            vless_uri: None,
+          },
+          Some(dmit.id.clone()),
+          None,
+        )
+        .unwrap();
+
+      let exported_json = pm1.export_proxies_json().unwrap();
+      let exported: ProxyExportData = serde_json::from_str(&exported_json).unwrap();
+      let exported_exit = exported
+        .proxies
+        .iter()
+        .find(|p| p.name == "US Res 1")
+        .unwrap();
+      assert_eq!(
+        exported_exit.relay_proxy_id.as_deref(),
+        Some(dmit.id.as_str())
+      );
+      assert_eq!(exported_exit.relay_proxy_name.as_deref(), Some("DMIT"));
+      exported_json
+    };
+
+    // Import into a brand-new ProxyManager (different UUIDs): pass-1 imports DMIT
+    // first, pass-2 resolves US Res 1 -> DMIT by name cleanly.
+    let dir2 = tempfile::TempDir::new().unwrap();
+    let _data_guard2 = crate::app_dirs::set_test_data_dir(dir2.path().to_path_buf());
+    let pm2 = ProxyManager::new();
+    let imported = pm2
+      .import_proxies_json_with_default_relay(&exported_json, None, None)
+      .unwrap();
+    assert_eq!(imported.imported_count, 2);
+    assert!(imported.errors.is_empty(), "errors: {:?}", imported.errors);
+
+    let all2 = pm2.get_stored_proxies();
+    let new_dmit = all2.iter().find(|p| p.name == "DMIT").unwrap();
+    let new_exit = all2.iter().find(|p| p.name == "US Res 1").unwrap();
+    assert_eq!(new_dmit.relay_proxy_id, None);
+    assert_eq!(
+      new_exit.relay_proxy_id.as_deref(),
+      Some(new_dmit.id.as_str())
+    );
+
+    // Legacy JSON export without relay fields: public proxy gets default relay,
+    // loopback proxy stays direct.
+    let legacy_json = serde_json::json!({
+      "version": "1.0",
+      "exported_at": "2026-01-01T00:00:00Z",
+      "source": "DonutBrowser",
+      "proxies": [
+        { "name": "Legacy Public", "type": "socks5", "host": "198.51.100.20", "port": 1080 },
+        { "name": "Legacy Local", "type": "http", "host": "127.0.0.1", "port": 8080 }
+      ]
+    })
+    .to_string();
+
+    let legacy_res = pm2
+      .import_proxies_json_with_default_relay(&legacy_json, None, Some(&new_dmit.id))
+      .unwrap();
+    assert_eq!(legacy_res.imported_count, 2);
+    assert!(legacy_res.errors.is_empty());
+    let legacy_pub = legacy_res
+      .proxies
+      .iter()
+      .find(|p| p.name == "Legacy Public")
+      .unwrap();
+    let legacy_loc = legacy_res
+      .proxies
+      .iter()
+      .find(|p| p.name == "Legacy Local")
+      .unwrap();
+    assert_eq!(
+      legacy_pub.relay_proxy_id.as_deref(),
+      Some(new_dmit.id.as_str())
+    );
+    assert_eq!(legacy_loc.relay_proxy_id, None);
+  }
+
+  #[test]
+  fn import_from_parsed_applies_default_or_explicit_relay_and_skips_loopback() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let _data_guard = crate::app_dirs::set_test_data_dir(dir.path().to_path_buf());
+    let pm = ProxyManager::new();
+
+    let dmit = pm
+      .create_stored_proxy_with_default_relay(
+        "DMIT".to_string(),
+        ProxySettings {
+          proxy_type: "socks5".to_string(),
+          host: "127.0.0.1".to_string(),
+          port: 10800,
+          username: None,
+          password: None,
+          vless_uri: None,
+        },
+        None,
+        None,
+      )
+      .unwrap();
+
+    let lines = vec![
+      ParsedProxyLine {
+        proxy_type: "socks5".to_string(),
+        host: "203.0.113.10".to_string(),
+        port: 1080,
+        username: Some("u".to_string()),
+        password: Some("p".to_string()),
+        vless_uri: None,
+        original_line: "socks5://u:p@203.0.113.10:1080".to_string(),
+      },
+      ParsedProxyLine {
+        proxy_type: "http".to_string(),
+        host: "127.0.0.1".to_string(),
+        port: 7890,
+        username: None,
+        password: None,
+        vless_uri: None,
+        original_line: "http://127.0.0.1:7890".to_string(),
+      },
+      ParsedProxyLine {
+        proxy_type: "vless".to_string(),
+        host: "203.0.113.15".to_string(),
+        port: 443,
+        username: None,
+        password: None,
+        vless_uri: Some(valid_vless_uri()),
+        original_line: valid_vless_uri(),
+      },
+    ];
+
+    // 1) App default relay applies automatically when relay_proxy_id is None.
+    let res = pm
+      .import_proxies_from_parsed_with_default_relay(
+        lines.clone(),
+        Some("BatchA".to_string()),
+        None,
+        Some(&dmit.id),
+      )
+      .unwrap();
+    assert_eq!(res.imported_count, 3);
+    assert!(res.errors.is_empty());
+    assert_eq!(
+      res.proxies[0].relay_proxy_id.as_deref(),
+      Some(dmit.id.as_str())
+    );
+    assert_eq!(res.proxies[1].relay_proxy_id, None);
+    assert_eq!(res.proxies[2].relay_proxy_id, None);
+
+    // 2) Explicit "" forces direct even when app default relay is set.
+    let direct_res = pm
+      .import_proxies_from_parsed_with_default_relay(
+        lines.clone(),
+        Some("BatchB".to_string()),
+        Some(String::new()),
+        Some(&dmit.id),
+      )
+      .unwrap();
+    assert_eq!(direct_res.imported_count, 3);
+    assert!(direct_res
+      .proxies
+      .iter()
+      .all(|p| p.relay_proxy_id.is_none()));
+
+    // 3) Explicit valid relay applies to public regular proxy, keeps loopback & xray direct.
+    let explicit_res = pm
+      .import_proxies_from_parsed_with_default_relay(
+        lines,
+        Some("BatchC".to_string()),
+        Some(dmit.id.clone()),
+        None,
+      )
+      .unwrap();
+    assert_eq!(explicit_res.imported_count, 3);
+    assert_eq!(
+      explicit_res.proxies[0].relay_proxy_id.as_deref(),
+      Some(dmit.id.as_str())
+    );
+    assert_eq!(explicit_res.proxies[1].relay_proxy_id, None);
+    assert_eq!(explicit_res.proxies[2].relay_proxy_id, None);
+  }
+
+  #[test]
+  fn stored_proxy_sync_json_roundtrip_with_relay_and_backward_compat() {
+    let mut proxy = StoredProxy::new(
+      "Synced Exit".to_string(),
+      ProxySettings {
+        proxy_type: "socks5".to_string(),
+        host: "203.0.113.10".to_string(),
+        port: 1080,
+        username: Some("u".to_string()),
+        password: Some("p".to_string()),
+        vless_uri: None,
+      },
+    );
+    proxy.updated_at = Some(100);
+    proxy.update_relay_proxy_id(Some("relay-uuid-1".to_string()));
+    assert!(proxy.updated_at.unwrap() > 100);
+
+    let json = serde_json::to_string_pretty(&proxy).unwrap();
+    assert!(json.contains("\"relay_proxy_id\": \"relay-uuid-1\""));
+
+    let restored: StoredProxy = serde_json::from_str(&json).unwrap();
+    assert_eq!(restored.relay_proxy_id.as_deref(), Some("relay-uuid-1"));
+    assert_eq!(restored.updated_at, proxy.updated_at);
+
+    // Clearing omits relay_proxy_id from serialized JSON so older clients see clean payloads.
+    let mut cleared = restored;
+    cleared.update_relay_proxy_id(None);
+    let cleared_json = serde_json::to_string(&cleared).unwrap();
+    assert!(!cleared_json.contains("relay_proxy_id"));
   }
 }

@@ -301,7 +301,13 @@
       "defaultSpoofingModeDescription": "仅作用于之后新建的配置；已有旧配置会保持原有设备指纹不被静默改写。"
     },
     "network": {
-      "title": "网络"
+      "title": "网络",
+      "defaultRelayLabel": "默认前置中转代理（Via Proxy）",
+      "defaultRelayDescription": "新建或批量导入非回环公网常规代理时自动挂上此前置中转，单条代理仍可手动改回直连。",
+      "defaultRelayUnavailable": "已失效（代理已删除或不可用作中转）",
+      "defaultRelayUnavailableNamed": "{{name}}（已失效）",
+      "defaultRelayMissingWarning": "当前设置的默认前置中转代理已被删除或不再符合中转条件。在重新选择或清除之前，新建和导入的代理将安全降级为直连。",
+      "defaultRelayClear": "清除"
     },
     "engine": {
       "title": "受管内核",
@@ -812,7 +818,8 @@
       "doneButton": "完成",
       "failed": "导入代理失败",
       "plaintextFirstHopCount": "其中 {{count}} 个使用未加密的第一跳。",
-      "cipherUndecidedCount": "其中 {{count}} 个没有记录加密方式，因此它们的第一跳是否加密尚未确定。"
+      "cipherUndecidedCount": "其中 {{count}} 个没有记录加密方式，因此它们的第一跳是否加密尚未确定。",
+      "relayHint": "应用于导入的非回环公网常规代理；回环地址（127.0.0.1 / localhost / ::1）和 Xray 分享链接将保持直连。"
     },
     "bulkDelete": {
       "proxiesTitle": "删除所选代理",
@@ -836,6 +843,26 @@
       "requestedMany_other": "已为 {{count}} 个代理请求新 IP",
       "failedFor": "{{name}}：{{error}}",
       "noneSelected": "这些代理都没有更换 IP 链接。在编辑代理时添加。"
+    },
+    "relay": {
+      "label": "前置中转代理（Via Proxy）",
+      "none": "无（直连出口代理）",
+      "hint": "可选。先通过另一条已保存的 SOCKS5/HTTP/HTTPSTLS 代理建立隧道，再连接此出口代理（仅支持单跳中转）。",
+      "inUseHint": "已有其他代理将此代理设为前置中转。仅支持单跳中转，请先取消这些引用后再设置。",
+      "viaBadge": "经由 {{name}}",
+      "viaTooltip": "前置中转代理：{{relay}}"
+    },
+    "bulkRelay": {
+      "action": "设置/清除前置中转",
+      "title": "批量设置前置中转",
+      "description": "为已选中的 {{count}} 个代理统一设置前置中转，或选择“无”以清除中转改为直连。",
+      "apply": "应用",
+      "clear": "清除中转",
+      "updated": "已为 {{count}} 个代理更新前置中转",
+      "cleared": "已为 {{count}} 个代理清除前置中转",
+      "unchanged": "所选代理已是当前中转设置，无需变更",
+      "skipped": "已跳过 {{count}} 个不合法代理：{{details}}",
+      "failed": "批量设置前置中转失败"
     }
   },
   "groups": {
@@ -3078,7 +3105,15 @@
     "strategyVersionNotFound": "这个版本已经不存在了。",
     "strategySaveFailed": "策略保存失败：{{detail}}",
     "spoofingModeInvalid": "不支持的伪装模式，请选择纯净模式或同平台多号伪装模式。",
-    "invalidMacSku": "无效的官方 Mac SKU 档位，请从官方档位列表中选择。"
+    "invalidMacSku": "无效的官方 Mac SKU 档位，请从官方档位列表中选择。",
+    "proxyRelayNotFound": "所选的前置中转代理不存在。",
+    "proxyRelaySelf": "代理不能将自己设为前置中转。",
+    "proxyRelayCycle": "该设置会导致两条代理形成循环中转。",
+    "proxyRelayChainNotAllowed": "仅支持单跳中转，不能再嵌套其他前置中转代理。",
+    "proxyRelayUnsupportedType": "前置中转链仅支持常规 SOCKS5、HTTP、HTTPS 和 HTTPSTLS 代理。",
+    "proxyInUseAsRelay": "有 {{count}} 条代理正在将其作为前置中转。请先清空它们的中转设置。",
+    "proxyInUseAsRelay_one": "有 {{count}} 条代理正在将其作为前置中转。请先清空它的中转设置。",
+    "proxyInUseAsRelay_other": "有 {{count}} 条代理正在将其作为前置中转。请先清空它们的中转设置。"
   },
   "rail": {
     "profiles": "配置文件",

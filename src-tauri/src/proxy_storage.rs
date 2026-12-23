@@ -6,6 +6,12 @@ use std::path::PathBuf;
 pub struct ProxyConfig {
   pub id: String,
   pub upstream_url: String, // Can be "DIRECT" for direct proxy
+  /// Optional first-hop relay proxy URL (`socks5://...`, `http://...`,
+  /// `https://...`, or `httpstls://...`). When set, the worker dials this
+  /// relay first, tunnels to `upstream_url`'s host:port, and runs
+  /// `upstream_url`'s handshake inside the tunnel.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub relay_url: Option<String>,
   pub local_port: Option<u16>,
   pub ignore_proxy_certificate: Option<bool>,
   pub local_url: Option<String>,
@@ -59,6 +65,7 @@ impl ProxyConfig {
     Self {
       id,
       upstream_url,
+      relay_url: None,
       local_port,
       ignore_proxy_certificate: None,
       local_url: None,
@@ -73,6 +80,11 @@ impl ProxyConfig {
       browser_pid_start_time: None,
       record_domains: true,
     }
+  }
+
+  pub fn with_relay_url(mut self, relay_url: Option<String>) -> Self {
+    self.relay_url = relay_url;
+    self
   }
 
   pub fn with_record_domains(mut self, record_domains: bool) -> Self {
@@ -742,6 +754,33 @@ mod tests {
     assert!(
       !is_process_running(u32::MAX),
       "is_process_running must return false for PID u32::MAX"
+    );
+  }
+
+  #[test]
+  fn proxy_config_backward_compat_without_relay_url() {
+    let legacy = serde_json::json!({
+      "id": "proxy_1_2",
+      "upstream_url": "socks5://10.0.0.1:1080",
+      "local_port": 18080,
+      "ignore_proxy_certificate": null,
+      "local_url": "socks5://127.0.0.1:18080",
+      "pid": 123
+    });
+    let parsed: ProxyConfig = serde_json::from_value(legacy).unwrap();
+    assert_eq!(parsed.relay_url, None);
+
+    let with_relay = ProxyConfig::new(
+      "proxy_1_3".to_string(),
+      "socks5://203.0.113.10:1080".to_string(),
+      Some(18081),
+    )
+    .with_relay_url(Some("socks5://127.0.0.1:10800".to_string()));
+    let json = serde_json::to_string(&with_relay).unwrap();
+    let roundtrip: ProxyConfig = serde_json::from_str(&json).unwrap();
+    assert_eq!(
+      roundtrip.relay_url.as_deref(),
+      Some("socks5://127.0.0.1:10800")
     );
   }
 }

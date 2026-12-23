@@ -1,10 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
 import { emit } from "@tauri-apps/api/event";
-import { useCallback, useEffect, useReducer, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuUpload } from "react-icons/lu";
 import { toast } from "sonner";
 import { LoadingButton } from "@/components/loading-button";
+import type { AppSettings } from "@/components/settings/use-autosaved-settings";
 import {
   Dialog,
   DialogContent,
@@ -16,8 +17,18 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { StepTransition } from "@/components/ui/step-transition";
+import { useProxyEvents } from "@/hooks/use-proxy-events";
+import { translateBackendError } from "@/lib/backend-errors";
 import { getCurrentOS } from "@/lib/browser-utils";
+import { filterRelayCandidates, NO_RELAY_VALUE } from "@/lib/proxy-relay";
 import {
   isFirstHopEncrypted,
   resolveAmbiguousProxyLine,
@@ -28,12 +39,14 @@ import type {
   ParsedProxyLine,
   ProxyImportResult,
   ProxyParseResult,
+  StoredProxy,
 } from "@/types";
 import { RippleButton } from "./ui/ripple";
 
 interface ProxyImportDialogProps {
   isOpen: boolean;
   onClose: () => void;
+  storedProxies?: StoredProxy[];
 }
 
 /**
@@ -81,8 +94,34 @@ interface AmbiguousProxy {
   selectedFormat?: string;
 }
 
-export function ProxyImportDialog({ isOpen, onClose }: ProxyImportDialogProps) {
+export function ProxyImportDialog({
+  isOpen,
+  onClose,
+  storedProxies: providedProxies,
+}: ProxyImportDialogProps) {
   const { t } = useTranslation();
+  const { storedProxies: loadedProxies } = useProxyEvents({
+    enabled: isOpen && !providedProxies,
+  });
+  const availableProxies = providedProxies ?? loadedProxies;
+  const relayCandidates = useMemo(
+    () =>
+      filterRelayCandidates(availableProxies).sort((a, b) =>
+        a.name.toLowerCase().localeCompare(b.name.toLowerCase()),
+      ),
+    [availableProxies],
+  );
+  const [defaultRelayId, setDefaultRelayId] = useState<string>("");
+  const [selectedRelayId, setSelectedRelayId] = useState<string>("");
+  const [relayManuallyPicked, setRelayManuallyPicked] = useState(false);
+  const validDefaultRelayId = useMemo(
+    () =>
+      defaultRelayId &&
+      relayCandidates.some((proxy) => proxy.id === defaultRelayId)
+        ? defaultRelayId
+        : "",
+    [defaultRelayId, relayCandidates],
+  );
   const [{ step, direction: stepDirection }, setStep] = useReducer(
     transitionStep,
     { step: "dropzone", direction: 1 },
@@ -105,6 +144,31 @@ export function ProxyImportDialog({ isOpen, onClose }: ProxyImportDialogProps) {
   const os = getCurrentOS();
   const modKey = os === "macos" ? "⌘" : "Ctrl";
 
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    setRelayManuallyPicked(false);
+    void invoke<AppSettings>("get_app_settings")
+      .then((settings) => {
+        if (!cancelled) {
+          setDefaultRelayId(settings.default_relay_proxy_id?.trim() ?? "");
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setDefaultRelayId("");
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || relayManuallyPicked) return;
+    setSelectedRelayId(validDefaultRelayId);
+  }, [isOpen, relayManuallyPicked, validDefaultRelayId]);
+
   const resetState = useCallback(() => {
     setStep("dropzone");
     setIsDragOver(false);
@@ -114,7 +178,9 @@ export function ProxyImportDialog({ isOpen, onClose }: ProxyImportDialogProps) {
     setImportResult(null);
     setIsImporting(false);
     setNamePrefix(t("proxies.importDialog.namePrefixDefault"));
-  }, [t]);
+    setRelayManuallyPicked(false);
+    setSelectedRelayId(validDefaultRelayId);
+  }, [t, validDefaultRelayId]);
 
   const processContent = useCallback(
     async (content: string, isJson: boolean, _filename = "") => {
@@ -170,9 +236,8 @@ export function ProxyImportDialog({ isOpen, onClose }: ProxyImportDialogProps) {
       } catch (error) {
         console.error("Failed to process content:", error);
         toast.error(
-          error instanceof Error
-            ? error.message
-            : t("proxies.importDialog.fileProcessError"),
+          translateBackendError(t, error) ||
+            t("proxies.importDialog.fileProcessError"),
         );
       } finally {
         setIsImporting(false);
@@ -259,6 +324,7 @@ export function ProxyImportDialog({ isOpen, onClose }: ProxyImportDialogProps) {
           parsedProxies,
           namePrefix:
             namePrefix.trim() || t("proxies.importDialog.namePrefixDefault"),
+          relayProxyId: selectedRelayId,
         },
       );
       setImportResult(result);
@@ -267,14 +333,12 @@ export function ProxyImportDialog({ isOpen, onClose }: ProxyImportDialogProps) {
     } catch (error) {
       console.error("Failed to import proxies:", error);
       toast.error(
-        error instanceof Error
-          ? error.message
-          : t("proxies.importDialog.failed"),
+        translateBackendError(t, error) || t("proxies.importDialog.failed"),
       );
     } finally {
       setIsImporting(false);
     }
-  }, [parsedProxies, namePrefix, t]);
+  }, [parsedProxies, namePrefix, selectedRelayId, t]);
 
   // A bare `host:port` line has no scheme and the parser defaults it to plain
   // HTTP, so a long paste can mint hundreds of unencrypted-first-hop proxies
@@ -419,6 +483,45 @@ export function ProxyImportDialog({ isOpen, onClose }: ProxyImportDialogProps) {
                     prefix:
                       namePrefix || t("proxies.importDialog.namePrefixDefault"),
                   })}
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="import-relay-id">
+                  {t("proxies.relay.label")}
+                </Label>
+                <Select
+                  value={
+                    selectedRelayId &&
+                    relayCandidates.some(
+                      (proxy) => proxy.id === selectedRelayId,
+                    )
+                      ? selectedRelayId
+                      : NO_RELAY_VALUE
+                  }
+                  onValueChange={(value) => {
+                    setRelayManuallyPicked(true);
+                    setSelectedRelayId(value === NO_RELAY_VALUE ? "" : value);
+                  }}
+                  disabled={isImporting}
+                >
+                  <SelectTrigger id="import-relay-id">
+                    <SelectValue placeholder={t("proxies.relay.none")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NO_RELAY_VALUE}>
+                      {t("proxies.relay.none")}
+                    </SelectItem>
+                    {relayCandidates.map((candidate) => (
+                      <SelectItem key={candidate.id} value={candidate.id}>
+                        {candidate.name} ({candidate.proxy_settings.host}:
+                        {candidate.proxy_settings.port})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  {t("proxies.importDialog.relayHint")}
                 </p>
               </div>
 

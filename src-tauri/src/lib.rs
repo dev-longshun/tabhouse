@@ -544,10 +544,11 @@ async fn create_stored_proxy(
   app_handle: tauri::AppHandle,
   name: String,
   proxy_settings: Option<crate::browser::ProxySettings>,
+  relay_proxy_id: Option<String>,
 ) -> Result<crate::proxy_manager::StoredProxy, String> {
   if let Some(settings) = proxy_settings {
     crate::proxy_manager::PROXY_MANAGER
-      .create_stored_proxy(&app_handle, name, settings)
+      .create_stored_proxy(&app_handle, name, settings, relay_proxy_id)
       .map_err(|e| wrap_backend_error(e, "Failed to create stored proxy"))
   } else {
     Err("proxy_settings is required".to_string())
@@ -588,17 +589,38 @@ async fn update_stored_proxy(
   proxy_id: String,
   name: Option<String>,
   proxy_settings: Option<crate::browser::ProxySettings>,
+  relay_proxy_id: Option<String>,
 ) -> Result<crate::proxy_manager::StoredProxy, String> {
+  // Omitted / null leaves the existing relay unchanged; an empty string clears
+  // it; a non-empty ID sets it.
+  let relay_update = relay_proxy_id.map(|id| {
+    let trimmed = id.trim();
+    if trimmed.is_empty() {
+      None
+    } else {
+      Some(trimmed.to_string())
+    }
+  });
   crate::proxy_manager::PROXY_MANAGER
-    .update_stored_proxy(&app_handle, &proxy_id, name, proxy_settings)
+    .update_stored_proxy(&app_handle, &proxy_id, name, proxy_settings, relay_update)
     .map_err(|e| wrap_backend_error(e, "Failed to update stored proxy"))
+}
+
+#[tauri::command]
+async fn bulk_set_proxy_relay(
+  proxy_ids: Vec<String>,
+  relay_proxy_id: Option<String>,
+) -> Result<crate::proxy_manager::BulkRelayUpdateResult, String> {
+  crate::proxy_manager::PROXY_MANAGER
+    .bulk_set_relay_proxy_id(&proxy_ids, relay_proxy_id)
+    .map_err(|e| wrap_backend_error(e, "Failed to update relay proxy"))
 }
 
 #[tauri::command]
 async fn delete_stored_proxy(app_handle: tauri::AppHandle, proxy_id: String) -> Result<(), String> {
   crate::proxy_manager::PROXY_MANAGER
     .delete_stored_proxy(&app_handle, &proxy_id)
-    .map_err(|e| format!("Failed to delete stored proxy: {e}"))
+    .map_err(|e| wrap_backend_error(e, "Failed to delete stored proxy"))
 }
 
 #[tauri::command]
@@ -643,10 +665,11 @@ fn export_proxies(format: String) -> Result<String, String> {
 async fn import_proxies_json(
   app_handle: tauri::AppHandle,
   content: String,
+  relay_proxy_id: Option<String>,
 ) -> Result<crate::proxy_manager::ProxyImportResult, String> {
   crate::proxy_manager::PROXY_MANAGER
-    .import_proxies_json(&app_handle, &content)
-    .map_err(|e| format!("Failed to import proxies: {e}"))
+    .import_proxies_json(&app_handle, &content, relay_proxy_id)
+    .map_err(|e| wrap_backend_error(e, "Failed to import proxies"))
 }
 
 #[tauri::command]
@@ -659,10 +682,11 @@ async fn import_proxies_from_parsed(
   app_handle: tauri::AppHandle,
   parsed_proxies: Vec<crate::proxy_manager::ParsedProxyLine>,
   name_prefix: Option<String>,
+  relay_proxy_id: Option<String>,
 ) -> Result<crate::proxy_manager::ProxyImportResult, String> {
   crate::proxy_manager::PROXY_MANAGER
-    .import_proxies_from_parsed(&app_handle, parsed_proxies, name_prefix)
-    .map_err(|e| format!("Failed to import proxies: {e}"))
+    .import_proxies_from_parsed(&app_handle, parsed_proxies, name_prefix, relay_proxy_id)
+    .map_err(|e| wrap_backend_error(e, "Failed to import proxies"))
 }
 
 #[tauri::command]
@@ -3760,6 +3784,7 @@ pub fn run_with_builder(
       create_stored_proxy,
       get_stored_proxies,
       update_stored_proxy,
+      bulk_set_proxy_relay,
       delete_stored_proxy,
       check_proxy_validity,
       get_cached_proxy_check,

@@ -76,10 +76,16 @@ pub fn exit_cache_key(profile: &BrowserProfile) -> Option<ExitCacheKey> {
       .resolve_proxy_for_profile(proxy_id, &profile.id.to_string())
       .or_else(|| PROXY_MANAGER.get_proxy_settings_by_id(proxy_id))?;
     // build_proxy_url returns the share link verbatim for Xray proxies, so one
-    // call covers every transport.
+    // call covers every transport. Include any relay URL so editing/swapping
+    // the first-hop relay invalidates the cached exit measurement.
+    let base_identity = crate::proxy_manager::ProxyManager::build_proxy_url(&settings);
+    let identity = match PROXY_MANAGER.resolve_relay_url_for_proxy(proxy_id) {
+      Ok(Some(relay_url)) => format!("{relay_url} -> {base_identity}"),
+      _ => base_identity,
+    };
     return Some(ExitCacheKey {
       scope: format!("proxy:{proxy_id}"),
-      identity: crate::proxy_manager::ProxyManager::build_proxy_url(&settings),
+      identity,
     });
   }
   if let Some(vpn_id) = &profile.vpn_id {
@@ -494,9 +500,10 @@ pub async fn probe_and_check_consistency(
   let Some(settings) = upstream else {
     return Ok(ConsistencyResult::skip());
   };
-  let Some(url) = probe_url(settings) else {
-    return Ok(ConsistencyResult::skip());
-  };
+  let relay_url = profile
+    .proxy_id
+    .as_deref()
+    .and_then(|id| PROXY_MANAGER.resolve_relay_url_for_proxy(id).ok().flatten());
 
   // Resolve the exit IP through the proxy, then geolocate it with the SAME
   // bundled MaxMind database the fingerprint generator (and the on-demand
@@ -506,12 +513,40 @@ pub async fn probe_and_check_consistency(
   // countries, which would flag correctly-generated fingerprints and would
   // leave the "match to proxy" fix unable to satisfy the check.
   //
+  // When the proxy uses a first-hop relay, reqwest cannot dial the two-hop
+  // chain directly; route the probe through a temporary donut-proxy worker.
+  //
   // Bounded independently of fetch_public_ip's own deadline: that one can be
   // far longer than a user will wait in front of a launch.
-  let fetched = tokio::time::timeout(PROBE_TIMEOUT, crate::ip_utils::fetch_public_ip(Some(&url)))
+  let exit_ip = if let Some(relay_url) = relay_url {
+    let upstream_url = crate::proxy_manager::ProxyManager::build_proxy_url(settings);
+    let worker = crate::proxy_runner::start_proxy_process_with_relay(
+      Some(upstream_url),
+      Some(relay_url),
+      None,
+    )
     .await
-    .map_err(|_| crate::backend_error("EXIT_PROBE_FAILED"))?;
-  let exit_ip = fetched.map_err(|e| crate::backend_error_with_detail("EXIT_PROBE_FAILED", e))?;
+    .map_err(|e| crate::backend_error_with_detail("EXIT_PROBE_FAILED", e))?;
+    let local_url = format!("http://127.0.0.1:{}", worker.local_port.unwrap_or(0));
+    let worker_id = worker.id.clone();
+    let fetched = tokio::time::timeout(
+      PROBE_TIMEOUT,
+      crate::ip_utils::fetch_public_ip(Some(&local_url)),
+    )
+    .await;
+    let _ = crate::proxy_runner::stop_proxy_process_because(&worker_id, "exit_probe_done").await;
+    fetched
+      .map_err(|_| crate::backend_error("EXIT_PROBE_FAILED"))?
+      .map_err(|e| crate::backend_error_with_detail("EXIT_PROBE_FAILED", e))?
+  } else {
+    let Some(url) = probe_url(settings) else {
+      return Ok(ConsistencyResult::skip());
+    };
+    let fetched = tokio::time::timeout(PROBE_TIMEOUT, crate::ip_utils::fetch_public_ip(Some(&url)))
+      .await
+      .map_err(|_| crate::backend_error("EXIT_PROBE_FAILED"))?;
+    fetched.map_err(|e| crate::backend_error_with_detail("EXIT_PROBE_FAILED", e))?
+  };
 
   match crate::geolocation::get_geolocation(&exit_ip) {
     Ok(geo) => {

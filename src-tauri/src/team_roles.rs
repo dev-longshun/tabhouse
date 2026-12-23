@@ -62,6 +62,7 @@ const TEAM_DATA_COMMANDS: &[&str] = &[
   // Proxies
   "create_stored_proxy",
   "update_stored_proxy",
+  "bulk_set_proxy_relay",
   "delete_stored_proxy",
   "import_proxies_json",
   "import_proxies_from_parsed",

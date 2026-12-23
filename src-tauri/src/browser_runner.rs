@@ -607,6 +607,15 @@ impl BrowserRunner {
       // webhook exactly once.
       Self::fire_launch_hook(profile);
 
+      let relay_proxy = match profile.proxy_id.as_deref() {
+        Some(proxy_id) => PROXY_MANAGER
+          .resolve_relay_settings_for_proxy(proxy_id)
+          .map_err(|e| -> Box<dyn std::error::Error + Send + Sync> {
+            crate::wrap_backend_error(e, "Failed to resolve relay proxy").into()
+          })?,
+        None => None,
+      };
+
       // Start the proxy and get local proxy settings
       // If proxy startup fails, DO NOT launch Wayfern - it requires local proxy
       let profile_id_str = profile.id.to_string();
@@ -618,6 +627,7 @@ impl BrowserRunner {
         .start_proxy(
           app_handle.clone(),
           upstream_proxy.as_ref(),
+          relay_proxy.as_ref(),
           launch_placeholder_pid,
           Some(&profile_id_str),
           profile.proxy_bypass_rules.clone(),

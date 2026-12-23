@@ -7,6 +7,7 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -72,6 +73,13 @@ import {
 import { FOCUS_RING } from "@/components/ui/focus-ring";
 import { Input } from "@/components/ui/input";
 import { ScrollStrip } from "@/components/ui/scroll-strip";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { StatusLight } from "@/components/ui/settings-panel";
 import { useCloudAuth } from "@/hooks/use-cloud-auth";
 import { useCommercialTrial } from "@/hooks/use-commercial-trial";
@@ -80,6 +88,7 @@ import { useLanguage } from "@/hooks/use-language";
 import { useMotionAllowed } from "@/hooks/use-motion-allowed";
 import type { PermissionType } from "@/hooks/use-permissions";
 import { usePermissions } from "@/hooks/use-permissions";
+import { useProxyEvents } from "@/hooks/use-proxy-events";
 import type { SupportedLanguage } from "@/i18n";
 import { translateBackendError } from "@/lib/backend-errors";
 import { effectivePlanOf } from "@/lib/entitlements";
@@ -90,6 +99,7 @@ import {
   MOTION_SPRING_POSITION,
 } from "@/lib/motion";
 import { planLabel } from "@/lib/plan-labels";
+import { filterRelayCandidates, NO_RELAY_VALUE } from "@/lib/proxy-relay";
 import {
   applyThemeColors,
   clearThemeColors,
@@ -174,6 +184,7 @@ const SECTIONS: Array<{
     icon: <LuNetwork />,
     search: [
       "settings.network",
+      "proxies.relay",
       "settings.dns",
       "dnsBlocklist.title",
       "dnsBlocklist.settingsDescription",
@@ -447,6 +458,36 @@ export function SettingsDialog({
   } | null>(null);
 
   const { t, i18n } = useTranslation();
+  const { storedProxies: rawProxies, isLoading: isLoadingProxies } =
+    useProxyEvents({ enabled: isOpen });
+  const relayCandidates = useMemo(
+    () =>
+      filterRelayCandidates(rawProxies).sort((a, b) =>
+        a.name.toLowerCase().localeCompare(b.name.toLowerCase()),
+      ),
+    [rawProxies],
+  );
+  const configuredDefaultRelayId =
+    settings.default_relay_proxy_id?.trim() ?? "";
+  const isDefaultRelayValid =
+    !configuredDefaultRelayId ||
+    relayCandidates.some((proxy) => proxy.id === configuredDefaultRelayId);
+  const isDefaultRelayBroken =
+    Boolean(configuredDefaultRelayId) &&
+    !isLoadingProxies &&
+    !isDefaultRelayValid;
+  const brokenDefaultRelayProxy = useMemo(
+    () =>
+      isDefaultRelayBroken
+        ? rawProxies.find((proxy) => proxy.id === configuredDefaultRelayId)
+        : undefined,
+    [isDefaultRelayBroken, rawProxies, configuredDefaultRelayId],
+  );
+  const defaultRelaySelectValue = configuredDefaultRelayId
+    ? isDefaultRelayValid || isDefaultRelayBroken
+      ? configuredDefaultRelayId
+      : NO_RELAY_VALUE
+    : NO_RELAY_VALUE;
   const interfaceZoom = useInterfaceZoom();
   const { setTheme } = useTheme();
   const {
@@ -1294,6 +1335,70 @@ export function SettingsDialog({
 
               <SettingsSection {...sectionProps("network")}>
                 <SettingsCard>
+                  <SettingRow
+                    target="default-relay"
+                    htmlFor="settings-default-relay"
+                    label={t("settings.network.defaultRelayLabel")}
+                    description={t("settings.network.defaultRelayDescription")}
+                  >
+                    <Select
+                      value={defaultRelaySelectValue}
+                      onValueChange={(value) =>
+                        update({
+                          default_relay_proxy_id:
+                            value === NO_RELAY_VALUE ? null : value,
+                        })
+                      }
+                    >
+                      <SelectTrigger
+                        id="settings-default-relay"
+                        variant="soft"
+                        size="sm"
+                        className="w-56 max-w-full"
+                      >
+                        <SelectValue placeholder={t("proxies.relay.none")} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={NO_RELAY_VALUE}>
+                          {t("proxies.relay.none")}
+                        </SelectItem>
+                        {isDefaultRelayBroken && (
+                          <SelectItem value={configuredDefaultRelayId} disabled>
+                            {brokenDefaultRelayProxy
+                              ? t(
+                                  "settings.network.defaultRelayUnavailableNamed",
+                                  { name: brokenDefaultRelayProxy.name },
+                                )
+                              : t("settings.network.defaultRelayUnavailable")}
+                          </SelectItem>
+                        )}
+                        {relayCandidates.map((candidate) => (
+                          <SelectItem key={candidate.id} value={candidate.id}>
+                            {candidate.name} ({candidate.proxy_settings.host}:
+                            {candidate.proxy_settings.port})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </SettingRow>
+                  {isDefaultRelayBroken && (
+                    <div
+                      role="alert"
+                      className="flex items-center justify-between gap-3 bg-warning/10 px-4 py-3 text-xs text-warning-text"
+                    >
+                      <p className="min-w-0 flex-1 leading-relaxed">
+                        {t("settings.network.defaultRelayMissingWarning")}
+                      </p>
+                      <Button
+                        variant="soft"
+                        size="sm"
+                        className="h-7 shrink-0"
+                        onClick={() => update({ default_relay_proxy_id: null })}
+                      >
+                        {t("settings.network.defaultRelayClear")}
+                      </Button>
+                    </div>
+                  )}
                   <SettingRow
                     target="dns"
                     label={t("settings.dns.label")}

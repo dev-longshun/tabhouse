@@ -3014,13 +3014,24 @@ impl WayfernManager {
 
   /// Build the transport the geolocation probe for `url` will use. Callers must
   /// `shutdown()` the result once the probe is done, on every path.
-  async fn build_probe_transport(url: &str) -> ProbeTransport {
+  async fn build_probe_transport(url: &str, relay_url: Option<String>) -> ProbeTransport {
+    if let Some(relay_url) = relay_url.filter(|r| !r.is_empty() && r != "DIRECT") {
+      return match Self::worker_upstream_url(url) {
+        Some(upstream) => Self::front_with_local_worker(upstream, Some(relay_url), None).await,
+        None => {
+          log::warn!(
+            "Geolocation probe skipped, chained upstream cannot be carried by a proxy worker"
+          );
+          ProbeTransport::default()
+        }
+      };
+    }
     match Self::probe_route(url) {
       ProbeRoute::Reqwest(proxy) => ProbeTransport {
         proxy: Some(proxy),
         ..Default::default()
       },
-      ProbeRoute::Worker(upstream) => Self::front_with_local_worker(upstream, None).await,
+      ProbeRoute::Worker(upstream) => Self::front_with_local_worker(upstream, None, None).await,
       ProbeRoute::Xray(uri) => {
         // The error is flattened to a String on the spot. `start_xray_worker`
         // reports a bare `Box<dyn Error>`, which is not `Send`, and holding one
@@ -3034,7 +3045,7 @@ impl WayfernManager {
           Ok(worker) => {
             let upstream =
               crate::proxy_manager::ProxyManager::build_proxy_url(&worker.local_proxy_settings());
-            Self::front_with_local_worker(upstream, Some(worker.id)).await
+            Self::front_with_local_worker(upstream, None, Some(worker.id)).await
           }
           Err(e) => {
             log::warn!(
@@ -3058,9 +3069,11 @@ impl WayfernManager {
   /// front of it fails to start.
   async fn front_with_local_worker(
     upstream: String,
+    relay_url: Option<String>,
     xray_worker_id: Option<String>,
   ) -> ProbeTransport {
-    match crate::proxy_runner::start_proxy_process(Some(upstream), None).await {
+    match crate::proxy_runner::start_proxy_process_with_relay(Some(upstream), relay_url, None).await
+    {
       Ok(worker) => ProbeTransport {
         proxy: Some(format!(
           "http://127.0.0.1:{}",
@@ -3136,8 +3149,14 @@ impl WayfernManager {
       config.geoip.as_ref(),
       Some(serde_json::Value::Bool(false)) | Some(serde_json::Value::String(_))
     );
+    let relay_url = profile.proxy_id.as_deref().and_then(|id| {
+      crate::proxy_manager::PROXY_MANAGER
+        .resolve_relay_url_for_proxy(id)
+        .ok()
+        .flatten()
+    });
     let transport = match config.proxy.as_deref() {
-      Some(url) if probe_leaves_this_machine => Self::build_probe_transport(url).await,
+      Some(url) if probe_leaves_this_machine => Self::build_probe_transport(url, relay_url).await,
       _ => ProbeTransport::default(),
     };
 

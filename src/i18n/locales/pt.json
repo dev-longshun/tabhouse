@@ -302,7 +302,13 @@
       "defaultSpoofingModeDescription": "Aplicado ao criar novos perfis. Perfis existentes mantêm a identidade de dispositivo atual até você alterá-la."
     },
     "network": {
-      "title": "Rede"
+      "title": "Rede",
+      "defaultRelayLabel": "Proxy de retransmissão padrão (Via Proxy)",
+      "defaultRelayDescription": "Anexar automaticamente este relay ao adicionar ou importar proxies comuns não locais. Você ainda pode alterar por proxy.",
+      "defaultRelayUnavailable": "Indisponível (excluído ou inválido)",
+      "defaultRelayUnavailableNamed": "{{name}} (indisponível)",
+      "defaultRelayMissingWarning": "O proxy de retransmissão padrão configurado não existe mais ou não pode mais atuar como relay. Proxies novos e importados se conectarão diretamente até que você escolha outro ou limpe a opção.",
+      "defaultRelayClear": "Limpar"
     },
     "engine": {
       "title": "Managed engine",
@@ -814,7 +820,8 @@
       "doneButton": "Concluído",
       "failed": "Falha ao importar proxies",
       "plaintextFirstHopCount": "{{count}} destes usam um primeiro salto não cifrado.",
-      "cipherUndecidedCount": "{{count}} destes não trazem nenhuma cifra, por isso ainda não está decidido se o primeiro salto é cifrado."
+      "cipherUndecidedCount": "{{count}} destes não trazem nenhuma cifra, por isso ainda não está decidido se o primeiro salto é cifrado.",
+      "relayHint": "Aplicado aos proxies comuns não locais importados. Localhost e links Xray permanecem diretos."
     },
     "bulkDelete": {
       "proxiesTitle": "Excluir proxies selecionados",
@@ -841,6 +848,26 @@
       "requestedMany_other": "IP novo solicitado para {{count}} proxies",
       "failedFor": "{{name}}: {{error}}",
       "noneSelected": "Nenhum destes proxies tem link de troca de IP. Adicione um ao editar um proxy."
+    },
+    "relay": {
+      "label": "Proxy de retransmissão (Via Proxy)",
+      "none": "Nenhum (conectar diretamente)",
+      "hint": "Opcional. Conectar este proxy primeiro através de outro proxy SOCKS5/HTTP/HTTPSTLS salvo (apenas um salto).",
+      "inUseHint": "Outros proxies já usam este proxy como retransmissão. Remova essas referências antes de definir uma aqui.",
+      "viaBadge": "Via {{name}}",
+      "viaTooltip": "Primeiro salto (relay): {{relay}}"
+    },
+    "bulkRelay": {
+      "action": "Definir ou limpar proxy de retransmissão",
+      "title": "Definir proxy de retransmissão",
+      "description": "Escolha um relay de primeiro salto para {{count}} proxies selecionados ou Nenhum para conectar diretamente.",
+      "apply": "Aplicar",
+      "clear": "Limpar relay",
+      "updated": "Relay atualizado para {{count}} proxies",
+      "cleared": "Relay removido de {{count}} proxies",
+      "unchanged": "Os proxies selecionados já usam esta configuração de relay",
+      "skipped": "{{count}} proxies incompatíveis ignorados: {{details}}",
+      "failed": "Não foi possível atualizar o proxy de retransmissão"
     }
   },
   "groups": {
@@ -3098,7 +3125,15 @@
     "strategyVersionNotFound": "Essa versão não existe mais.",
     "strategySaveFailed": "Não foi possível salvar a estratégia: {{detail}}",
     "spoofingModeInvalid": "Modo de mascaramento inválido. Escolha o modo puro ou multicontas.",
-    "invalidMacSku": "SKU de Mac Apple Silicon desconhecido. Escolha um modelo do catálogo oficial."
+    "invalidMacSku": "SKU de Mac Apple Silicon desconhecido. Escolha um modelo do catálogo oficial.",
+    "proxyRelayNotFound": "O proxy de retransmissão selecionado não existe mais.",
+    "proxyRelaySelf": "Um proxy não pode usar a si mesmo como retransmissão.",
+    "proxyRelayCycle": "Essa retransmissão criaria um ciclo entre dois proxies.",
+    "proxyRelayChainNotAllowed": "Apenas um salto de retransmissão é suportado; um proxy de retransmissão não pode encadear outro.",
+    "proxyRelayUnsupportedType": "Apenas proxies SOCKS5, HTTP, HTTPS e HTTPSTLS comuns podem ser usados em uma cadeia de retransmissão.",
+    "proxyInUseAsRelay": "Usado como retransmissão por {{count}} proxies. Limpe a configuração deles primeiro.",
+    "proxyInUseAsRelay_one": "Usado como retransmissão por {{count}} proxy. Limpe a configuração dele primeiro.",
+    "proxyInUseAsRelay_other": "Usado como retransmissão por {{count}} proxies. Limpe a configuração deles primeiro."
   },
   "rail": {
     "profiles": "Perfis",

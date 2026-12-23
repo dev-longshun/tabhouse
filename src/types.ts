@@ -366,6 +366,8 @@ export interface StoredProxy {
   geo_isp?: string;
   /** The provider's change-IP link; see `rotateProxyIps`. */
   rotation_url?: string | null;
+  /** Optional ID of another stored proxy used as the first-hop relay (Via Proxy). */
+  relay_proxy_id?: string | null;
 }
 
 export interface LocationItem {
@@ -962,6 +964,21 @@ export interface ExportedProxy {
   port: number;
   username?: string;
   password?: string;
+  vless_uri?: string;
+  relay_proxy_id?: string;
+  relay_proxy_name?: string;
+}
+
+export interface BulkRelaySkippedItem {
+  proxy_id: string;
+  proxy_name: string;
+  error: string;
+}
+
+export interface BulkRelayUpdateResult {
+  updated_count: number;
+  unchanged_count: number;
+  skipped: BulkRelaySkippedItem[];
 }
 
 export interface ProxyImportResult {

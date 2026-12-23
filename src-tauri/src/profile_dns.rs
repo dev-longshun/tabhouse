@@ -657,6 +657,7 @@ impl Conn {
 struct Inner {
   server: DnsServer,
   upstream: Option<String>,
+  relay: Option<String>,
   cache: Mutex<HashMap<CacheKey, Cached>>,
   /// One lookup per name and type at a time; the others wait and read the
   /// cache.
@@ -717,11 +718,13 @@ async fn tls_handshake(
 
 impl ProfileResolver {
   /// `upstream` is the worker's upstream URL; `None` dials the server directly.
-  pub fn new(server: DnsServer, upstream: Option<String>) -> Self {
+  /// `relay` is an optional first-hop relay proxy URL used to reach `upstream`.
+  pub fn new(server: DnsServer, upstream: Option<String>, relay: Option<String>) -> Self {
     Self {
       inner: Arc::new(Inner {
         server,
         upstream: upstream.filter(|u| u != "DIRECT"),
+        relay: relay.filter(|u| !u.is_empty() && u != "DIRECT"),
         cache: Mutex::new(HashMap::new()),
         pending: Mutex::new(HashMap::new()),
         ipv6_first: AtomicBool::new(false),
@@ -955,6 +958,7 @@ impl ProfileResolver {
       &server.dial_host,
       server.port,
       self.inner.upstream.as_deref(),
+      self.inner.relay.as_deref(),
       false,
     )
     .await
@@ -1387,7 +1391,7 @@ mod tests {
 
   fn tcp_resolver(port: u16) -> ProfileResolver {
     let server = DnsServer::parse(&format!("tcp://127.0.0.1:{port}")).unwrap();
-    ProfileResolver::new(server, None)
+    ProfileResolver::new(server, None, None)
   }
 
   #[tokio::test]
@@ -1534,6 +1538,7 @@ mod tests {
         "dual.test",
         443,
         Some(&upstream),
+        None,
         &bypass,
         Some(&resolver),
       )
@@ -1568,7 +1573,7 @@ mod tests {
     // whole process, and the other tests here dial 127.0.0.1 in parallel.
     let server = DnsServer::parse(&format!("tcp://[::1]:{port}")).unwrap();
     assert!(matches!(
-      ProfileResolver::new(server, None)
+      ProfileResolver::new(server, None, None)
         .resolve("site.test")
         .await,
       Err(ResolveError::Failed(_))
@@ -1729,7 +1734,7 @@ mod tests {
       "tls://dns.quad9.net",
       "tcp://1.1.1.1",
     ] {
-      let resolver = ProfileResolver::new(DnsServer::parse(input).unwrap(), None);
+      let resolver = ProfileResolver::new(DnsServer::parse(input).unwrap(), None, None);
       let addresses = resolver.resolve("example.com").await;
       assert!(
         addresses.as_ref().is_ok_and(|a| !a.is_empty()),

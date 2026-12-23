@@ -46,6 +46,12 @@ export type BackendErrorCode =
   | "PROXY_ROTATION_TIMEOUT"
   | "PROXY_ROTATION_UNREACHABLE"
   | "PROXY_ROTATION_FAILED"
+  | "PROXY_RELAY_NOT_FOUND"
+  | "PROXY_RELAY_SELF"
+  | "PROXY_RELAY_CYCLE"
+  | "PROXY_RELAY_CHAIN_NOT_ALLOWED"
+  | "PROXY_RELAY_UNSUPPORTED_TYPE"
+  | "PROXY_IN_USE_AS_RELAY"
   | "BYPASS_RULE_INVALID"
   | "START_URL_INVALID"
   | "START_URLS_TOO_MANY"
@@ -625,6 +631,22 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       return t("backendErrors.proxyRotationFailed", {
         status: parsed.params?.status ?? "",
       });
+    case "PROXY_RELAY_NOT_FOUND":
+      return t("backendErrors.proxyRelayNotFound");
+    case "PROXY_RELAY_SELF":
+      return t("backendErrors.proxyRelaySelf");
+    case "PROXY_RELAY_CYCLE":
+      return t("backendErrors.proxyRelayCycle");
+    case "PROXY_RELAY_CHAIN_NOT_ALLOWED":
+      return t("backendErrors.proxyRelayChainNotAllowed");
+    case "PROXY_RELAY_UNSUPPORTED_TYPE":
+      return t("backendErrors.proxyRelayUnsupportedType");
+    case "PROXY_IN_USE_AS_RELAY": {
+      const count = Number.parseInt(parsed.params?.count ?? "1", 10);
+      return t("backendErrors.proxyInUseAsRelay", {
+        count: Number.isNaN(count) ? 1 : count,
+      });
+    }
     case "BYPASS_RULE_INVALID":
       return t("backendErrors.bypassRuleInvalid", {
         rule: parsed.params?.rule ?? "",

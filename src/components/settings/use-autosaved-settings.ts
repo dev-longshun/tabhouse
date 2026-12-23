@@ -31,6 +31,7 @@ export interface AppSettings extends SoundFields {
   launch_at_login?: boolean;
   reopen_running_profiles?: boolean;
   default_spoofing_mode?: SpoofingMode;
+  default_relay_proxy_id?: string | null;
 }
 
 /** Edits close together (a slider drag, color picks) go out as one save. */

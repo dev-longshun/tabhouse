@@ -301,7 +301,13 @@
       "defaultSpoofingModeDescription": "新規プロファイル作成時に適用されます。既存プロファイルのデバイス指紋は手動変更しない限り維持されます。"
     },
     "network": {
-      "title": "ネットワーク"
+      "title": "ネットワーク",
+      "defaultRelayLabel": "デフォルト中継プロキシ（Via Proxy）",
+      "defaultRelayDescription": "ループバック以外の通常プロキシを追加またはインポートする際、この中継プロキシを自動で設定します。個別に直結へ変更することもできます。",
+      "defaultRelayUnavailable": "利用不可（削除済みまたは無効）",
+      "defaultRelayUnavailableNamed": "{{name}}（利用不可）",
+      "defaultRelayMissingWarning": "設定されているデフォルト中継プロキシは削除されたか、中継として利用できなくなりました。再設定またはクリアするまで、新規・インポートプロキシは直結になります。",
+      "defaultRelayClear": "クリア"
     },
     "engine": {
       "title": "Managed engine",
@@ -812,7 +818,8 @@
       "doneButton": "完了",
       "failed": "プロキシのインポートに失敗しました",
       "plaintextFirstHopCount": "このうち {{count}} 件は第一ホップが暗号化されていません。",
-      "cipherUndecidedCount": "このうち {{count}} 件は暗号方式が記録されていないため、第一ホップが暗号化されるかどうかはまだ決まっていません。"
+      "cipherUndecidedCount": "このうち {{count}} 件は暗号方式が記録されていないため、第一ホップが暗号化されるかどうかはまだ決まっていません。",
+      "relayHint": "インポートする非ループバックの通常プロキシに適用されます。localhost と Xray 共有リンクは直結のままです。"
     },
     "bulkDelete": {
       "proxiesTitle": "選択したプロキシを削除",
@@ -836,6 +843,26 @@
       "requestedMany_other": "{{count}} 件のプロキシの新しい IP をリクエストしました",
       "failedFor": "{{name}}: {{error}}",
       "noneSelected": "これらのプロキシには IP 変更リンクがありません。プロキシの編集時に追加してください。"
+    },
+    "relay": {
+      "label": "中継プロキシ（Via Proxy）",
+      "none": "なし（直接接続）",
+      "hint": "任意。保存済みの別の SOCKS5/HTTP/HTTPSTLS プロキシ経由で接続します（1 ホップのみ）。",
+      "inUseHint": "他のプロキシがこのプロキシを中継先として使用しています。設定する前にそれらの参照を解除してください。",
+      "viaBadge": "経由: {{name}}",
+      "viaTooltip": "中継プロキシ: {{relay}}"
+    },
+    "bulkRelay": {
+      "action": "中継プロキシを設定・解除",
+      "title": "中継プロキシを一括設定",
+      "description": "選択した {{count}} 件のプロキシに中継プロキシを設定します。「なし」を選ぶと直結に戻ります。",
+      "apply": "適用",
+      "clear": "中継を解除",
+      "updated": "{{count}} 件のプロキシの中継を更新しました",
+      "cleared": "{{count}} 件のプロキシの中継を解除しました",
+      "unchanged": "選択したプロキシはすでにこの中継設定です",
+      "skipped": "{{count}} 件の非対応プロキシをスキップしました：{{details}}",
+      "failed": "中継プロキシを更新できませんでした"
     }
   },
   "groups": {
@@ -3078,7 +3105,15 @@
     "strategyVersionNotFound": "そのバージョンはもう存在しません。",
     "strategySaveFailed": "戦略を保存できませんでした: {{detail}}",
     "spoofingModeInvalid": "無効な偽装モードです。純粋モードまたは複数アカウントモードを選択してください。",
-    "invalidMacSku": "不明な Apple Silicon Mac SKU です。公式カタログから選択してください。"
+    "invalidMacSku": "不明な Apple Silicon Mac SKU です。公式カタログから選択してください。",
+    "proxyRelayNotFound": "選択した中継プロキシが存在しません。",
+    "proxyRelaySelf": "プロキシ自身を中継プロキシに設定することはできません。",
+    "proxyRelayCycle": "この設定は 2 つのプロキシ間で循環参照になります。",
+    "proxyRelayChainNotAllowed": "中継は 1 ホップのみ対応しています。中継プロキシを多段に連結できません。",
+    "proxyRelayUnsupportedType": "中継チェーンには通常の SOCKS5、HTTP、HTTPS、HTTPSTLS プロキシのみ使用できます。",
+    "proxyInUseAsRelay": "{{count}} 件のプロキシが中継先として使用しています。先にそれらの中継設定を解除してください。",
+    "proxyInUseAsRelay_one": "{{count}} 件のプロキシが中継先として使用しています。先にその中継設定を解除してください。",
+    "proxyInUseAsRelay_other": "{{count}} 件のプロキシが中継先として使用しています。先にそれらの中継設定を解除してください。"
   },
   "rail": {
     "profiles": "プロファイル",

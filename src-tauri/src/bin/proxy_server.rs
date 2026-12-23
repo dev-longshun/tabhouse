@@ -142,6 +142,27 @@ async fn main() {
                 .help("Upstream proxy URL (protocol://[username:password@]host:port)"),
             )
             .arg(
+              Arg::new("relay-host")
+                .long("relay-host")
+                .help("Optional first-hop relay proxy host"),
+            )
+            .arg(
+              Arg::new("relay-port")
+                .long("relay-port")
+                .value_parser(clap::value_parser!(u16))
+                .help("Optional first-hop relay proxy port"),
+            )
+            .arg(
+              Arg::new("relay-type")
+                .long("relay-type")
+                .help("Optional first-hop relay proxy type (http, https, httpstls, socks5)"),
+            )
+            .arg(
+              Arg::new("relay")
+                .long("relay")
+                .help("Optional first-hop relay proxy URL without credentials (protocol://host:port)"),
+            )
+            .arg(
               Arg::new("profile-id")
                 .long("profile-id")
                 .help("ID of the profile this proxy is associated with"),
@@ -327,6 +348,31 @@ async fn main() {
         upstream_url = Some(upstream.clone());
       }
 
+      let mut relay_url: Option<String> = None;
+      if let (Some(relay_host), Some(relay_port), Some(relay_type)) = (
+        start_matches.get_one::<String>("relay-host"),
+        start_matches.get_one::<u16>("relay-port"),
+        start_matches.get_one::<String>("relay-type"),
+      ) {
+        let username = std::env::var("DONUT_RELAY_PROXY_USERNAME").ok();
+        let password = std::env::var("DONUT_RELAY_PROXY_PASSWORD").ok();
+        relay_url = Some(build_proxy_url(
+          relay_type,
+          relay_host,
+          *relay_port,
+          username.as_deref(),
+          password.as_deref(),
+        ));
+      } else if let Some(relay) = start_matches.get_one::<String>("relay") {
+        if url::Url::parse(relay)
+          .is_ok_and(|parsed| !parsed.username().is_empty() || parsed.password().is_some())
+        {
+          eprintln!("Credentialed relay URLs are not accepted as process arguments");
+          process::exit(2);
+        }
+        relay_url = Some(relay.clone());
+      }
+
       let port = start_matches.get_one::<u16>("port").copied();
       let profile_id = start_matches.get_one::<String>("profile-id").cloned();
       let bypass_rules: Vec<String> = start_matches
@@ -341,6 +387,7 @@ async fn main() {
 
       match start_proxy_process_with_profile(
         upstream_url,
+        relay_url,
         port,
         profile_id,
         bypass_rules,
@@ -362,6 +409,7 @@ async fn main() {
               "localPort": config.local_port,
               "localUrl": config.local_url,
               "upstreamUrl": redacted_upstream(&config.upstream_url),
+              "relayUrl": config.relay_url.as_deref().map(redacted_upstream),
             })
           );
           process::exit(0);

@@ -23,7 +23,7 @@
     "test:backend-errors": "node --test src/lib/backend-errors.test.mjs",
     "test:i18n-parity": "node --test src/lib/i18n-parity.test.mjs",
     "test:proxy-string": "node --test src/lib/proxy-string.test.mjs",
-    "test:proxy-type": "node --test src/lib/proxy-type.test.mjs",
+    "test:proxy-type": "node --test src/lib/proxy-type.test.mjs src/lib/proxy-relay.test.mjs",
     "test:language-list": "node --test src/lib/language-list.test.mjs",
     "test:proxy-first-hop-claims": "node --test src/lib/proxy-first-hop-claims.test.mjs",
     "test:profile-search": "node --test src/lib/profile-search.test.mjs src/lib/profile-search-suggest.test.mjs",

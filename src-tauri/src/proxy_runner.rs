@@ -385,8 +385,17 @@ pub async fn start_proxy_process(
   upstream_url: Option<String>,
   port: Option<u16>,
 ) -> Result<ProxyConfig, Box<dyn std::error::Error>> {
+  start_proxy_process_with_relay(upstream_url, None, port).await
+}
+
+pub async fn start_proxy_process_with_relay(
+  upstream_url: Option<String>,
+  relay_url: Option<String>,
+  port: Option<u16>,
+) -> Result<ProxyConfig, Box<dyn std::error::Error>> {
   start_proxy_process_with_profile(
     upstream_url,
+    relay_url,
     port,
     None,
     Vec::new(),
@@ -402,6 +411,7 @@ pub async fn start_proxy_process(
 #[allow(clippy::too_many_arguments)]
 pub async fn start_proxy_process_with_profile(
   upstream_url: Option<String>,
+  relay_url: Option<String>,
   port: Option<u16>,
   profile_id: Option<String>,
   bypass_rules: Vec<String>,
@@ -416,6 +426,7 @@ pub async fn start_proxy_process_with_profile(
 
   let id = generate_proxy_id();
   let upstream = upstream_url.unwrap_or_else(|| "DIRECT".to_string());
+  let relay_url = relay_url.filter(|u| !u.is_empty() && u != "DIRECT");
 
   // Get available port if not specified
   let local_port = port.unwrap_or_else(|| {
@@ -425,6 +436,7 @@ pub async fn start_proxy_process_with_profile(
   });
 
   let config = ProxyConfig::new(id.clone(), upstream, Some(local_port))
+    .with_relay_url(relay_url)
     .with_profile_id(profile_id.clone())
     .with_bypass_rules(bypass_rules)
     .with_blocklist_file(blocklist_file)
@@ -467,6 +479,11 @@ async fn spawn_proxy_worker(
   let id = config.id.clone();
   let profile_id = config.profile_id.as_deref().unwrap_or("none");
   let upstream_kind = upstream_scheme(&config.upstream_url);
+  let relay_kind = config
+    .relay_url
+    .as_deref()
+    .map(upstream_scheme)
+    .unwrap_or("none");
 
   // Spawn proxy worker process in the background using std::process::Command
   // This ensures proper process detachment on Unix systems
@@ -494,6 +511,8 @@ async fn spawn_proxy_worker(
     cmd.arg(&id);
     cmd.env_remove("DONUT_PROXY_USERNAME");
     cmd.env_remove("DONUT_PROXY_PASSWORD");
+    cmd.env_remove("DONUT_RELAY_PROXY_USERNAME");
+    cmd.env_remove("DONUT_RELAY_PROXY_PASSWORD");
 
     cmd.stdin(Stdio::null());
     cmd.stdout(Stdio::null());
@@ -567,6 +586,8 @@ async fn spawn_proxy_worker(
     cmd.arg(&id);
     cmd.env_remove("DONUT_PROXY_USERNAME");
     cmd.env_remove("DONUT_PROXY_PASSWORD");
+    cmd.env_remove("DONUT_RELAY_PROXY_USERNAME");
+    cmd.env_remove("DONUT_RELAY_PROXY_PASSWORD");
 
     cmd.stdin(Stdio::null());
     cmd.stdout(Stdio::null());
@@ -631,7 +652,7 @@ async fn spawn_proxy_worker(
             {
               Ok(Ok(_stream)) => {
                 log::info!(
-                  "Proxy worker started id={id} pid={spawned_pid} port={port} profile={} upstream={upstream_kind} elapsed_ms={}",
+                  "Proxy worker started id={id} pid={spawned_pid} port={port} profile={} upstream={upstream_kind} relay={relay_kind} elapsed_ms={}",
                   profile_id,
                   started.elapsed().as_millis()
                 );

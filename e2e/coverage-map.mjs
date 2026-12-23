@@ -125,6 +125,7 @@ export const commandCoverage = {
       "create_stored_proxy",
       "get_stored_proxies",
       "update_stored_proxy",
+      "bulk_set_proxy_relay",
       "proxy_rotation::set_proxy_rotation_url",
       "proxy_rotation::rotate_proxy_ip",
       "proxy_rotation::rotate_proxy_ips",

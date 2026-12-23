@@ -301,7 +301,13 @@
       "defaultSpoofingModeDescription": "Applied when creating new profiles. Existing profiles keep their current device identity until you change them."
     },
     "network": {
-      "title": "Network"
+      "title": "Network",
+      "defaultRelayLabel": "Default relay proxy (Via Proxy)",
+      "defaultRelayDescription": "Automatically attach this relay when adding or importing non-loopback regular proxies. You can still override it per proxy.",
+      "defaultRelayUnavailable": "Unavailable (deleted or invalid)",
+      "defaultRelayUnavailableNamed": "{{name}} (unavailable)",
+      "defaultRelayMissingWarning": "The configured default relay proxy no longer exists or can no longer act as a relay. New and imported proxies will connect directly until you pick another relay or clear it.",
+      "defaultRelayClear": "Clear"
     },
     "engine": {
       "title": "Managed engine",
@@ -812,7 +818,8 @@
       "doneButton": "Done",
       "failed": "Could not import proxies",
       "plaintextFirstHopCount": "{{count}} of these use an unencrypted first hop.",
-      "cipherUndecidedCount": "{{count}} of these record no cipher, so whether their first hop is encrypted is not decided yet."
+      "cipherUndecidedCount": "{{count}} of these record no cipher, so whether their first hop is encrypted is not decided yet.",
+      "relayHint": "Applied to imported non-loopback regular proxies. Localhost and Xray share links stay direct."
     },
     "bulkDelete": {
       "proxiesTitle": "Delete selected proxies",
@@ -836,6 +843,26 @@
       "requestedMany_other": "New IP requested for {{count}} proxies",
       "failedFor": "{{name}}: {{error}}",
       "noneSelected": "None of these proxies has a change IP link. Add one when you edit a proxy."
+    },
+    "relay": {
+      "label": "Relay proxy (Via Proxy)",
+      "none": "None (connect directly)",
+      "hint": "Optional. Dial this proxy through another saved SOCKS5/HTTP/HTTPSTLS proxy first (single-hop only).",
+      "inUseHint": "Other proxies already use this proxy as their relay. Remove those references before setting a relay here.",
+      "viaBadge": "Via {{name}}",
+      "viaTooltip": "First-hop relay: {{relay}}"
+    },
+    "bulkRelay": {
+      "action": "Set or clear relay proxy",
+      "title": "Set relay proxy",
+      "description": "Choose a first-hop relay for {{count}} selected proxies, or select None to connect directly.",
+      "apply": "Apply",
+      "clear": "Clear relay",
+      "updated": "Updated relay for {{count}} proxies",
+      "cleared": "Cleared relay for {{count}} proxies",
+      "unchanged": "Selected proxies already use this relay setting",
+      "skipped": "Skipped {{count}} incompatible proxies: {{details}}",
+      "failed": "Could not update relay proxy"
     }
   },
   "groups": {
@@ -3078,7 +3105,15 @@
     "strategyVersionNotFound": "That version no longer exists.",
     "strategySaveFailed": "Could not save the strategy: {{detail}}",
     "spoofingModeInvalid": "Unsupported spoofing mode. Choose either pure or multi-account mode.",
-    "invalidMacSku": "Unknown Apple Silicon Mac SKU. Choose a model from the official catalog."
+    "invalidMacSku": "Unknown Apple Silicon Mac SKU. Choose a model from the official catalog.",
+    "proxyRelayNotFound": "The selected relay proxy no longer exists.",
+    "proxyRelaySelf": "A proxy cannot use itself as its relay.",
+    "proxyRelayCycle": "That relay would create a cycle between two proxies.",
+    "proxyRelayChainNotAllowed": "Only a single-hop relay is supported; a relay proxy cannot chain through another relay.",
+    "proxyRelayUnsupportedType": "Only regular SOCKS5, HTTP, HTTPS, and HTTPSTLS proxies can be used in a relay chain.",
+    "proxyInUseAsRelay": "Used as a relay by {{count}} proxies. Clear their relay setting first.",
+    "proxyInUseAsRelay_one": "Used as a relay by {{count}} proxy. Clear its relay setting first.",
+    "proxyInUseAsRelay_other": "Used as a relay by {{count}} proxies. Clear their relay setting first."
   },
   "rail": {
     "profiles": "Profiles",

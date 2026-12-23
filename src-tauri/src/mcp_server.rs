@@ -5763,6 +5763,10 @@ impl McpServer {
             "vless_uri": {
               "type": "string",
               "description": "Share link for vless, vmess, trojan and hysteria2 proxies (vless://, vmess://, trojan://, hysteria2:// or hy2://). It holds the whole server configuration, and the link's own scheme decides the stored type."
+            },
+            "relay_proxy_id": {
+              "type": ["string", "null"],
+              "description": "Optional ID of another stored SOCKS5/HTTP/HTTPSTLS proxy to dial through as a single-hop first-hop relay (Via Proxy). Omit to use the app's default relay (if configured and eligible); pass an empty string or null to connect directly."
             }
           },
           "required": ["name", "proxy_type"]
@@ -5806,6 +5810,10 @@ impl McpServer {
             "vless_uri": {
               "type": "string",
               "description": "Share link for vless, vmess, trojan and hysteria2 proxies (vless://, vmess://, trojan://, hysteria2:// or hy2://). It holds the whole server configuration, and the link's own scheme decides the stored type."
+            },
+            "relay_proxy_id": {
+              "type": ["string", "null"],
+              "description": "Optional ID of another stored SOCKS5/HTTP/HTTPSTLS proxy to use as a first-hop relay. Pass an empty string or null to clear; omit to leave unchanged."
             }
           },
           "required": ["proxy_id"]
@@ -5858,6 +5866,10 @@ impl McpServer {
             "name_prefix": {
               "type": "string",
               "description": "Optional prefix for imported proxy names (default: 'Imported')"
+            },
+            "relay_proxy_id": {
+              "type": ["string", "null"],
+              "description": "Optional ID of a stored SOCKS5/HTTP/HTTPSTLS proxy to apply as the first-hop relay for imported non-loopback regular proxies. Omit to use the app's default relay (if configured); pass an empty string or null to force direct connections."
             }
           },
           "required": ["content", "format"]
@@ -9982,8 +9994,26 @@ impl McpServer {
       vless_uri,
     };
 
+    let relay_proxy_id = match arguments.get("relay_proxy_id") {
+      None => None,
+      Some(serde_json::Value::Null) => Some(String::new()),
+      Some(serde_json::Value::String(s)) => Some(s.clone()),
+      Some(_) => {
+        return Err(McpError {
+          code: -32602,
+          message: "relay_proxy_id must be a string or null".to_string(),
+          data: None,
+        });
+      }
+    };
+
     let proxy = PROXY_MANAGER
-      .create_stored_proxy(&app_handle, name.to_string(), proxy_settings)
+      .create_stored_proxy(
+        &app_handle,
+        name.to_string(),
+        proxy_settings,
+        relay_proxy_id,
+      )
       .map_err(|e| McpError {
         code: -32000,
         message: format!("Failed to create proxy: {e}"),
@@ -10119,8 +10149,28 @@ impl McpServer {
         .clone()
     };
 
+    let relay_update = match arguments.get("relay_proxy_id") {
+      None => None,
+      Some(serde_json::Value::Null) => Some(None),
+      Some(serde_json::Value::String(s)) => {
+        let trimmed = s.trim();
+        if trimmed.is_empty() {
+          Some(None)
+        } else {
+          Some(Some(trimmed.to_string()))
+        }
+      }
+      Some(_) => {
+        return Err(McpError {
+          code: -32602,
+          message: "relay_proxy_id must be a string or null".to_string(),
+          data: None,
+        });
+      }
+    };
+
     let proxy = PROXY_MANAGER
-      .update_stored_proxy(&app_handle, proxy_id, name, proxy_settings)
+      .update_stored_proxy(&app_handle, proxy_id, name, proxy_settings, relay_update)
       .map_err(|e| McpError {
         code: -32000,
         message: format!("Failed to update proxy: {e}"),
@@ -10250,6 +10300,19 @@ impl McpServer {
       .and_then(|v| v.as_str())
       .map(|s| s.to_string());
 
+    let relay_proxy_id = match arguments.get("relay_proxy_id") {
+      None => None,
+      Some(serde_json::Value::Null) => Some(String::new()),
+      Some(serde_json::Value::String(s)) => Some(s.clone()),
+      Some(_) => {
+        return Err(McpError {
+          code: -32602,
+          message: "relay_proxy_id must be a string or null".to_string(),
+          data: None,
+        });
+      }
+    };
+
     // The guard is dropped before the await below. Binding `app_handle` as a
     // REFERENCE out of `inner` keeps the engine's single global mutex locked
     // for the whole operation — and `handle_message` needs that same mutex to
@@ -10274,7 +10337,7 @@ impl McpServer {
 
     let result = match format {
       "json" => PROXY_MANAGER
-        .import_proxies_json(&app_handle, content)
+        .import_proxies_json(&app_handle, content, relay_proxy_id)
         .map_err(|e| McpError {
           code: -32000,
           message: format!("Failed to import proxies: {e}"),
@@ -10304,7 +10367,7 @@ impl McpServer {
         }
 
         PROXY_MANAGER
-          .import_proxies_from_parsed(&app_handle, parsed, name_prefix)
+          .import_proxies_from_parsed(&app_handle, parsed, name_prefix, relay_proxy_id)
           .map_err(|e| McpError {
             code: -32000,
             message: format!("Failed to import proxies: {e}"),

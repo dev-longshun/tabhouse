@@ -302,7 +302,13 @@
       "defaultSpoofingModeDescription": "Appliqué lors de la création de nouveaux profils. Les profils existants conservent leur identité matérielle actuelle jusqu'à modification."
     },
     "network": {
-      "title": "Réseau"
+      "title": "Réseau",
+      "defaultRelayLabel": "Proxy relais par défaut (Via Proxy)",
+      "defaultRelayDescription": "Associer automatiquement ce relais lors de l'ajout ou de l'import de proxies standards hors boucle locale. Modifiable par proxy.",
+      "defaultRelayUnavailable": "Indisponible (supprimé ou invalide)",
+      "defaultRelayUnavailableNamed": "{{name}} (indisponible)",
+      "defaultRelayMissingWarning": "Le proxy relais par défaut n'existe plus ou ne peut plus servir de relais. Les proxies ajoutés ou importés se connecteront directement jusqu'à sa mise à jour ou sa suppression.",
+      "defaultRelayClear": "Effacer"
     },
     "engine": {
       "title": "Managed engine",
@@ -814,7 +820,8 @@
       "doneButton": "Terminé",
       "failed": "Échec de l'import des proxys",
       "plaintextFirstHopCount": "{{count}} d'entre eux utilisent un premier saut non chiffré.",
-      "cipherUndecidedCount": "{{count}} d'entre eux n'indiquent aucun chiffrement, donc rien ne dit encore si leur premier saut est chiffré."
+      "cipherUndecidedCount": "{{count}} d'entre eux n'indiquent aucun chiffrement, donc rien ne dit encore si leur premier saut est chiffré.",
+      "relayHint": "Appliqué aux proxies standards hors boucle locale importés. Localhost et les liens Xray restent directs."
     },
     "bulkDelete": {
       "proxiesTitle": "Supprimer les proxys sélectionnés",
@@ -841,6 +848,26 @@
       "requestedMany_other": "Nouvelle IP demandée pour {{count}} proxys",
       "failedFor": "{{name}} : {{error}}",
       "noneSelected": "Aucun de ces proxys n'a de lien de changement d'IP. Ajoutez-en un en modifiant un proxy."
+    },
+    "relay": {
+      "label": "Proxy relais (Via Proxy)",
+      "none": "Aucun (connexion directe)",
+      "hint": "Facultatif. Passer d'abord par un autre proxy SOCKS5/HTTP/HTTPSTLS enregistré (un seul saut).",
+      "inUseHint": "D'autres proxys utilisent déjà ce proxy comme relais. Supprimez ces références avant de définir un relais ici.",
+      "viaBadge": "Via {{name}}",
+      "viaTooltip": "Relais de premier saut : {{relay}}"
+    },
+    "bulkRelay": {
+      "action": "Définir ou effacer le proxy relais",
+      "title": "Définir le proxy relais",
+      "description": "Choisissez un relais de premier saut pour {{count}} proxies sélectionnés, ou Aucun pour une connexion directe.",
+      "apply": "Appliquer",
+      "clear": "Retirer le relais",
+      "updated": "Relais mis à jour pour {{count}} proxies",
+      "cleared": "Relais retiré pour {{count}} proxies",
+      "unchanged": "Les proxies sélectionnés utilisent déjà ce réglage de relais",
+      "skipped": "{{count}} proxies incompatibles ignorés : {{details}}",
+      "failed": "Impossible de mettre à jour le proxy relais"
     }
   },
   "groups": {
@@ -3098,7 +3125,15 @@
     "strategyVersionNotFound": "Cette version n'existe plus.",
     "strategySaveFailed": "Impossible d'enregistrer la stratégie : {{detail}}",
     "spoofingModeInvalid": "Mode de masquage non pris en charge. Choisissez le mode pur ou multi-comptes.",
-    "invalidMacSku": "SKU Mac Apple Silicon inconnu. Sélectionnez un modèle dans le catalogue officiel."
+    "invalidMacSku": "SKU Mac Apple Silicon inconnu. Sélectionnez un modèle dans le catalogue officiel.",
+    "proxyRelayNotFound": "Le proxy relais sélectionné n'existe plus.",
+    "proxyRelaySelf": "Un proxy ne peut pas s'utiliser lui-même comme relais.",
+    "proxyRelayCycle": "Ce relais créerait une boucle entre deux proxys.",
+    "proxyRelayChainNotAllowed": "Un seul saut de relais est pris en charge ; un proxy relais ne peut pas en chaîner un autre.",
+    "proxyRelayUnsupportedType": "Seuls les proxys SOCKS5, HTTP, HTTPS et HTTPSTLS classiques peuvent être utilisés dans une chaîne de relais.",
+    "proxyInUseAsRelay": "Utilisé comme relais par {{count}} proxys. Effacez d'abord leur paramètre de relais.",
+    "proxyInUseAsRelay_one": "Utilisé comme relais par {{count}} proxy. Effacez d'abord son paramètre de relais.",
+    "proxyInUseAsRelay_other": "Utilisé comme relais par {{count}} proxys. Effacez d'abord leur paramètre de relais."
   },
   "rail": {
     "profiles": "Profils",

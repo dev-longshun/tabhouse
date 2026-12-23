@@ -301,7 +301,13 @@
       "defaultSpoofingModeDescription": "Áp dụng khi tạo hồ sơ mới. Các hồ sơ hiện có giữ nguyên dấu vân tay thiết bị cho đến khi bạn thay đổi."
     },
     "network": {
-      "title": "Mạng"
+      "title": "Mạng",
+      "defaultRelayLabel": "Proxy trung chuyển mặc định (Via Proxy)",
+      "defaultRelayDescription": "Tự động gắn trung chuyển này khi thêm hoặc nhập proxy thông thường không phải loopback. Vẫn có thể đổi riêng từng proxy.",
+      "defaultRelayUnavailable": "Không khả dụng (đã xóa hoặc không hợp lệ)",
+      "defaultRelayUnavailableNamed": "{{name}} (không khả dụng)",
+      "defaultRelayMissingWarning": "Proxy trung chuyển mặc định đã cấu hình không còn tồn tại hoặc không thể làm trung chuyển nữa. Proxy mới và proxy nhập vào sẽ kết nối trực tiếp cho đến khi bạn chọn lại hoặc xóa.",
+      "defaultRelayClear": "Xóa"
     },
     "engine": {
       "title": "Managed engine",
@@ -812,7 +818,8 @@
       "doneButton": "Hoàn tất",
       "failed": "Nhập proxy thất bại",
       "plaintextFirstHopCount": "{{count}} trong số này dùng chặng đầu không mã hóa.",
-      "cipherUndecidedCount": "{{count}} trong số này không có cipher, nên chưa xác định được chặng đầu của chúng có được mã hóa hay không."
+      "cipherUndecidedCount": "{{count}} trong số này không có cipher, nên chưa xác định được chặng đầu của chúng có được mã hóa hay không.",
+      "relayHint": "Áp dụng cho proxy thông thường không phải loopback khi nhập. Localhost và liên kết Xray giữ kết nối trực tiếp."
     },
     "bulkDelete": {
       "proxiesTitle": "Xóa các proxy đã chọn",
@@ -836,6 +843,26 @@
       "requestedMany_other": "Đã yêu cầu IP mới cho {{count}} proxy",
       "failedFor": "{{name}}: {{error}}",
       "noneSelected": "Không proxy nào trong số này có liên kết đổi IP. Hãy thêm khi chỉnh sửa proxy."
+    },
+    "relay": {
+      "label": "Proxy trung chuyển (Via Proxy)",
+      "none": "Không có (kết nối trực tiếp)",
+      "hint": "Tùy chọn. Kết nối proxy này qua một proxy SOCKS5/HTTP/HTTPSTLS đã lưu khác trước (chỉ hỗ trợ 1 chặng).",
+      "inUseHint": "Các proxy khác đang dùng proxy này làm trung chuyển. Hãy gỡ các tham chiếu đó trước khi đặt trung chuyển tại đây.",
+      "viaBadge": "Qua {{name}}",
+      "viaTooltip": "Proxy trung chuyển chặng đầu: {{relay}}"
+    },
+    "bulkRelay": {
+      "action": "Đặt hoặc xóa proxy trung chuyển",
+      "title": "Đặt proxy trung chuyển",
+      "description": "Chọn trung chuyển chặng đầu cho {{count}} proxy đã chọn, hoặc chọn Không để kết nối trực tiếp.",
+      "apply": "Áp dụng",
+      "clear": "Xóa trung chuyển",
+      "updated": "Đã cập nhật trung chuyển cho {{count}} proxy",
+      "cleared": "Đã xóa trung chuyển cho {{count}} proxy",
+      "unchanged": "Các proxy đã chọn đã dùng thiết lập trung chuyển này",
+      "skipped": "Đã bỏ qua {{count}} proxy không tương thích: {{details}}",
+      "failed": "Không thể cập nhật proxy trung chuyển"
     }
   },
   "groups": {
@@ -3078,7 +3105,15 @@
     "strategyVersionNotFound": "Phiên bản này không còn nữa.",
     "strategySaveFailed": "Không thể lưu chiến lược: {{detail}}",
     "spoofingModeInvalid": "Chế độ giả lập không hợp lệ. Hãy chọn chế độ thuần túy hoặc đa tài khoản.",
-    "invalidMacSku": "SKU Mac Apple Silicon không hợp lệ. Hãy chọn mẫu máy từ danh mục chính hãng."
+    "invalidMacSku": "SKU Mac Apple Silicon không hợp lệ. Hãy chọn mẫu máy từ danh mục chính hãng.",
+    "proxyRelayNotFound": "Proxy trung chuyển đã chọn không còn tồn tại.",
+    "proxyRelaySelf": "Proxy không thể tự chọn chính nó làm trung chuyển.",
+    "proxyRelayCycle": "Thiết lập này sẽ tạo vòng lặp giữa hai proxy.",
+    "proxyRelayChainNotAllowed": "Chỉ hỗ trợ trung chuyển một chặng; proxy trung chuyển không thể nối tiếp qua proxy khác.",
+    "proxyRelayUnsupportedType": "Chỉ các proxy SOCKS5, HTTP, HTTPS và HTTPSTLS thông thường mới được dùng trong chuỗi trung chuyển.",
+    "proxyInUseAsRelay": "Đang được {{count}} proxy dùng làm trung chuyển. Hãy xóa thiết lập trung chuyển của chúng trước.",
+    "proxyInUseAsRelay_one": "Đang được {{count}} proxy dùng làm trung chuyển. Hãy xóa thiết lập trung chuyển của nó trước.",
+    "proxyInUseAsRelay_other": "Đang được {{count}} proxy dùng làm trung chuyển. Hãy xóa thiết lập trung chuyển của chúng trước."
   },
   "rail": {
     "profiles": "Profile",

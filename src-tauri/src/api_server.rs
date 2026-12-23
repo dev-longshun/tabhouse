@@ -428,6 +428,9 @@ struct ApiProxyResponse {
   /// The provider's "change IP" link, or `null`. Call
   /// `POST /v1/proxies/{id}/rotate` to use it.
   rotation_url: Option<String>,
+  /// Optional ID of another stored proxy used as the first-hop relay (Via Proxy).
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  relay_proxy_id: Option<String>,
 }
 
 impl From<crate::proxy_manager::StoredProxy> for ApiProxyResponse {
@@ -437,6 +440,7 @@ impl From<crate::proxy_manager::StoredProxy> for ApiProxyResponse {
       name: proxy.name,
       proxy_settings: proxy.proxy_settings,
       rotation_url: proxy.rotation_url,
+      relay_proxy_id: proxy.relay_proxy_id,
     }
   }
 }
@@ -449,6 +453,10 @@ struct CreateProxyRequest {
   /// Optional http(s) "change IP" link from the proxy provider.
   #[serde(default)]
   rotation_url: Option<String>,
+  /// Optional ID of another stored SOCKS5/HTTP/HTTPSTLS proxy to dial through
+  /// as the first hop (single-hop relay).
+  #[serde(default)]
+  relay_proxy_id: Option<String>,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -460,6 +468,10 @@ struct UpdateProxyRequest {
   /// clears it.
   #[serde(default)]
   rotation_url: Option<String>,
+  /// Omitted or `null` leaves the first-hop relay unchanged; an empty string
+  /// clears it.
+  #[serde(default)]
+  relay_proxy_id: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
@@ -868,6 +880,12 @@ struct ImportProxiesRequest {
   content: String,
   /// Name prefix for txt imports; proxies are named "{prefix} Proxy {n}".
   name_prefix: Option<String>,
+  /// Optional ID of a stored SOCKS5/HTTP/HTTPSTLS proxy to apply as the
+  /// first-hop relay for imported non-loopback regular proxies. Omit or pass
+  /// `null` to use the app's default relay setting (if configured); pass `""`
+  /// to force direct connections (bypassing the default relay).
+  #[serde(default)]
+  relay_proxy_id: Option<String>,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -1732,13 +1750,16 @@ fn manager_error_response(err: impl std::fmt::Display) -> (StatusCode, String) {
   // Structured {"code": ...} errors from the shared managers classify exactly.
   if let Ok(value) = serde_json::from_str::<serde_json::Value>(&msg) {
     if let Some(code) = value.get("code").and_then(|c| c.as_str()) {
-      let status = if code.ends_with("_NOT_FOUND") {
+      let status = if code == "PROXY_RELAY_NOT_FOUND" {
+        StatusCode::BAD_REQUEST
+      } else if code.ends_with("_NOT_FOUND") {
         StatusCode::NOT_FOUND
       } else if LAUNCH_CONFLICT_CODES.contains(&code)
         || code == "BULK_CREATE_BUSY"
         || code == "LOCAL_STORAGE_BROWSER_RUNNING"
         || code == "LOCAL_STORAGE_REMOTE_SESSION"
         || code == "LOCAL_STORAGE_PROFILE_PROTECTED"
+        || code == "PROXY_IN_USE_AS_RELAY"
       {
         // Someone or something else holds this profile: another team member, a
         // browser already open, or a remote session whose work has not been
@@ -3163,6 +3184,7 @@ async fn create_proxy(
     &state.app_handle,
     request.name.clone(),
     request.proxy_settings,
+    request.relay_proxy_id,
   );
 
   match result {
@@ -3198,7 +3220,7 @@ async fn import_proxies_api(
 ) -> Result<Json<ImportProxiesResponse>, (StatusCode, String)> {
   let result = match request.format.as_str() {
     "json" => PROXY_MANAGER
-      .import_proxies_json(&state.app_handle, &request.content)
+      .import_proxies_json(&state.app_handle, &request.content, request.relay_proxy_id)
       .map_err(manager_error_response)?,
     "txt" => {
       use crate::proxy_manager::{ProxyManager, ProxyParseResult};
@@ -3219,7 +3241,12 @@ async fn import_proxies_api(
       }
 
       PROXY_MANAGER
-        .import_proxies_from_parsed(&state.app_handle, parsed, request.name_prefix)
+        .import_proxies_from_parsed(
+          &state.app_handle,
+          parsed,
+          request.name_prefix,
+          request.relay_proxy_id,
+        )
         .map_err(manager_error_response)?
     }
     other => {
@@ -3272,8 +3299,21 @@ async fn update_proxy(
     .map(|url| crate::proxy_rotation::checked_rotation_url(Some(url)))
     .transpose()
     .map_err(manager_error_response)?;
-  let result =
-    PROXY_MANAGER.update_stored_proxy(&state.app_handle, &id, request.name, request.proxy_settings);
+  let relay_update = request.relay_proxy_id.map(|id| {
+    let trimmed = id.trim();
+    if trimmed.is_empty() {
+      None
+    } else {
+      Some(trimmed.to_string())
+    }
+  });
+  let result = PROXY_MANAGER.update_stored_proxy(
+    &state.app_handle,
+    &id,
+    request.name,
+    request.proxy_settings,
+    relay_update,
+  );
 
   match result {
     Ok(_) if rotation_url.is_some() => PROXY_MANAGER
@@ -3331,6 +3371,7 @@ async fn rotate_proxy(
     (status = 400, description = "Bad request (e.g. cloud-managed proxy)"),
     (status = 401, description = "Unauthorized"),
     (status = 404, description = "Proxy not found"),
+    (status = 409, description = "Proxy is referenced as a first-hop relay by other proxies"),
     (status = 500, description = "Internal server error")
   ),
   security(
@@ -7335,10 +7376,43 @@ mod tests {
       );
     }
 
-    let update_proxy = schema_required(&spec, "UpdateProxyRequest");
+    let create_proxy = schema_required(&spec, "CreateProxyRequest");
     assert!(
-      !update_proxy.iter().any(|f| f == "proxy_settings"),
-      "proxy_settings must be optional on update, required list: {update_proxy:?}"
+      !create_proxy.iter().any(|f| f == "relay_proxy_id"),
+      "relay_proxy_id must be optional on create, required list: {create_proxy:?}"
+    );
+    assert!(
+      spec["components"]["schemas"]["CreateProxyRequest"]["properties"]["relay_proxy_id"]
+        .is_object(),
+      "relay_proxy_id must be present in CreateProxyRequest schema"
+    );
+
+    let update_proxy = schema_required(&spec, "UpdateProxyRequest");
+    for field in ["proxy_settings", "relay_proxy_id"] {
+      assert!(
+        !update_proxy.iter().any(|f| f == field),
+        "{field} must be optional on update, required list: {update_proxy:?}"
+      );
+    }
+    assert!(
+      spec["components"]["schemas"]["UpdateProxyRequest"]["properties"]["relay_proxy_id"]
+        .is_object(),
+      "relay_proxy_id must be present in UpdateProxyRequest schema"
+    );
+    assert!(
+      spec["components"]["schemas"]["ApiProxyResponse"]["properties"]["relay_proxy_id"].is_object(),
+      "relay_proxy_id must be present in ApiProxyResponse schema"
+    );
+
+    let import_proxies = schema_required(&spec, "ImportProxiesRequest");
+    assert!(
+      !import_proxies.iter().any(|f| f == "relay_proxy_id"),
+      "relay_proxy_id must be optional on proxy import, required list: {import_proxies:?}"
+    );
+    assert!(
+      spec["components"]["schemas"]["ImportProxiesRequest"]["properties"]["relay_proxy_id"]
+        .is_object(),
+      "relay_proxy_id must be present in ImportProxiesRequest schema"
     );
 
     let proxy_settings = schema_required(&spec, "ProxySettings");

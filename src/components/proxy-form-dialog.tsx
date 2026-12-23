@@ -1,8 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { LoadingButton } from "@/components/loading-button";
+import type { AppSettings } from "@/components/settings/use-autosaved-settings";
 import {
   Dialog,
   DialogContent,
@@ -23,6 +24,11 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { translateBackendError } from "@/lib/backend-errors";
+import {
+  filterRelayCandidates,
+  isLoopbackProxyHost,
+  NO_RELAY_VALUE,
+} from "@/lib/proxy-relay";
 import { looksLikeRotationUrl } from "@/lib/proxy-rotation";
 import {
   isFirstHopEncrypted,
@@ -42,12 +48,14 @@ interface ProxyFormData {
   password: string;
   vless_uri: string;
   rotation_url: string;
+  relay_proxy_id: string;
 }
 
 interface ProxyFormDialogProps {
   isOpen: boolean;
   onClose: () => void;
   editingProxy?: StoredProxy | null;
+  storedProxies?: StoredProxy[];
 }
 
 const DEFAULT_FORM: ProxyFormData = {
@@ -59,6 +67,7 @@ const DEFAULT_FORM: ProxyFormData = {
   password: "",
   vless_uri: "",
   rotation_url: "",
+  relay_proxy_id: "",
 };
 
 /**
@@ -134,10 +143,15 @@ export function ProxyFormDialog({
   isOpen,
   onClose,
   editingProxy,
+  storedProxies: providedProxies,
 }: ProxyFormDialogProps) {
   const { t } = useTranslation();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [form, setForm] = useState<ProxyFormData>(DEFAULT_FORM);
+  const [loadedProxies, setLoadedProxies] = useState<StoredProxy[]>([]);
+  const [defaultRelayId, setDefaultRelayId] = useState<string>("");
+  const relayManuallyEditedRef = useRef(false);
+  const availableProxies = providedProxies ?? loadedProxies;
   // A share link is read by the Rust parser alone: VMess hides its server in
   // base64, and whether Donut can use a transport or a security layer is the
   // parser's call. Ask it (below) and show the specific reason while the user
@@ -159,9 +173,53 @@ export function ProxyFormDialog({
   }, []);
 
   useEffect(() => {
+    if (!isOpen || providedProxies) {
+      return;
+    }
+    let cancelled = false;
+    void invoke<StoredProxy[]>("get_stored_proxies")
+      .then((proxies) => {
+        if (!cancelled) {
+          setLoadedProxies(proxies);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLoadedProxies([]);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, providedProxies]);
+
+  useEffect(() => {
+    if (!isOpen || editingProxy) {
+      return;
+    }
+    let cancelled = false;
+    void invoke<AppSettings>("get_app_settings")
+      .then((settings) => {
+        if (!cancelled) {
+          setDefaultRelayId(settings.default_relay_proxy_id?.trim() ?? "");
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setDefaultRelayId("");
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, editingProxy]);
+
+  useEffect(() => {
     if (!isOpen) {
       return;
     }
+
+    relayManuallyEditedRef.current = false;
 
     if (!editingProxy) {
       resetForm();
@@ -177,6 +235,7 @@ export function ProxyFormDialog({
       password: editingProxy.proxy_settings.password ?? "",
       vless_uri: editingProxy.proxy_settings.vless_uri ?? "",
       rotation_url: editingProxy.rotation_url ?? "",
+      relay_proxy_id: editingProxy.relay_proxy_id ?? "",
     });
   }, [editingProxy, isOpen, resetForm]);
 
@@ -225,6 +284,7 @@ export function ProxyFormDialog({
 
     setIsSubmitting(true);
     try {
+      const effectiveRelayId = isXray ? "" : form.relay_proxy_id.trim();
       const payload = {
         name: form.name.trim(),
         proxySettings: {
@@ -235,6 +295,9 @@ export function ProxyFormDialog({
           password: isXray ? undefined : form.password.trim() || undefined,
           vless_uri: isXray ? form.vless_uri.trim() : undefined,
         },
+        // Passing "" explicitly opts out of the app's default relay when the
+        // user chose "None (connect directly)" on a new proxy.
+        relayProxyId: effectiveRelayId,
       };
 
       if (editingProxy) {
@@ -404,6 +467,55 @@ export function ProxyFormDialog({
       setForm((previous) => ({ ...previous, proxy_type: linkProxyType }));
     }
   }, [linkProxyType, canonicalType]);
+
+  const isEditingRelayInUse = useMemo(
+    () =>
+      Boolean(
+        editingProxy &&
+          availableProxies.some(
+            (proxy) =>
+              proxy.id !== editingProxy.id &&
+              proxy.relay_proxy_id === editingProxy.id,
+          ),
+      ),
+    [availableProxies, editingProxy],
+  );
+
+  const relayCandidates = useMemo(
+    () => filterRelayCandidates(availableProxies, editingProxy?.id),
+    [availableProxies, editingProxy],
+  );
+
+  const validDefaultRelayId = useMemo(
+    () =>
+      defaultRelayId &&
+      relayCandidates.some((proxy) => proxy.id === defaultRelayId)
+        ? defaultRelayId
+        : "",
+    [defaultRelayId, relayCandidates],
+  );
+
+  // When creating a new proxy, pre-select the configured default relay for
+  // non-loopback regular proxies unless the user has manually changed the
+  // relay dropdown (e.g. back to "None / direct").
+  useEffect(() => {
+    if (!isOpen || editingProxy || relayManuallyEditedRef.current) {
+      return;
+    }
+    const desiredRelay =
+      !isXray && !isLoopbackProxyHost(form.host) ? validDefaultRelayId : "";
+    setForm((previous) =>
+      previous.relay_proxy_id === desiredRelay
+        ? previous
+        : { ...previous, relay_proxy_id: desiredRelay },
+    );
+  }, [isOpen, editingProxy, isXray, form.host, validDefaultRelayId]);
+
+  const relaySelectValue =
+    form.relay_proxy_id &&
+    relayCandidates.some((proxy) => proxy.id === form.relay_proxy_id)
+      ? form.relay_proxy_id
+      : NO_RELAY_VALUE;
 
   const hasInvalidLink = isXray && linkError !== null;
   const isFormValid =
@@ -623,6 +735,43 @@ export function ProxyFormDialog({
                 </div>
               )}
             </>
+          )}
+
+          {!isXray && (
+            <div className="grid gap-2">
+              <Label htmlFor="proxy-relay-id">{t("proxies.relay.label")}</Label>
+              <Select
+                value={isEditingRelayInUse ? NO_RELAY_VALUE : relaySelectValue}
+                onValueChange={(value) => {
+                  relayManuallyEditedRef.current = true;
+                  setForm({
+                    ...form,
+                    relay_proxy_id: value === NO_RELAY_VALUE ? "" : value,
+                  });
+                }}
+                disabled={isSubmitting || isEditingRelayInUse}
+              >
+                <SelectTrigger id="proxy-relay-id">
+                  <SelectValue placeholder={t("proxies.relay.none")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NO_RELAY_VALUE}>
+                    {t("proxies.relay.none")}
+                  </SelectItem>
+                  {relayCandidates.map((candidate) => (
+                    <SelectItem key={candidate.id} value={candidate.id}>
+                      {candidate.name} ({candidate.proxy_settings.host}:
+                      {candidate.proxy_settings.port})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                {isEditingRelayInUse
+                  ? t("proxies.relay.inUseHint")
+                  : t("proxies.relay.hint")}
+              </p>
+            </div>
           )}
 
           <div className="grid gap-2">

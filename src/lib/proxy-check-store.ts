@@ -79,9 +79,13 @@ function watchSavedChecks() {
   });
 }
 
-/** Credentials and the endpoint decide whether an old receipt still applies. */
+/** Credentials, endpoint, and first-hop relay decide whether an old receipt still applies. */
 export function proxyRouteKey(proxy: StoredProxy): string {
-  return JSON.stringify([proxy.id, proxy.proxy_settings]);
+  return JSON.stringify([
+    proxy.id,
+    proxy.proxy_settings,
+    proxy.relay_proxy_id ?? null,
+  ]);
 }
 
 function publish(proxyId: string, next: ProxyCheckEntry) {

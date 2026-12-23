@@ -17,6 +17,7 @@ import {
   LuPlus,
   LuRefreshCcwDot,
   LuRefreshCw,
+  LuRoute,
   LuShieldCheck,
   LuTrash2,
   LuUpload,
@@ -40,6 +41,7 @@ import {
   type SyncStatus,
   TickingCount,
 } from "@/components/entity-page";
+import { LoadingButton } from "@/components/loading-button";
 import {
   configureEntityColumns,
   ManagedDataTable,
@@ -49,6 +51,7 @@ import { ProfileUsageButton } from "@/components/profile-usage-button";
 import { ProxyExportDialog } from "@/components/proxy-export-dialog";
 import { ProxyFormDialog } from "@/components/proxy-form-dialog";
 import { ProxyImportDialog } from "@/components/proxy-import-dialog";
+import type { AppSettings } from "@/components/settings/use-autosaved-settings";
 import { SortableColumnHeader } from "@/components/table-controls";
 import {
   AnimatedTabs,
@@ -64,6 +67,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Tooltip,
   TooltipContent,
@@ -75,12 +86,13 @@ import { useEntityTrash } from "@/hooks/use-trash-events";
 import { useVpnEvents } from "@/hooks/use-vpn-events";
 import { parseBackendError, translateBackendError } from "@/lib/backend-errors";
 import { runProxyCheck } from "@/lib/proxy-check-store";
+import { filterRelayCandidates, NO_RELAY_VALUE } from "@/lib/proxy-relay";
 import { rotateProxyIps } from "@/lib/proxy-rotation";
 import { isFirstHopEncrypted, proxyProtocolToken } from "@/lib/proxy-string";
 import { canonicalProxyType, proxyTypeLabelKey } from "@/lib/proxy-type";
 import { contentColumnWidth } from "@/lib/text-width";
 import { showErrorToast, showSuccessToast } from "@/lib/toast-utils";
-import type { StoredProxy, VpnConfig } from "@/types";
+import type { BulkRelayUpdateResult, StoredProxy, VpnConfig } from "@/types";
 import { ProxyCheckButton, ProxyUdpBadge } from "./proxy-check-button";
 import { RippleButton } from "./ui/ripple";
 import { VpnCheckButton } from "./vpn-check-button";
@@ -159,10 +171,13 @@ export function ProxyManagementDialog({
     }
   }, [isOpen]);
 
-  // Bulk delete state
+  // Bulk delete & bulk relay state
   const [isBulkDeletingProxies, setIsBulkDeletingProxies] = useState(false);
   const [showBulkDeleteProxiesDialog, setShowBulkDeleteProxiesDialog] =
     useState(false);
+  const [showBulkRelayDialog, setShowBulkRelayDialog] = useState(false);
+  const [bulkRelayId, setBulkRelayId] = useState<string>("");
+  const [isBulkUpdatingRelay, setIsBulkUpdatingRelay] = useState(false);
   const [isBulkDeletingVpns, setIsBulkDeletingVpns] = useState(false);
   const [showBulkDeleteVpnsDialog, setShowBulkDeleteVpnsDialog] =
     useState(false);
@@ -430,6 +445,14 @@ export function ProxyManagementDialog({
   );
 
   const hasRotation = storedProxies.some((proxy) => proxy.rotation_url);
+  const relayCandidates = useMemo(
+    () => filterRelayCandidates(storedProxies),
+    [storedProxies],
+  );
+  const proxyById = useMemo(
+    () => new Map(storedProxies.map((proxy) => [proxy.id, proxy])),
+    [storedProxies],
+  );
   const protocolWidth = useMemo(
     () =>
       contentColumnWidth(
@@ -557,12 +580,37 @@ export function ProxyManagementDialog({
         size: hostPortWidth,
         enableSorting: false,
         header: () => t("proxies.management.hostPort"),
-        cell: ({ row }) => (
-          <span className="block truncate font-mono text-xs text-muted-foreground">
-            {row.original.proxy_settings.host}:
-            {row.original.proxy_settings.port}
-          </span>
-        ),
+        cell: ({ row }) => {
+          const relayId = row.original.relay_proxy_id;
+          const relayProxy = relayId ? proxyById.get(relayId) : undefined;
+          const relayName = relayProxy?.name ?? relayId;
+          return (
+            <div className="min-w-0">
+              <span className="block truncate font-mono text-xs text-muted-foreground">
+                {row.original.proxy_settings.host}:
+                {row.original.proxy_settings.port}
+              </span>
+              {relayName && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="mt-0.5 inline-flex max-w-full items-center truncate rounded bg-foreground/5 px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                      {t("proxies.relay.viaBadge", { name: relayName })}
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>
+                      {t("proxies.relay.viaTooltip", {
+                        relay: relayProxy
+                          ? `${relayProxy.name} (${relayProxy.proxy_settings.host}:${relayProxy.proxy_settings.port})`
+                          : relayName,
+                      })}
+                    </p>
+                  </TooltipContent>
+                </Tooltip>
+              )}
+            </div>
+          );
+        },
       },
       {
         id: "check",
@@ -690,6 +738,7 @@ export function ProxyManagementDialog({
       handleToggleSync,
       handleEditProxy,
       handleDeleteProxy,
+      proxyById.get,
     ],
   );
 
@@ -1044,6 +1093,95 @@ export function ProxyManagementDialog({
     else toast.warning(summary);
   }, [selectedProxies, t]);
 
+  const handleOpenBulkRelayDialog = useCallback(async () => {
+    if (selectedProxies.length === 0) return;
+    const distinctRelays = new Set(
+      selectedProxies.map((proxy) => proxy.relay_proxy_id ?? ""),
+    );
+    let initialRelay = "";
+    if (distinctRelays.size === 1) {
+      const [onlyRelay] = distinctRelays;
+      if (
+        onlyRelay &&
+        relayCandidates.some((candidate) => candidate.id === onlyRelay)
+      ) {
+        initialRelay = onlyRelay;
+      }
+    }
+    if (
+      !initialRelay &&
+      selectedProxies.every((proxy) => !proxy.relay_proxy_id)
+    ) {
+      try {
+        const settings = await invoke<AppSettings>("get_app_settings");
+        const configured = settings.default_relay_proxy_id?.trim() ?? "";
+        if (
+          configured &&
+          relayCandidates.some((candidate) => candidate.id === configured)
+        ) {
+          initialRelay = configured;
+        }
+      } catch {
+        // Default to direct if settings could not be read.
+      }
+    }
+    setBulkRelayId(initialRelay);
+    setShowBulkRelayDialog(true);
+  }, [selectedProxies, relayCandidates]);
+
+  const handleApplyBulkRelay = useCallback(
+    async (relayIdOverride?: string) => {
+      if (selectedProxies.length === 0) return;
+      const targetRelay =
+        relayIdOverride !== undefined ? relayIdOverride : bulkRelayId;
+      setIsBulkUpdatingRelay(true);
+      try {
+        const result = await invoke<BulkRelayUpdateResult>(
+          "bulk_set_proxy_relay",
+          {
+            proxyIds: selectedProxies.map((proxy) => proxy.id),
+            relayProxyId: targetRelay || null,
+          },
+        );
+        if (result.updated_count > 0) {
+          showSuccessToast(
+            targetRelay
+              ? t("proxies.bulkRelay.updated", { count: result.updated_count })
+              : t("proxies.bulkRelay.cleared", { count: result.updated_count }),
+          );
+        } else if (result.unchanged_count > 0 && result.skipped.length === 0) {
+          showSuccessToast(t("proxies.bulkRelay.unchanged"));
+        }
+        if (result.skipped.length > 0) {
+          const details = result.skipped
+            .slice(0, 3)
+            .map(
+              (item) =>
+                `${item.proxy_name} (${translateBackendError(t, item.error)})`,
+            )
+            .join(", ");
+          toast.warning(
+            t("proxies.bulkRelay.skipped", {
+              count: result.skipped.length,
+              details: result.skipped.length > 3 ? `${details}…` : details,
+            }),
+          );
+        }
+        setShowBulkRelayDialog(false);
+      } catch (error) {
+        console.error("Failed to bulk update proxy relay:", error);
+        showErrorToast(
+          parseBackendError(error)
+            ? translateBackendError(t, error)
+            : t("proxies.bulkRelay.failed"),
+        );
+      } finally {
+        setIsBulkUpdatingRelay(false);
+      }
+    },
+    [selectedProxies, bulkRelayId, t],
+  );
+
   const handleBulkToggleVpnsSync = useCallback(async () => {
     if (selectedVpns.length === 0) return;
     const allOn = selectedVpns.every((v) => v.sync_enabled);
@@ -1255,6 +1393,7 @@ export function ProxyManagementDialog({
         isOpen={showProxyForm}
         onClose={handleProxyFormClose}
         editingProxy={editingProxy}
+        storedProxies={storedProxies}
       />
       <DeleteConfirmationDialog
         isOpen={proxyToDelete !== null}
@@ -1274,6 +1413,7 @@ export function ProxyManagementDialog({
         onClose={() => {
           setShowImportDialog(false);
         }}
+        storedProxies={storedProxies}
       />
       <ProxyExportDialog
         isOpen={showExportDialog}
@@ -1319,6 +1459,12 @@ export function ProxyManagementDialog({
             onClick={() => void handleBulkCheckProxies()}
           >
             <LuActivity />
+          </DataTableActionBarAction>
+          <DataTableActionBarAction
+            tooltip={t("proxies.bulkRelay.action")}
+            onClick={() => void handleOpenBulkRelayDialog()}
+          >
+            <LuRoute />
           </DataTableActionBarAction>
           <DataTableActionBarAction
             tooltip={t("proxies.rotation.action")}
@@ -1391,6 +1537,84 @@ export function ProxyManagementDialog({
         })}
         isLoading={isBulkDeletingVpns}
       />
+      <Dialog
+        open={showBulkRelayDialog}
+        onOpenChange={(open) => {
+          if (!open && !isBulkUpdatingRelay) {
+            setShowBulkRelayDialog(false);
+          }
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("proxies.bulkRelay.title")}</DialogTitle>
+            <DialogDescription>
+              {t("proxies.bulkRelay.description", {
+                count: selectedProxies.length,
+              })}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-2 py-2">
+            <Label htmlFor="bulk-proxy-relay-id">
+              {t("proxies.relay.label")}
+            </Label>
+            <Select
+              value={
+                bulkRelayId &&
+                relayCandidates.some((proxy) => proxy.id === bulkRelayId)
+                  ? bulkRelayId
+                  : NO_RELAY_VALUE
+              }
+              onValueChange={(value) => {
+                setBulkRelayId(value === NO_RELAY_VALUE ? "" : value);
+              }}
+              disabled={isBulkUpdatingRelay}
+            >
+              <SelectTrigger id="bulk-proxy-relay-id">
+                <SelectValue placeholder={t("proxies.relay.none")} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_RELAY_VALUE}>
+                  {t("proxies.relay.none")}
+                </SelectItem>
+                {relayCandidates.map((candidate) => (
+                  <SelectItem key={candidate.id} value={candidate.id}>
+                    {candidate.name} ({candidate.proxy_settings.host}:
+                    {candidate.proxy_settings.port})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              {t("proxies.relay.hint")}
+            </p>
+          </div>
+          <DialogFooter className="gap-2">
+            <RippleButton
+              variant="outline"
+              onClick={() => setShowBulkRelayDialog(false)}
+              disabled={isBulkUpdatingRelay}
+            >
+              {t("common.buttons.cancel")}
+            </RippleButton>
+            {selectedProxies.some((proxy) => Boolean(proxy.relay_proxy_id)) && (
+              <RippleButton
+                variant="soft"
+                disabled={isBulkUpdatingRelay}
+                onClick={() => void handleApplyBulkRelay("")}
+              >
+                {t("proxies.bulkRelay.clear")}
+              </RippleButton>
+            )}
+            <LoadingButton
+              isLoading={isBulkUpdatingRelay}
+              onClick={() => void handleApplyBulkRelay()}
+            >
+              {t("proxies.bulkRelay.apply")}
+            </LoadingButton>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

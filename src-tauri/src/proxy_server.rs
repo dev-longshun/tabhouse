@@ -312,6 +312,7 @@ impl<S: AsyncWrite + Unpin> AsyncWrite for PrependReader<S> {
 async fn handle_request(
   req: Request<hyper::body::Incoming>,
   upstream_url: Option<String>,
+  relay_url: Option<String>,
   bypass_matcher: BypassMatcher,
   blocklist_matcher: BlocklistMatcher,
   resolver: Option<crate::profile_dns::ProfileResolver>,
@@ -337,6 +338,7 @@ async fn handle_request(
   handle_http(
     req,
     upstream_url,
+    relay_url,
     bypass_matcher,
     blocklist_matcher,
     resolver,
@@ -449,22 +451,15 @@ impl<S: AsyncWrite + Unpin> AsyncWrite for SocksHandshakeLogger<S> {
   }
 }
 
-async fn connect_via_socks(
+async fn handshake_socks<S: AsyncStream>(
+  stream: S,
   socks_host: &str,
   socks_port: u16,
   target_host: &str,
   target_port: u16,
   is_socks5: bool,
   auth: Option<(&str, &str)>,
-) -> Result<TcpStream, Box<dyn std::error::Error>> {
-  let stream = crate::dialer::connect_host(
-    "SOCKS upstream",
-    socks_host,
-    socks_port,
-    UPSTREAM_DIAL_TIMEOUT,
-  )
-  .await?;
-
+) -> Result<S, Box<dyn std::error::Error>> {
   if is_socks5 {
     // SOCKS5 connection using async_socks5
     use async_socks5::{connect, AddrKind, Auth};
@@ -490,10 +485,6 @@ async fn connect_via_socks(
       has_auth
     );
 
-    // Disable Nagle so the kernel doesn't further delay/coalesce the
-    // syscalls issued when BufStream flushes
-    let _ = stream.set_nodelay(true);
-
     // BufStream wrapping is required: async_socks5 calls write_u8 for every
     // single-byte SOCKS5 / RFC1929 field, and on a raw TcpStream each call
     // becomes its own TCP segment. Some upstream SOCKS5 implementations
@@ -509,7 +500,7 @@ async fn connect_via_socks(
       connect(&mut buffered, target, auth_info),
     )
     .await;
-    // Unwrap the layered stream: BufStream → SocksHandshakeLogger → TcpStream
+    // Unwrap the layered stream: BufStream → SocksHandshakeLogger → S
     let stream = buffered.into_inner().into_inner();
     match handshake {
       Ok(Ok(_)) => {
@@ -568,6 +559,35 @@ async fn connect_via_socks(
 
     Ok(stream)
   }
+}
+
+#[cfg(test)]
+async fn connect_via_socks(
+  socks_host: &str,
+  socks_port: u16,
+  target_host: &str,
+  target_port: u16,
+  is_socks5: bool,
+  auth: Option<(&str, &str)>,
+) -> Result<TcpStream, Box<dyn std::error::Error>> {
+  let stream = crate::dialer::connect_host(
+    "SOCKS upstream",
+    socks_host,
+    socks_port,
+    UPSTREAM_DIAL_TIMEOUT,
+  )
+  .await?;
+  let _ = stream.set_nodelay(true);
+  handshake_socks(
+    stream,
+    socks_host,
+    socks_port,
+    target_host,
+    target_port,
+    is_socks5,
+    auth,
+  )
+  .await
 }
 
 /// How the body of a buffered response is framed on the wire.
@@ -1159,6 +1179,19 @@ async fn forward_http_over_stream<S: AsyncRead + AsyncWrite + Unpin>(
   Ok(hyper_response)
 }
 
+/// Wrap an established stream to the Shadowsocks server and open a tunnel to
+/// `target` over it. The tunnel header goes out with the first write.
+fn connect_via_shadowsocks_stream<S: AsyncRead + AsyncWrite + Unpin>(
+  stream: S,
+  svr_cfg: &shadowsocks::config::ServerConfig,
+  target: shadowsocks::relay::Address,
+) -> shadowsocks::relay::tcprelay::proxy_stream::ProxyClientStream<S> {
+  let context = shadowsocks::context::Context::new_shared(shadowsocks::config::ServerType::Local);
+  shadowsocks::relay::tcprelay::proxy_stream::ProxyClientStream::from_stream(
+    context, stream, svr_cfg, target,
+  )
+}
+
 /// Dial the Shadowsocks server and open a tunnel to `target` over it. The
 /// tunnel header goes out with the first write.
 async fn connect_via_shadowsocks(
@@ -1174,12 +1207,7 @@ async fn connect_via_shadowsocks(
     UPSTREAM_DIAL_TIMEOUT,
   )
   .await?;
-  let context = shadowsocks::context::Context::new_shared(shadowsocks::config::ServerType::Local);
-  Ok(
-    shadowsocks::relay::tcprelay::proxy_stream::ProxyClientStream::from_stream(
-      context, tcp, svr_cfg, target,
-    ),
-  )
+  Ok(connect_via_shadowsocks_stream(tcp, svr_cfg, target))
 }
 
 /// Handle plain HTTP requests through a Shadowsocks upstream.
@@ -1326,6 +1354,7 @@ async fn handle_http_via_shadowsocks(
 async fn handle_http(
   req: Request<hyper::body::Incoming>,
   upstream_url: Option<String>,
+  relay_url: Option<String>,
   bypass_matcher: BypassMatcher,
   blocklist_matcher: BlocklistMatcher,
   resolver: Option<crate::profile_dns::ProfileResolver>,
@@ -1353,17 +1382,28 @@ async fn handle_http(
   );
 
   let should_bypass = bypass_matcher.should_bypass(&domain);
+  let has_active_relay = relay_url.is_some()
+    && !should_bypass
+    && !matches!(upstream_url.as_deref(), None | Some("DIRECT"));
 
-  // reqwest would hand the name to the proxy, so with a profile DNS server
-  // the request goes through a tunnel to the address it resolved.
-  if let Some(resolver) = resolver.as_ref().filter(|_| !should_bypass) {
+  // reqwest cannot dial a two-hop chained proxy and would also hand a name to
+  // the upstream when a profile DNS server is active. In either case, tunnel
+  // through `connect_to_target_via_upstream` and forward the HTTP exchange over
+  // the tunnel directly.
+  if !should_bypass && (resolver.is_some() || has_active_relay) {
+    let via = if has_active_relay {
+      "the chained proxy"
+    } else {
+      "the profile DNS server"
+    };
     let port = req.uri().port_u16().unwrap_or(80);
     let tunnel = connect_to_target_via_upstream(
       &domain,
       port,
       upstream_url.as_deref(),
+      relay_url.as_deref(),
       &bypass_matcher,
-      Some(resolver),
+      resolver.as_ref(),
     )
     .await
     .map_err(|e| {
@@ -1373,16 +1413,12 @@ async fn handle_http(
       )
     });
     return match tunnel {
-      Ok(stream) => forward_http_over_stream(req, stream, "the profile DNS server").await,
+      Ok(stream) => forward_http_over_stream(req, stream, via).await,
       Err((missing_name, e)) => {
         if missing_name {
           log::debug!("HTTP request to a name the profile DNS server does not know");
         } else {
-          warn_upstream_failure(
-            "HTTP request via the profile DNS server failed",
-            &e,
-            Some(&domain),
-          );
+          warn_upstream_failure(&format!("HTTP request via {via} failed"), &e, Some(&domain));
         }
         let mut response = Response::new(Full::new(Bytes::from(format!("Request failed: {e}"))));
         *response.status_mut() = StatusCode::BAD_GATEWAY;
@@ -1623,6 +1659,7 @@ fn build_reqwest_client_with_proxy(
 pub async fn handle_proxy_connection(
   mut stream: tokio::net::TcpStream,
   upstream_url: Option<String>,
+  relay_url: Option<String>,
   bypass_matcher: BypassMatcher,
   blocklist_matcher: BlocklistMatcher,
   resolver: Option<crate::profile_dns::ProfileResolver>,
@@ -1705,6 +1742,7 @@ pub async fn handle_proxy_connection(
           stream,
           full_request,
           upstream_url,
+          relay_url,
           bypass_matcher,
           blocklist_matcher,
           resolver.as_ref(),
@@ -1736,6 +1774,7 @@ pub async fn handle_proxy_connection(
         handle_request(
           req,
           upstream_url.clone(),
+          relay_url.clone(),
           bypass_matcher.clone(),
           blocklist_matcher.clone(),
           resolver.clone(),
@@ -1882,6 +1921,10 @@ pub async fn run_proxy_server(config: ProxyConfig) -> Result<(), Box<dyn std::er
   } else {
     Some(updated_config.upstream_url.clone())
   };
+  let relay_url = updated_config
+    .relay_url
+    .clone()
+    .filter(|u| !u.is_empty() && u != "DIRECT");
 
   let bound_interface = if upstream_url.is_none() {
     crate::physical_route::bind_direct_connections()
@@ -2006,6 +2049,7 @@ pub async fn run_proxy_server(config: ProxyConfig) -> Result<(), Box<dyn std::er
       Ok(server) => Some(crate::profile_dns::ProfileResolver::new(
         server,
         upstream_url.clone(),
+        relay_url.clone(),
       )),
       Err(_) => return Err("Invalid DNS server in proxy config".into()),
     },
@@ -2013,12 +2057,15 @@ pub async fn run_proxy_server(config: ProxyConfig) -> Result<(), Box<dyn std::er
 
   // `dns` names the transport only: a DoH path can carry an account id.
   log::info!(
-    "Worker started kind=proxy id={} pid={} listen=127.0.0.1:{actual_port} serve={local_protocol} upstream={} interface={} profile={} dns={} blocklist={} bypass_rules={} record_domains={} connections={connection_limit} elapsed_ms={}",
+    "Worker started kind=proxy id={} pid={} listen=127.0.0.1:{actual_port} serve={local_protocol} upstream={} relay={} interface={} profile={} dns={} blocklist={} bypass_rules={} record_domains={} connections={connection_limit} elapsed_ms={}",
     config.id,
     std::process::id(),
     upstream_url
       .as_deref()
       .map_or_else(|| "direct".to_string(), redacted_upstream),
+    relay_url
+      .as_deref()
+      .map_or_else(|| "none".to_string(), redacted_upstream),
     bound_interface.as_ref().map_or("system", |i| i.name.as_str()),
     config.profile_id.as_deref().unwrap_or("-"),
     resolver
@@ -2055,6 +2102,7 @@ pub async fn run_proxy_server(config: ProxyConfig) -> Result<(), Box<dyn std::er
     match listener.accept().await {
       Ok((stream, _peer_addr)) => {
         let upstream = upstream_url.clone();
+        let relay = relay_url.clone();
         let matcher = bypass_matcher.clone();
         let blocker = blocklist_matcher.clone();
         let resolver = resolver.clone();
@@ -2062,14 +2110,14 @@ pub async fn run_proxy_server(config: ProxyConfig) -> Result<(), Box<dyn std::er
           tokio::task::spawn(async move {
             let _permit = permit;
             crate::socks5_local::handle_socks5_connection(
-              stream, upstream, matcher, blocker, resolver,
+              stream, upstream, relay, matcher, blocker, resolver,
             )
             .await;
           });
         } else {
           tokio::task::spawn(async move {
             let _permit = permit;
-            handle_proxy_connection(stream, upstream, matcher, blocker, resolver).await;
+            handle_proxy_connection(stream, upstream, relay, matcher, blocker, resolver).await;
           });
         }
       }
@@ -2087,6 +2135,7 @@ async fn handle_connect_from_buffer(
   mut client_stream: TcpStream,
   request_buffer: Vec<u8>,
   upstream_url: Option<String>,
+  relay_url: Option<String>,
   bypass_matcher: BypassMatcher,
   blocklist_matcher: BlocklistMatcher,
   resolver: Option<&crate::profile_dns::ProfileResolver>,
@@ -2129,20 +2178,25 @@ async fn handle_connect_from_buffer(
   }
 
   log::debug!(
-    "CONNECT {}:{} (upstream={})",
+    "CONNECT {}:{} (upstream={} relay={})",
     target_host,
     target_port,
     upstream_url
       .as_deref()
       .map(redacted_upstream)
-      .unwrap_or_else(|| "DIRECT".to_string())
+      .unwrap_or_else(|| "DIRECT".to_string()),
+    relay_url
+      .as_deref()
+      .map(redacted_upstream)
+      .unwrap_or_else(|| "none".to_string()),
   );
 
-  // Connect to target (directly or via upstream proxy).
+  // Connect to target (directly or via upstream proxy, optionally through a relay).
   let target_stream = connect_to_target_via_upstream(
     target_host,
     target_port,
     upstream_url.as_deref(),
+    relay_url.as_deref(),
     &bypass_matcher,
     resolver,
   )
@@ -2441,7 +2495,7 @@ async fn connect_via_http_proxy<S: AsyncStream + 'static>(
   }
 }
 
-/// Wrap an established TCP hop to the proxy in TLS, verifying the proxy's
+/// Wrap an established hop stream to the proxy in TLS, verifying the proxy's
 /// certificate against `proxy_host`.
 ///
 /// There is deliberately no opportunistic downgrade and no
@@ -2449,19 +2503,106 @@ async fn connect_via_http_proxy<S: AsyncStream + 'static>(
 /// connection. Certificate verification is what makes this hop resistant to an
 /// active man-in-the-middle and not merely to a passive sniffer, and a bypass
 /// switch would be clicked the first time a provider hands out a bare IP.
-async fn tls_wrap_upstream_hop(
-  tcp: TcpStream,
+async fn tls_wrap_upstream_hop<S: AsyncStream>(
+  stream: S,
   proxy_host: &str,
-) -> Result<tokio_native_tls::TlsStream<TcpStream>, Box<dyn std::error::Error>> {
+) -> Result<tokio_native_tls::TlsStream<S>, Box<dyn std::error::Error>> {
   let connector = tokio_native_tls::TlsConnector::from(native_tls::TlsConnector::new()?);
-  match tokio::time::timeout(UPSTREAM_DIAL_TIMEOUT, connector.connect(proxy_host, tcp)).await {
+  match tokio::time::timeout(UPSTREAM_DIAL_TIMEOUT, connector.connect(proxy_host, stream)).await {
     Ok(result) => Ok(result?),
     Err(_) => Err(format!("TLS handshake with upstream proxy {proxy_host} timed out").into()),
   }
 }
 
+/// Dial `target_host:target_port` through a first-hop relay proxy (`http`,
+/// `https`, `httpstls`, or `socks5`) and return the tunneled TCP stream to the
+/// exit proxy.
+async fn dial_relay_hop(
+  target_host: &str,
+  target_port: u16,
+  relay_url_str: &str,
+) -> Result<BoxedAsyncStream, Box<dyn std::error::Error>> {
+  let relay = Url::parse(relay_url_str).map_err(|_| "Invalid relay proxy URL")?;
+  let scheme = relay.scheme();
+  match scheme {
+    "http" | "https" => {
+      let (relay_host, relay_port) = upstream_endpoint(&relay, 8080);
+      let tcp =
+        crate::dialer::connect_host("relay proxy", relay_host, relay_port, UPSTREAM_DIAL_TIMEOUT)
+          .await?;
+      let _ = tcp.set_nodelay(true);
+      connect_via_http_proxy(
+        tcp,
+        relay_host,
+        relay_port,
+        target_host,
+        target_port,
+        &relay,
+      )
+      .await
+    }
+    "httpstls" => {
+      let (relay_host, relay_port) = upstream_endpoint(&relay, 443);
+      let tcp =
+        crate::dialer::connect_host("relay proxy", relay_host, relay_port, UPSTREAM_DIAL_TIMEOUT)
+          .await?;
+      let _ = tcp.set_nodelay(true);
+      let tls = tls_wrap_upstream_hop(tcp, relay_host).await?;
+      connect_via_http_proxy(
+        tls,
+        relay_host,
+        relay_port,
+        target_host,
+        target_port,
+        &relay,
+      )
+      .await
+    }
+    "socks5" => {
+      let (relay_host, relay_port) = upstream_endpoint(&relay, 1080);
+      let tcp =
+        crate::dialer::connect_host("relay proxy", relay_host, relay_port, UPSTREAM_DIAL_TIMEOUT)
+          .await?;
+      let _ = tcp.set_nodelay(true);
+      let (username, password) = upstream_userpass(&relay);
+      let auth = (!username.is_empty()).then_some((username.as_str(), password.as_str()));
+      let stream = handshake_socks(
+        tcp,
+        relay_host,
+        relay_port,
+        target_host,
+        target_port,
+        true,
+        auth,
+      )
+      .await?;
+      Ok(Box::new(stream))
+    }
+    _ => Err(format!("Unsupported relay proxy scheme: {scheme}").into()),
+  }
+}
+
+/// Open a stream to the exit proxy `host:port`, either directly over TCP or
+/// tunneled through `relay_url`.
+pub(crate) async fn open_hop_stream(
+  host: &str,
+  port: u16,
+  relay_url: Option<&str>,
+  label: &str,
+) -> Result<BoxedAsyncStream, Box<dyn std::error::Error>> {
+  match relay_url {
+    None | Some("") | Some("DIRECT") => {
+      let tcp = crate::dialer::connect_host(label, host, port, UPSTREAM_DIAL_TIMEOUT).await?;
+      let _ = tcp.set_nodelay(true);
+      Ok(Box::new(tcp))
+    }
+    Some(relay) => dial_relay_hop(host, port, relay).await,
+  }
+}
+
 /// Establish a stream to `target_host:target_port`, either directly or through
-/// the configured upstream proxy. Shared by the HTTP CONNECT path and the
+/// the configured upstream proxy (optionally via a first-hop relay proxy).
+/// Shared by the HTTP CONNECT path, plain HTTP over chained proxy, and the
 /// local SOCKS5 server so every upstream type (direct, HTTP/HTTPS CONNECT,
 /// TLS-wrapped CONNECT, SOCKS4/5, Shadowsocks) is dialed in exactly one place.
 /// Returns a `BoxedAsyncStream` so the caller can tunnel over any upstream
@@ -2475,12 +2616,20 @@ pub(crate) async fn connect_to_target_via_upstream(
   target_host: &str,
   target_port: u16,
   upstream_url: Option<&str>,
+  relay_url: Option<&str>,
   bypass_matcher: &BypassMatcher,
   resolver: Option<&crate::profile_dns::ProfileResolver>,
 ) -> Result<BoxedAsyncStream, Box<dyn std::error::Error>> {
   let should_bypass = bypass_matcher.should_bypass(target_host);
   let Some(resolver) = resolver.filter(|_| !should_bypass) else {
-    return dial_route(target_host, target_port, upstream_url, should_bypass).await;
+    return dial_route(
+      target_host,
+      target_port,
+      upstream_url,
+      relay_url,
+      should_bypass,
+    )
+    .await;
   };
   let addresses = resolver.resolve(target_host).await?;
   let authority = connect_authority(target_host, target_port);
@@ -2498,18 +2647,19 @@ pub(crate) async fn connect_to_target_via_upstream(
     return Ok(Box::new(stream));
   }
   let what = format!("connect to {authority} through the upstream");
-  let failure = match dial_addresses_via_upstream(&addresses, target_port, upstream_url).await {
-    Ok((stream, reached)) => {
-      resolver.note_reached(reached);
-      return Ok(stream);
-    }
-    Err(failure) => failure,
-  };
+  let failure =
+    match dial_addresses_via_upstream(&addresses, target_port, upstream_url, relay_url).await {
+      Ok((stream, reached)) => {
+        resolver.note_reached(reached);
+        return Ok(stream);
+      }
+      Err(failure) => failure,
+    };
   let other = resolver.resolve_other_family(target_host, &addresses).await;
   if other.is_empty() {
     return Err(failure.into_error(&what, 2 * UPSTREAM_DIAL_TIMEOUT).into());
   }
-  match dial_addresses_via_upstream(&other, target_port, upstream_url).await {
+  match dial_addresses_via_upstream(&other, target_port, upstream_url, relay_url).await {
     Ok((stream, reached)) => {
       resolver.note_reached(reached);
       Ok(stream)
@@ -2526,6 +2676,7 @@ async fn dial_addresses_via_upstream(
   addresses: &[IpAddr],
   target_port: u16,
   upstream_url: Option<&str>,
+  relay_url: Option<&str>,
 ) -> Result<(BoxedAsyncStream, IpAddr), crate::dialer::RaceFailure> {
   let plan = crate::dialer::Race {
     stagger: UPSTREAM_ATTEMPT_DELAY,
@@ -2538,9 +2689,15 @@ async fn dial_addresses_via_upstream(
     .map(|ip| SocketAddr::new(*ip, target_port))
     .collect();
   crate::dialer::race(candidates, &plan, |address| async move {
-    dial_route(&address.ip().to_string(), target_port, upstream_url, false)
-      .await
-      .map_err(|e| io::Error::other(e.to_string()))
+    dial_route(
+      &address.ip().to_string(),
+      target_port,
+      upstream_url,
+      relay_url,
+      false,
+    )
+    .await
+    .map_err(|e| io::Error::other(e.to_string()))
   })
   .await
   .map(|(stream, address)| (stream, address.ip()))
@@ -2552,6 +2709,7 @@ pub(crate) async fn dial_route(
   target_host: &str,
   target_port: u16,
   upstream_url: Option<&str>,
+  relay_url: Option<&str>,
   should_bypass: bool,
 ) -> Result<BoxedAsyncStream, Box<dyn std::error::Error>> {
   let target_stream: BoxedAsyncStream = match upstream_url {
@@ -2570,13 +2728,8 @@ pub(crate) async fn dial_route(
           // `httpstls` scheme below.
           "http" | "https" => {
             let (proxy_host, proxy_port) = upstream_endpoint(&upstream, 8080);
-            let proxy_stream = crate::dialer::connect_host(
-              "upstream proxy",
-              proxy_host,
-              proxy_port,
-              UPSTREAM_DIAL_TIMEOUT,
-            )
-            .await?;
+            let proxy_stream =
+              open_hop_stream(proxy_host, proxy_port, relay_url, "upstream proxy").await?;
 
             connect_via_http_proxy(
               proxy_stream,
@@ -2593,15 +2746,9 @@ pub(crate) async fn dial_route(
           // handshake, so neither reaches the wire in the clear.
           "httpstls" => {
             let (proxy_host, proxy_port) = upstream_endpoint(&upstream, 443);
-            let tcp = crate::dialer::connect_host(
-              "upstream proxy",
-              proxy_host,
-              proxy_port,
-              UPSTREAM_DIAL_TIMEOUT,
-            )
-            .await?;
+            let hop = open_hop_stream(proxy_host, proxy_port, relay_url, "upstream proxy").await?;
 
-            let tls = tls_wrap_upstream_hop(tcp, proxy_host).await?;
+            let tls = tls_wrap_upstream_hop(hop, proxy_host).await?;
 
             connect_via_http_proxy(
               tls,
@@ -2619,7 +2766,10 @@ pub(crate) async fn dial_route(
             let (username, password) = upstream_userpass(&upstream);
             let auth = (!username.is_empty()).then_some((username.as_str(), password.as_str()));
 
-            let stream = connect_via_socks(
+            let hop =
+              open_hop_stream(socks_host, socks_port, relay_url, "SOCKS upstream").await?;
+            handshake_socks(
+              hop,
               socks_host,
               socks_port,
               target_host,
@@ -2627,8 +2777,7 @@ pub(crate) async fn dial_route(
               scheme == "socks5",
               auth,
             )
-            .await?;
-            Box::new(stream)
+            .await?
           }
           "ss" | "shadowsocks" => {
             // Shadowsocks: URL format is ss://method:password@host:port
@@ -2669,7 +2818,8 @@ pub(crate) async fn dial_route(
               }
             };
 
-            Box::new(connect_via_shadowsocks(ss_host, ss_port, &svr_cfg, target_addr).await?)
+            let hop = open_hop_stream(ss_host, ss_port, relay_url, "Shadowsocks server").await?;
+            Box::new(connect_via_shadowsocks_stream(hop, &svr_cfg, target_addr))
           }
           _ => {
             return Err(format!("Unsupported upstream proxy scheme: {}", scheme).into());
@@ -3597,6 +3747,7 @@ this line has no colon\r\n\
         "private-target.example.com",
         443,
         Some(&upstream),
+        None,
         &matcher,
         None,
       )
@@ -3702,7 +3853,7 @@ this line has no colon\r\n\
     let matcher = BypassMatcher::new(&[]);
     let result = tokio::time::timeout(
       std::time::Duration::from_secs(20),
-      connect_to_target_via_upstream("example.com", 443, Some(&upstream), &matcher, None),
+      connect_to_target_via_upstream("example.com", 443, Some(&upstream), None, &matcher, None),
     )
     .await
     .expect("the dial must not hang");
@@ -3777,5 +3928,276 @@ this line has no colon\r\n\
     assert_eq!(matcher.domains.len(), 2);
     assert!(matcher.is_blocked("domain1.com"));
     assert!(matcher.is_blocked("domain2.com"));
+  }
+
+  /// Minimal mock SOCKS5 server supporting no-auth or RFC 1929 user/pass auth,
+  /// tunneling CONNECT requests to the requested target address.
+  async fn spawn_mock_socks5_server(expected_auth: Option<(&'static str, &'static str)>) -> u16 {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    tokio::spawn(async move {
+      while let Ok((mut client, _)) = listener.accept().await {
+        tokio::spawn(async move {
+          let mut head = [0u8; 2];
+          if client.read_exact(&mut head).await.is_err() || head[0] != 5 {
+            return;
+          }
+          let mut methods = vec![0u8; head[1] as usize];
+          if client.read_exact(&mut methods).await.is_err() {
+            return;
+          }
+          if let Some((want_user, want_pass)) = expected_auth {
+            if !methods.contains(&0x02) {
+              let _ = client.write_all(&[5, 0xFF]).await;
+              return;
+            }
+            let _ = client.write_all(&[5, 0x02]).await;
+            let mut auth_head = [0u8; 2];
+            if client.read_exact(&mut auth_head).await.is_err() {
+              return;
+            }
+            let mut u = vec![0u8; auth_head[1] as usize];
+            if client.read_exact(&mut u).await.is_err() {
+              return;
+            }
+            let mut plen = [0u8; 1];
+            if client.read_exact(&mut plen).await.is_err() {
+              return;
+            }
+            let mut p = vec![0u8; plen[0] as usize];
+            if client.read_exact(&mut p).await.is_err() {
+              return;
+            }
+            if u != want_user.as_bytes() || p != want_pass.as_bytes() {
+              let _ = client.write_all(&[1, 1]).await;
+              return;
+            }
+            let _ = client.write_all(&[1, 0]).await;
+          } else {
+            let _ = client.write_all(&[5, 0x00]).await;
+          }
+
+          let mut req = [0u8; 4];
+          if client.read_exact(&mut req).await.is_err() || req[1] != 1 {
+            return;
+          }
+          let dst_host = match req[3] {
+            1 => {
+              let mut ip = [0u8; 4];
+              if client.read_exact(&mut ip).await.is_err() {
+                return;
+              }
+              std::net::Ipv4Addr::from(ip).to_string()
+            }
+            3 => {
+              let mut len = [0u8; 1];
+              if client.read_exact(&mut len).await.is_err() {
+                return;
+              }
+              let mut domain = vec![0u8; len[0] as usize];
+              if client.read_exact(&mut domain).await.is_err() {
+                return;
+              }
+              String::from_utf8_lossy(&domain).to_string()
+            }
+            _ => return,
+          };
+          let mut pbytes = [0u8; 2];
+          if client.read_exact(&mut pbytes).await.is_err() {
+            return;
+          }
+          let dst_port = u16::from_be_bytes(pbytes);
+          let Ok(mut upstream) = TcpStream::connect((dst_host.as_str(), dst_port)).await else {
+            let _ = client.write_all(&[5, 4, 0, 1, 0, 0, 0, 0, 0, 0]).await;
+            return;
+          };
+          let _ = client.write_all(&[5, 0, 0, 1, 127, 0, 0, 1, 0, 0]).await;
+          let _ = tokio::io::copy_bidirectional(&mut client, &mut upstream).await;
+        });
+      }
+    });
+    port
+  }
+
+  /// Minimal mock HTTP CONNECT server verifying optional Basic auth and
+  /// tunneling CONNECT requests to the requested host:port.
+  async fn spawn_mock_http_connect_server(
+    expected_auth: Option<(&'static str, &'static str)>,
+  ) -> u16 {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    tokio::spawn(async move {
+      while let Ok((mut client, _)) = listener.accept().await {
+        tokio::spawn(async move {
+          let mut buf = Vec::new();
+          let mut tmp = [0u8; 1024];
+          loop {
+            let Ok(n) = client.read(&mut tmp).await else {
+              return;
+            };
+            if n == 0 {
+              return;
+            }
+            buf.extend_from_slice(&tmp[..n]);
+            if buf.windows(4).any(|w| w == b"\r\n\r\n") {
+              break;
+            }
+          }
+          let req_text = String::from_utf8_lossy(&buf);
+          if let Some((user, pass)) = expected_auth {
+            use base64::{engine::general_purpose, Engine as _};
+            let want = format!(
+              "Proxy-Authorization: Basic {}",
+              general_purpose::STANDARD.encode(format!("{user}:{pass}"))
+            );
+            if !req_text.contains(&want) {
+              let _ = client
+                .write_all(b"HTTP/1.1 407 Proxy Authentication Required\r\n\r\n")
+                .await;
+              return;
+            }
+          }
+          let first_line = req_text.lines().next().unwrap_or("");
+          let authority = first_line.split_whitespace().nth(1).unwrap_or("");
+          let (dst_host, dst_port) = split_authority(authority);
+          let Ok(mut upstream) = TcpStream::connect((dst_host, dst_port)).await else {
+            let _ = client.write_all(b"HTTP/1.1 502 Bad Gateway\r\n\r\n").await;
+            return;
+          };
+          let _ = client
+            .write_all(b"HTTP/1.1 200 Connection Established\r\n\r\n")
+            .await;
+          let _ = tokio::io::copy_bidirectional(&mut client, &mut upstream).await;
+        });
+      }
+    });
+    port
+  }
+
+  #[tokio::test]
+  async fn chained_socks5_relay_to_http_exit_tunnels_target_payload() {
+    let target_listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let target_port = target_listener.local_addr().unwrap().port();
+    tokio::spawn(async move {
+      let (mut s, _) = target_listener.accept().await.unwrap();
+      let mut buf = [0u8; 64];
+      let n = s.read(&mut buf).await.unwrap();
+      s.write_all(&buf[..n]).await.unwrap();
+    });
+
+    let exit_port = spawn_mock_http_connect_server(Some(("exituser", "exitpass"))).await;
+    let relay_port = spawn_mock_socks5_server(Some(("relayuser", "relaypass"))).await;
+
+    let exit_url = format!("http://exituser:exitpass@127.0.0.1:{exit_port}");
+    let relay_url = format!("socks5://relayuser:relaypass@127.0.0.1:{relay_port}");
+
+    let mut stream = dial_route(
+      "127.0.0.1",
+      target_port,
+      Some(&exit_url),
+      Some(&relay_url),
+      false,
+    )
+    .await
+    .expect("two-hop SOCKS5 -> HTTP tunnel must succeed");
+
+    stream.write_all(b"hello-two-hop-http").await.unwrap();
+    let mut reply = [0u8; 18];
+    stream.read_exact(&mut reply).await.unwrap();
+    assert_eq!(&reply, b"hello-two-hop-http");
+  }
+
+  #[tokio::test]
+  async fn chained_http_relay_to_socks5_exit_tunnels_target_payload() {
+    let target_listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let target_port = target_listener.local_addr().unwrap().port();
+    tokio::spawn(async move {
+      let (mut s, _) = target_listener.accept().await.unwrap();
+      let mut buf = [0u8; 64];
+      let n = s.read(&mut buf).await.unwrap();
+      s.write_all(&buf[..n]).await.unwrap();
+    });
+
+    let exit_port = spawn_mock_socks5_server(Some(("socks_u", "socks_p"))).await;
+    let relay_port = spawn_mock_http_connect_server(Some(("http_u", "http_p"))).await;
+
+    let exit_url = format!("socks5://socks_u:socks_p@127.0.0.1:{exit_port}");
+    let relay_url = format!("http://http_u:http_p@127.0.0.1:{relay_port}");
+
+    let mut stream = dial_route(
+      "127.0.0.1",
+      target_port,
+      Some(&exit_url),
+      Some(&relay_url),
+      false,
+    )
+    .await
+    .expect("two-hop HTTP -> SOCKS5 tunnel must succeed");
+
+    stream.write_all(b"hello-http-to-socks5").await.unwrap();
+    let mut reply = [0u8; 20];
+    stream.read_exact(&mut reply).await.unwrap();
+    assert_eq!(&reply, b"hello-http-to-socks5");
+  }
+
+  #[tokio::test]
+  async fn chained_plain_http_request_traverses_relay_and_exit() {
+    let origin_listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let origin_port = origin_listener.local_addr().unwrap().port();
+    tokio::spawn(async move {
+      let (mut s, _) = origin_listener.accept().await.unwrap();
+      let mut buf = [0u8; 1024];
+      let _ = s.read(&mut buf).await;
+      let body = b"via-two-hops!";
+      let resp = format!(
+        "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        body.len()
+      );
+      s.write_all(resp.as_bytes()).await.unwrap();
+      s.write_all(body).await.unwrap();
+    });
+
+    let exit_port = spawn_mock_socks5_server(None).await;
+    let relay_port = spawn_mock_socks5_server(None).await;
+
+    let exit_url = format!("socks5://127.0.0.1:{exit_port}");
+    let relay_url = format!("socks5://127.0.0.1:{relay_port}");
+
+    let local_listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let local_port = local_listener.local_addr().unwrap().port();
+    let server = tokio::spawn(async move {
+      let (stream, _) = local_listener.accept().await.unwrap();
+      handle_proxy_connection(
+        stream,
+        Some(exit_url),
+        Some(relay_url),
+        BypassMatcher::new(&[]),
+        BlocklistMatcher::new(),
+        None,
+      )
+      .await;
+    });
+
+    let mut client = TcpStream::connect(("127.0.0.1", local_port)).await.unwrap();
+    let req = format!(
+      "GET http://127.0.0.1:{origin_port}/test HTTP/1.1\r\nHost: 127.0.0.1:{origin_port}\r\nConnection: close\r\n\r\n"
+    );
+    client.write_all(req.as_bytes()).await.unwrap();
+    let mut resp = Vec::new();
+    client.read_to_end(&mut resp).await.unwrap();
+    let text = String::from_utf8_lossy(&resp);
+    assert!(
+      text.contains("200 OK") && text.contains("via-two-hops!"),
+      "unexpected plain HTTP chained response: {text}"
+    );
+    let _ = server.await;
+  }
+
+  #[test]
+  fn redacted_upstream_strips_relay_credentials() {
+    let redacted = redacted_upstream("socks5://relay_user:super_secret@127.0.0.1:10800");
+    assert_eq!(redacted, "socks5://127.0.0.1:10800");
+    assert!(!redacted.contains("relay_user"));
+    assert!(!redacted.contains("super_secret"));
   }
 }

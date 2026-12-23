@@ -430,6 +430,14 @@ pub struct AppSettings {
     deserialize_with = "deserialize_default_spoofing_mode"
   )]
   pub default_spoofing_mode: String,
+  /// Optional stored proxy ID automatically applied as the first-hop relay
+  /// when creating or importing non-loopback regular proxies.
+  #[serde(
+    default,
+    skip_serializing_if = "Option::is_none",
+    deserialize_with = "deserialize_default_relay_proxy_id"
+  )]
+  pub default_relay_proxy_id: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Default)]
@@ -523,6 +531,21 @@ where
       .as_str()
       .to_string(),
   )
+}
+
+fn normalize_default_relay_proxy_id(raw: Option<&str>) -> Option<String> {
+  raw
+    .map(str::trim)
+    .filter(|id| !id.is_empty())
+    .map(str::to_string)
+}
+
+fn deserialize_default_relay_proxy_id<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
+where
+  D: serde::Deserializer<'de>,
+{
+  let raw = Option::<String>::deserialize(deserializer)?;
+  Ok(normalize_default_relay_proxy_id(raw.as_deref()))
 }
 
 /// The offered size nearest to `zoom`.
@@ -676,6 +699,7 @@ impl Default for AppSettings {
       interface_zoom: DEFAULT_INTERFACE_ZOOM,
       close_action: default_close_action(),
       default_spoofing_mode: default_spoofing_mode(),
+      default_relay_proxy_id: None,
     }
   }
 }
@@ -754,6 +778,13 @@ impl SettingsManager {
       .unwrap_or_default()
   }
 
+  pub fn default_relay_proxy_id(&self) -> Option<String> {
+    self
+      .load_settings()
+      .ok()
+      .and_then(|s| normalize_default_relay_proxy_id(s.default_relay_proxy_id.as_deref()))
+  }
+
   pub fn save_settings(&self, settings: &AppSettings) -> Result<(), Box<dyn std::error::Error>> {
     let settings_dir = self.get_settings_dir();
     create_dir_all(&settings_dir)?;
@@ -769,6 +800,8 @@ impl SettingsManager {
         .unwrap_or_default()
         .as_str()
         .to_string();
+    on_disk.default_relay_proxy_id =
+      normalize_default_relay_proxy_id(on_disk.default_relay_proxy_id.as_deref());
 
     let settings_file = self.get_settings_file();
     let json = serde_json::to_string_pretty(&on_disk)?;
@@ -1067,6 +1100,8 @@ pub async fn save_app_settings(
   // task kept running. The key id is bookkeeping for the rotation path and is
   // never the frontend's to write.
   settings.trash_retention_days = settings.trash_retention_days.min(MAX_TRASH_RETENTION_DAYS);
+  settings.default_relay_proxy_id =
+    normalize_default_relay_proxy_id(settings.default_relay_proxy_id.as_deref());
   let mut previous_retention = None;
   // A tips command between this read and the save below would be lost.
   let tips_serial = TIPS_WRITE
@@ -2324,6 +2359,7 @@ mod tests {
       interface_zoom: DEFAULT_INTERFACE_ZOOM,
       close_action: default_close_action(),
       default_spoofing_mode: default_spoofing_mode(),
+      default_relay_proxy_id: Some("relay-proxy-1".to_string()),
     };
 
     let save_result = manager.save_settings(&test_settings);
@@ -2632,6 +2668,36 @@ mod tests {
       || line == "\u{fffd}\u{fffd}"
       || line.starts_with("=====")
       || line == "newest"));
+  }
+
+  #[test]
+  fn default_relay_proxy_id_deserializes_and_normalizes_cleanly() {
+    let legacy: AppSettings = serde_json::from_str("{}").expect("legacy settings parse");
+    assert_eq!(legacy.default_relay_proxy_id, None);
+
+    let blank: AppSettings =
+      serde_json::from_str(r#"{ "default_relay_proxy_id": "   " }"#).expect("blank parses");
+    assert_eq!(blank.default_relay_proxy_id, None);
+
+    let trimmed: AppSettings =
+      serde_json::from_str(r#"{ "default_relay_proxy_id": " relay-123 " }"#)
+        .expect("trimmed parses");
+    assert_eq!(trimmed.default_relay_proxy_id.as_deref(), Some("relay-123"));
+
+    let (manager, _temp_dir, _guard) = create_test_settings_manager();
+    let mut settings = AppSettings {
+      default_relay_proxy_id: Some("  relay-abc  ".to_string()),
+      ..AppSettings::default()
+    };
+    manager.save_settings(&settings).unwrap();
+    assert_eq!(
+      manager.default_relay_proxy_id().as_deref(),
+      Some("relay-abc")
+    );
+
+    settings.default_relay_proxy_id = Some("   ".to_string());
+    manager.save_settings(&settings).unwrap();
+    assert_eq!(manager.default_relay_proxy_id(), None);
   }
 
   #[test]

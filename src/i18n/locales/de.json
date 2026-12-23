@@ -301,7 +301,13 @@
       "defaultSpoofingModeDescription": "Gilt für neu erstellte Profile. Bestehende Profile behalten ihre aktuelle Geräteidentität, bis Sie sie ändern."
     },
     "network": {
-      "title": "Netzwerk"
+      "title": "Netzwerk",
+      "defaultRelayLabel": "Standard-Relay-Proxy (Via Proxy)",
+      "defaultRelayDescription": "Diesen Relay-Proxy automatisch beim Hinzufügen oder Importieren regulärer Nicht-Loopback-Proxys zuweisen. Pro Proxy weiterhin überschreibbar.",
+      "defaultRelayUnavailable": "Nicht verfügbar (gelöscht oder ungültig)",
+      "defaultRelayUnavailableNamed": "{{name}} (nicht verfügbar)",
+      "defaultRelayMissingWarning": "Der konfigurierte Standard-Relay-Proxy existiert nicht mehr oder kann nicht mehr als Relay dienen. Neue und importierte Proxys verbinden sich direkt, bis Sie ein anderes Relay wählen oder die Einstellung löschen.",
+      "defaultRelayClear": "Löschen"
     },
     "engine": {
       "title": "Managed engine",
@@ -812,7 +818,8 @@
       "doneButton": "Fertig",
       "failed": "Die Proxys konnten nicht importiert werden",
       "plaintextFirstHopCount": "{{count}} davon verwenden einen unverschlüsselten ersten Hop.",
-      "cipherUndecidedCount": "Für {{count}} davon ist keine Verschlüsselungsmethode hinterlegt, daher ist noch offen, ob ihr erster Hop verschlüsselt ist."
+      "cipherUndecidedCount": "Für {{count}} davon ist keine Verschlüsselungsmethode hinterlegt, daher ist noch offen, ob ihr erster Hop verschlüsselt ist.",
+      "relayHint": "Wird auf importierte reguläre Nicht-Loopback-Proxys angewendet. Localhost und Xray-Links bleiben direkt."
     },
     "bulkDelete": {
       "proxiesTitle": "Ausgewählte Proxys löschen",
@@ -836,6 +843,26 @@
       "requestedMany_other": "Neue IP für {{count}} Proxys angefordert",
       "failedFor": "{{name}}: {{error}}",
       "noneSelected": "Keiner dieser Proxys hat einen Link zum IP-Wechsel. Fügen Sie einen beim Bearbeiten eines Proxys hinzu."
+    },
+    "relay": {
+      "label": "Vorgeschalteter Proxy (Via Proxy)",
+      "none": "Keiner (direkt verbinden)",
+      "hint": "Optional. Diesen Proxy zuerst über einen anderen gespeicherten SOCKS5-/HTTP-/HTTPSTLS-Proxy verbinden (nur ein Hop).",
+      "inUseHint": "Andere Proxys nutzen diesen Proxy bereits als Relay. Entferne diese Verweise, bevor du hier ein Relay festlegst.",
+      "viaBadge": "Über {{name}}",
+      "viaTooltip": "Erster Hop (Relay): {{relay}}"
+    },
+    "bulkRelay": {
+      "action": "Relay-Proxy festlegen oder entfernen",
+      "title": "Relay-Proxy festlegen",
+      "description": "Wählen Sie ein First-Hop-Relay für {{count}} ausgewählte Proxys oder „Keiner“ für direkte Verbindungen.",
+      "apply": "Anwenden",
+      "clear": "Relay entfernen",
+      "updated": "Relay für {{count}} Proxys aktualisiert",
+      "cleared": "Relay für {{count}} Proxys entfernt",
+      "unchanged": "Ausgewählte Proxys verwenden bereits diese Relay-Einstellung",
+      "skipped": "{{count}} inkompatible Proxys übersprungen: {{details}}",
+      "failed": "Relay-Proxy konnte nicht aktualisiert werden"
     }
   },
   "groups": {
@@ -3078,7 +3105,15 @@
     "strategyVersionNotFound": "Diese Version gibt es nicht mehr.",
     "strategySaveFailed": "Strategie konnte nicht gespeichert werden: {{detail}}",
     "spoofingModeInvalid": "Nicht unterstützter Tarnmodus. Wählen Sie den reinen Modus oder den Multi-Account-Modus.",
-    "invalidMacSku": "Unbekannte Apple-Silicon-Mac-SKU. Wählen Sie ein Modell aus dem offiziellen Katalog."
+    "invalidMacSku": "Unbekannte Apple-Silicon-Mac-SKU. Wählen Sie ein Modell aus dem offiziellen Katalog.",
+    "proxyRelayNotFound": "Der ausgewählte Relay-Proxy existiert nicht mehr.",
+    "proxyRelaySelf": "Ein Proxy kann nicht sich selbst als Relay verwenden.",
+    "proxyRelayCycle": "Dieses Relay würde eine Schleife zwischen zwei Proxys erzeugen.",
+    "proxyRelayChainNotAllowed": "Es wird nur ein einzelner Relay-Hop unterstützt; ein Relay-Proxy kann kein weiteres Relay verwenden.",
+    "proxyRelayUnsupportedType": "Nur reguläre SOCKS5-, HTTP-, HTTPS- und HTTPSTLS-Proxys können in einer Relay-Kette verwendet werden.",
+    "proxyInUseAsRelay": "Wird von {{count}} Proxys als Relay verwendet. Entferne dort zuerst die Relay-Einstellung.",
+    "proxyInUseAsRelay_one": "Wird von {{count}} Proxy als Relay verwendet. Entferne dort zuerst die Relay-Einstellung.",
+    "proxyInUseAsRelay_other": "Wird von {{count}} Proxys als Relay verwendet. Entferne dort zuerst die Relay-Einstellung."
   },
   "rail": {
     "profiles": "Profile",

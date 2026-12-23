@@ -367,8 +367,21 @@ fn profiles() -> Result<Vec<crate::profile::BrowserProfile>, String> {
 }
 
 /// A proxy or VPN that a profile uses stays: a launch through a proxy that is
-/// not there goes out direct.
+/// not there goes out direct. A proxy referenced as a first-hop relay by other
+/// proxies also stays, so dependent proxies cannot silently lose their relay.
 fn refuse_in_use(kind: EntityKind, id: &str) -> Result<(), String> {
+  if kind == EntityKind::Proxy {
+    let relay_dependents = PROXY_MANAGER.count_relay_dependents(id);
+    if relay_dependents > 0 {
+      return Err(
+        serde_json::json!({
+          "code": "PROXY_IN_USE_AS_RELAY",
+          "params": { "count": relay_dependents.to_string() }
+        })
+        .to_string(),
+      );
+    }
+  }
   let count = match kind {
     EntityKind::Proxy => profiles()?
       .iter()

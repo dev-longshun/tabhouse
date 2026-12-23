@@ -186,7 +186,15 @@ enum UdpMode {
 }
 
 /// Decide the leak-safe UDP policy for an upstream URL.
-fn udp_mode(upstream_url: Option<&str>) -> UdpMode {
+///
+/// Chained routes (`relay_url.is_some()`) always refuse UDP ASSOCIATE: opening
+/// a direct UDP socket to the exit proxy would bypass the relay and leak the
+/// host IP or fail under a system TUN. Refusing causes Chromium to fall back to
+/// proxied TCP through the full relay -> exit chain.
+fn udp_mode(upstream_url: Option<&str>, relay_url: Option<&str>) -> UdpMode {
+  if relay_url.is_some_and(|r| !r.is_empty() && r != "DIRECT") {
+    return UdpMode::Refuse;
+  }
   match upstream_url {
     None => UdpMode::Direct,
     Some("DIRECT") => UdpMode::Direct,
@@ -210,6 +218,7 @@ fn unspecified() -> SocketAddr {
 pub async fn handle_socks5_connection(
   mut stream: TcpStream,
   upstream_url: Option<String>,
+  relay_url: Option<String>,
   bypass_matcher: BypassMatcher,
   blocklist_matcher: BlocklistMatcher,
   resolver: Option<ProfileResolver>,
@@ -237,6 +246,7 @@ pub async fn handle_socks5_connection(
         request.host,
         request.port,
         upstream_url,
+        relay_url,
         bypass_matcher,
         blocklist_matcher,
         resolver,
@@ -244,7 +254,7 @@ pub async fn handle_socks5_connection(
       .await;
     }
     CMD_UDP_ASSOCIATE => {
-      handle_udp_associate(stream, upstream_url, blocklist_matcher, resolver).await;
+      handle_udp_associate(stream, upstream_url, relay_url, blocklist_matcher, resolver).await;
     }
     other => {
       log::debug!("SOCKS5 unsupported command cmd={other:#04x}");
@@ -382,11 +392,13 @@ fn push_addr(buf: &mut Vec<u8>, addr: SocketAddr) {
 
 /// SOCKS5 CONNECT: dial the target via the upstream and bidirectionally tunnel,
 /// reusing the same code path as the HTTP CONNECT proxy.
+#[allow(clippy::too_many_arguments)]
 async fn handle_connect(
   mut stream: TcpStream,
   host: String,
   port: u16,
   upstream_url: Option<String>,
+  relay_url: Option<String>,
   bypass_matcher: BypassMatcher,
   blocklist_matcher: BlocklistMatcher,
   resolver: Option<ProfileResolver>,
@@ -402,10 +414,14 @@ async fn handle_connect(
   }
 
   log::debug!(
-    "SOCKS5 CONNECT {}:{} (upstream={})",
+    "SOCKS5 CONNECT {}:{} (upstream={} relay={})",
     host,
     port,
-    upstream_label(upstream_url.as_deref())
+    upstream_label(upstream_url.as_deref()),
+    relay_url
+      .as_deref()
+      .map(redacted_upstream)
+      .unwrap_or_else(|| "none".to_string()),
   );
 
   // Resolve to the target stream, logging and dropping the (non-Send) dial
@@ -414,6 +430,7 @@ async fn handle_connect(
     &host,
     port,
     upstream_url.as_deref(),
+    relay_url.as_deref(),
     &bypass_matcher,
     resolver.as_ref(),
   )
@@ -460,10 +477,11 @@ async fn handle_connect(
 async fn handle_udp_associate(
   mut control: TcpStream,
   upstream_url: Option<String>,
+  relay_url: Option<String>,
   blocklist_matcher: BlocklistMatcher,
   resolver: Option<ProfileResolver>,
 ) {
-  let mode = udp_mode(upstream_url.as_deref());
+  let mode = udp_mode(upstream_url.as_deref(), relay_url.as_deref());
 
   if mode == UdpMode::Refuse {
     log::log!(
@@ -835,19 +853,37 @@ mod tests {
 
   #[test]
   fn udp_mode_direct_for_none_and_direct() {
-    assert_eq!(udp_mode(None), UdpMode::Direct);
-    assert_eq!(udp_mode(Some("DIRECT")), UdpMode::Direct);
+    assert_eq!(udp_mode(None, None), UdpMode::Direct);
+    assert_eq!(udp_mode(Some("DIRECT"), None), UdpMode::Direct);
   }
 
   #[test]
   fn udp_mode_socks5_upstream() {
     assert_eq!(
-      udp_mode(Some("socks5://user:pass@1.2.3.4:1080")),
+      udp_mode(Some("socks5://user:pass@1.2.3.4:1080"), None),
       UdpMode::Socks5Upstream
     );
     assert_eq!(
-      udp_mode(Some("socks5://1.2.3.4:1080")),
+      udp_mode(Some("socks5://1.2.3.4:1080"), None),
       UdpMode::Socks5Upstream
+    );
+  }
+
+  #[test]
+  fn udp_mode_refuses_chained_proxies() {
+    assert_eq!(
+      udp_mode(
+        Some("socks5://user:pass@1.2.3.4:1080"),
+        Some("socks5://127.0.0.1:17890")
+      ),
+      UdpMode::Refuse
+    );
+    assert_eq!(
+      udp_mode(
+        Some("socks5://1.2.3.4:1080"),
+        Some("http://127.0.0.1:17890")
+      ),
+      UdpMode::Refuse
     );
   }
 
@@ -855,11 +891,17 @@ mod tests {
   fn udp_mode_refuses_tcp_only_upstreams() {
     // HTTP/HTTPS CONNECT, SOCKS4, and Shadowsocks cannot carry UDP, so UDP
     // ASSOCIATE must be refused (Chromium then uses proxied TCP — no leak).
-    assert_eq!(udp_mode(Some("http://1.2.3.4:8080")), UdpMode::Refuse);
-    assert_eq!(udp_mode(Some("https://1.2.3.4:8080")), UdpMode::Refuse);
-    assert_eq!(udp_mode(Some("socks4://1.2.3.4:1080")), UdpMode::Refuse);
+    assert_eq!(udp_mode(Some("http://1.2.3.4:8080"), None), UdpMode::Refuse);
     assert_eq!(
-      udp_mode(Some("ss://aes-256-gcm:pw@1.2.3.4:8388")),
+      udp_mode(Some("https://1.2.3.4:8080"), None),
+      UdpMode::Refuse
+    );
+    assert_eq!(
+      udp_mode(Some("socks4://1.2.3.4:1080"), None),
+      UdpMode::Refuse
+    );
+    assert_eq!(
+      udp_mode(Some("ss://aes-256-gcm:pw@1.2.3.4:8388"), None),
       UdpMode::Refuse
     );
   }
