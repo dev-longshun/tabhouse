@@ -1065,3 +1065,29 @@ bash /Volumes/TabhouseBuild/tabhouse-engine/scripts/run-recorded.sh final-rust-u
 
 - 本次未改动生产真实 Profile / seed / Cookie，隔离宿主验证结束后已归零并退出测试实例；
 - 本次仅做本地提交，未推送远端、未打 `v*` 标签或触发发布流水线，等待用户验收 UI/交互效果与公证候选后再决定发布时机。
+
+## 阶段经验总结报告：Tabhouse 自维护 Mac 内核现状、与真 Chrome 的客观差异及下阶段实测策略（2026-12-23）
+
+### 1. 当前交付效果与两种模式定位
+
+经过 #230 → #369 完整闭环，Tabhouse 自维护 Mac 内核（`159.0.8154.59`，公证候选 `artifacts/engine-159-release-r2`）在指纹与检测站层面已达成预期目标，并通过配置级伪装模式分级覆盖两类核心业务场景：
+
+- **高风控纯净模式（`pure`）**：面向 Claude、ChatGPT 等强风控单号。不传 GPU、内存、屏幕、字体伪装开关，并锁定本机真实 CPU 核数，向站点呈现 100% 真实本机 Mac 硬件，只做目录/Cookie/代理出口及匹配时区语言的强隔离。
+- **同平台多号伪装模式（`multi_account`，默认推荐）**：面向抖音、B站等需要同机多号区分的场景。基于 Apple 官网真实在售的 46 档 M1–M5（Base/Pro/Max）SKU，联动 CPU 核数、统一内存/`deviceMemory`、`Sec-CH-Device-Memory`、WebGL 渲染器与 `MAX_SAMPLES`、WebGPU 特性、Retina 逻辑屏/刘海与 Dock 工作区（`screen` + CSS `matchMedia` 同源）以及 Apple MobileAsset 6 组可选 CJK 字体子集，同时绝不删减 180 族必带系统字体、默认关闭 Canvas/Audio/ClientRects 噪声。实测同机多配置可两两区分、重启 100% 稳定，且外部检测站（Cloudflare Turnstile、Pixelscan、Iphey、BrowserScan、CreepJS）与国内平台（抖音、B站）均无异常。
+
+### 2. 客观边界：与官方 Google Chrome 仍存在的 5 处差异
+
+在常规检测站与已知业务风控下，纯净模式已高度贴近真机 Chrome，多号伪装模式也是当前「可区分」与「零破绽」之间的最优平衡；但从底层技术事实出发，本方案与官方 Google Chrome 仍存在以下客观差异，后续业务排查时需心中有数：
+
+1. **物理硬件渲染底座相同**：为避免触发 Pixelscan `Masking detected` 与 CreepJS `2% rgba noise`，Canvas/Audio/ClientRects 像素噪声默认关闭，因此本机所有配置的真实像素渲染均来自同一块物理芯片（与同芯片同系统的真机 Chrome 撞车、无破绽，但单靠像素本身不区分同机多号）；多号模式下若极端风控通过 GPU 着色器耗时或浮点微特征反推实际物理芯片型号，理论上仍可能发现与声明 SKU 的差异（遇到极严站点直接切纯净模式即可规避）。
+2. **不含 Google 闭源组件**：已自带 H.264/AAC（`proprietary_codecs`），音视频播放与创作后台不受影响，但不含 Widevine DRM、Google 账号同步与 Safe Browsing 在线服务，依赖 Widevine 的强版权流媒体（如 Netflix/Spotify 网页端）无法播放。
+3. **版本同步周期由自维护节奏决定**：当前固定在 `159.0.8154.59`，无 Google 后台自动热更新；若极少数风控严格比对当天 Google 正式通道精确四段小版本号，需按周期主动跟进升级。
+4. **WebRTC 与代理链路特征**：为防真实 IP 泄漏，强制 `--webrtc-ip-handling-policy=disable_non_proxied_udp` 并经本地 `donut-proxy` 出网；表现与挂代理的真 Chrome 一致，但不同于直连网络暴露本地 UDP 候选的真 Chrome。
+5. **自动化接入（CDP / MCP）的侧信道边界**：手工打开交互无此问题；通过本地 API/MCP 挂载 CDP 做自动化时，CDP 协议本身与机械化操作节奏仍可能被极严反爬识别，高价值账号仍应优先人工交互或低频模拟。
+
+### 3. 核心结论与下一阶段行动：转向真实业务对照实测
+
+- **技术收敛结论**：浏览器内核与指纹层面的改造在当前架构下已基本做到实用极限——继续堆叠「破坏渲染不变量的假噪声」只会适得其反（制造 Pixelscan/CreepJS 破绽）。平台风控是综合体系，浏览器指纹只是其中一环，IP 纯净度与归属、邮箱/手机号/支付方式、注册与养号行为节奏、内容与账号关联权重同样关键。
+- **下一阶段重点（真实环境对照实验）**：
+  1. **新 IP 注册可用性验证**：使用一组全新的干净独立 IP，在目标海外/国内平台实际走完注册与登录流程，重点观察是否触发「你的浏览器不支持」、异常验证码循环或直接拒注册等硬拦截。
+  2. **对照监测与养号周期观察**：建立对照组（Tabhouse 纯净模式 vs Tabhouse 多号伪装模式 vs 真机官方 Chrome，尽量控制 IP 质量、注册资料与操作节奏一致），持续养号并记录账号存活率、风控弹窗频率与限流/封禁情况，以真实业务长期数据作为最终评判依据。
