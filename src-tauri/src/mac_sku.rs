@@ -858,6 +858,62 @@ pub fn is_known_gpu_slug(slug: &str) -> bool {
     .any(|sku| sku.gpu_slug.eq_ignore_ascii_case(slug))
 }
 
+/// Authentic macOS workspace insets `(avail_top, avail_height)` for a MacBook SKU.
+///
+/// - Non-notch 13" M1 Air (`1440x900`) uses a 25 px menu bar; notch MacBooks
+///   (`1470x956`, `1512x982`, `1710x1107`, `1728x1117`) use a 37 px menu bar.
+/// - Bottom Dock height is drawn deterministically from common macOS Dock
+///   settings (`0` auto-hide, `56` compact, `66` default, `74` large) so
+///   `availHeight` is always strictly less than `screenHeight`.
+pub fn mac_screen_workspace_for_seed(sku: &MacSiliconSku, seed: u32) -> (u32, u32) {
+  const DOCK_HEIGHTS: [u32; 4] = [0, 56, 66, 74];
+  let avail_top = if sku.screen_width == 1440 && sku.screen_height == 900 {
+    25
+  } else {
+    37
+  };
+  let dock_height = DOCK_HEIGHTS[(mix_seed(seed ^ 0x51a7_3c19) as usize) % DOCK_HEIGHTS.len()];
+  let avail_height = sku.screen_height.saturating_sub(avail_top + dock_height);
+  (avail_top, avail_height)
+}
+
+/// Deterministically picks a 6-bit Apple MobileAsset optional-font visibility
+/// mask (`0..=63`) for a macOS profile.
+///
+/// Each bit corresponds to one on-demand downloadable CJK MobileAsset font pack
+/// (`/System/Library/AssetsV2/com_apple_MobileAsset_Font*`):
+/// - bit 0: Simplified Chinese book/editorial optional pack
+/// - bit 1: Simplified Chinese display/calligraphy optional pack
+/// - bit 2: Traditional Chinese book/editorial optional pack
+/// - bit 3: Traditional Chinese display/calligraphy optional pack
+/// - bit 4: Japanese optional pack
+/// - bit 5: Korean optional pack
+///
+/// Mandatory macOS system and supplemental fonts are never affected by this mask.
+pub fn select_optional_font_mask_for_seed(seed: u32) -> u32 {
+  // Realistic macOS optional font combinations (clean English Mac, single-region
+  // CJK packs, multi-region packs, and full MobileAsset installs).
+  const REALISTIC_MASKS: [u32; 16] = [
+    0x00, // clean English/Western macOS (no extra CJK MobileAsset packs)
+    0x01, // SC book
+    0x03, // SC full
+    0x04, // TC book
+    0x0C, // TC full
+    0x05, // SC+TC book
+    0x0F, // SC+TC full
+    0x10, // JP
+    0x11, // SC book + JP
+    0x13, // SC full + JP
+    0x20, // KR
+    0x23, // SC full + KR
+    0x30, // JP + KR
+    0x33, // SC + JP + KR
+    0x35, // SC/TC book + JP + KR
+    0x3F, // all 6 optional MobileAsset packs
+  ];
+  REALISTIC_MASKS[(mix_seed(seed ^ 0x9e37_79b9) as usize) % REALISTIC_MASKS.len()]
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
@@ -997,5 +1053,34 @@ mod tests {
     assert_eq!(approximate_device_memory_gb(48), 32);
     assert_eq!(approximate_device_memory_gb(64), 32);
     assert_eq!(approximate_device_memory_gb(128), 32);
+  }
+
+  #[test]
+  fn screen_workspace_and_optional_font_mask_are_deterministic_and_valid() {
+    let mut seen_masks = HashSet::new();
+    let mut seen_docks = HashSet::new();
+    for seed in 1..=500 {
+      let sku = select_mac_sku_for_seed(seed);
+      let (avail_top, avail_height) = mac_screen_workspace_for_seed(sku, seed);
+      assert_eq!(
+        (avail_top, avail_height),
+        mac_screen_workspace_for_seed(sku, seed)
+      );
+      if sku.screen_width == 1440 && sku.screen_height == 900 {
+        assert_eq!(avail_top, 25);
+      } else {
+        assert_eq!(avail_top, 37);
+      }
+      assert!(avail_height < sku.screen_height);
+      assert!(avail_top + avail_height <= sku.screen_height);
+      seen_docks.insert(sku.screen_height - avail_top - avail_height);
+
+      let mask = select_optional_font_mask_for_seed(seed);
+      assert_eq!(mask, select_optional_font_mask_for_seed(seed));
+      assert!(mask <= 0x3F);
+      seen_masks.insert(mask);
+    }
+    assert_eq!(seen_docks.len(), 4);
+    assert_eq!(seen_masks.len(), 16);
   }
 }

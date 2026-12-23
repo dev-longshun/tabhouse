@@ -162,6 +162,8 @@ pub fn generate_device_with_seed(os: &str, version: &str, seed: u32) -> Value {
   let major = version.split('.').next().unwrap_or("148");
   if os.eq_ignore_ascii_case("macos") {
     let sku = crate::mac_sku::select_mac_sku_for_seed(seed);
+    let (avail_top, avail_height) = crate::mac_sku::mac_screen_workspace_for_seed(sku, seed);
+    let optional_font_mask = crate::mac_sku::select_optional_font_mask_for_seed(seed);
     return json!({
       "engine": ENGINE_NAME,
       "seed": seed,
@@ -181,7 +183,11 @@ pub fn generate_device_with_seed(os: &str, version: &str, seed: u32) -> Value {
       "webglMaxSamples": sku.webgl_max_samples,
       "screenWidth": sku.screen_width,
       "screenHeight": sku.screen_height,
+      "screenAvailWidth": sku.screen_width,
+      "screenAvailTop": avail_top,
+      "screenAvailHeight": avail_height,
       "devicePixelRatio": sku.device_pixel_ratio,
+      "optionalFontMask": optional_font_mask,
       // New devices draw canvas as this Mac does; see `canvas_noise`.
       "canvasNoise": false,
     });
@@ -267,6 +273,40 @@ pub fn launch_switches(device: &Map<String, Value>, config_os: Option<&str>) -> 
         gpu_profile.to_ascii_lowercase()
       ));
     }
+  }
+  if let (Some(w), Some(h)) = (
+    device
+      .get("screenWidth")
+      .and_then(Value::as_u64)
+      .filter(|&v| (320..=16384).contains(&v)),
+    device
+      .get("screenHeight")
+      .and_then(Value::as_u64)
+      .filter(|&v| (240..=16384).contains(&v)),
+  ) {
+    args.push(format!("--fingerprint-screen-width={w}"));
+    args.push(format!("--fingerprint-screen-height={h}"));
+    if let Some(avail_top) = device
+      .get("screenAvailTop")
+      .and_then(Value::as_u64)
+      .filter(|&v| v < h)
+    {
+      args.push(format!("--fingerprint-screen-avail-top={avail_top}"));
+    }
+    if let Some(avail_height) = device
+      .get("screenAvailHeight")
+      .and_then(Value::as_u64)
+      .filter(|&v| v >= 100 && v < h)
+    {
+      args.push(format!("--fingerprint-screen-avail-height={avail_height}"));
+    }
+  }
+  if let Some(font_mask) = device
+    .get("optionalFontMask")
+    .and_then(Value::as_u64)
+    .filter(|&m| m <= 0x3F)
+  {
+    args.push(format!("--fingerprint-font-subset={font_mask}"));
   }
   if !canvas_noise(device) {
     args.push("--disable-spoofing=canvas".to_string());
@@ -592,6 +632,13 @@ mod tests {
       );
       assert_eq!(obj["screenWidth"].as_u64(), Some(sku.screen_width as u64));
       assert_eq!(obj["screenHeight"].as_u64(), Some(sku.screen_height as u64));
+      let (exp_top, exp_ah) = crate::mac_sku::mac_screen_workspace_for_seed(sku, seed);
+      assert_eq!(obj["screenAvailTop"].as_u64(), Some(exp_top as u64));
+      assert_eq!(obj["screenAvailHeight"].as_u64(), Some(exp_ah as u64));
+      assert_eq!(
+        obj["optionalFontMask"].as_u64(),
+        Some(crate::mac_sku::select_optional_font_mask_for_seed(seed) as u64)
+      );
       assert_eq!(
         obj["devicePixelRatio"].as_u64(),
         Some(sku.device_pixel_ratio as u64)
@@ -607,6 +654,17 @@ mod tests {
         sku.device_memory
       )));
       assert!(args.contains(&format!("--fingerprint-gpu={}", sku.gpu_slug)));
+      assert!(args.contains(&format!("--fingerprint-screen-width={}", sku.screen_width)));
+      assert!(args.contains(&format!(
+        "--fingerprint-screen-height={}",
+        sku.screen_height
+      )));
+      assert!(args.contains(&format!("--fingerprint-screen-avail-top={exp_top}")));
+      assert!(args.contains(&format!("--fingerprint-screen-avail-height={exp_ah}")));
+      assert!(args.contains(&format!(
+        "--fingerprint-font-subset={}",
+        crate::mac_sku::select_optional_font_mask_for_seed(seed)
+      )));
       assert!(args.contains(&"--disable-spoofing=canvas".to_string()));
     }
   }
@@ -627,6 +685,12 @@ mod tests {
       .iter()
       .any(|a| a.starts_with("--fingerprint-device-memory=")));
     assert!(!args.iter().any(|a| a.starts_with("--fingerprint-gpu=")));
+    assert!(!args
+      .iter()
+      .any(|a| a.starts_with("--fingerprint-screen-width=")));
+    assert!(!args
+      .iter()
+      .any(|a| a.starts_with("--fingerprint-font-subset=")));
   }
 
   #[test]

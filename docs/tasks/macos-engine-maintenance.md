@@ -1,6 +1,6 @@
 # 任务档案：Tabhouse 自维护 Mac 内核首版
 
-更新：2026-12-23 12:40。#230、#231、#235、#335、#343、#344、#363、#364 均已完成；#367 已落地真实 Apple Silicon Mac 官方选配 SKU 档位表（46 档覆盖 M1–M5 及 Base/Pro/Max），完成宿主持久化生成/启动参数联动与 Chromium 159 内核 `deviceMemory` / HTTP Client Hints / WebGL / WebGPU 硬件声明同步改造，导出新补丁 `patches/159-stage367-mac-sku-r1`（705 文件，fuzz-0 重放通过）并构建独立发布态候选 `artifacts/engine-159-stage367-r1`，在隔离宿主多配置、跨线程、重启与本地/外部指纹基准（CreepJS、Pixelscan、Iphey、BrowserScan）下全部通过且无新增异常。生产配置、真实 Profile、seed、Cookie 未改；未推送或打标签发布。
+更新：2026-12-23 13:16。#230、#231、#235、#335、#343、#344、#363、#364、#367 均已完成；#368 已完成 #231 新版 Canvas 扰动在隔离 `donut-proxy` + IPFoxy LA 住宅出口下的完整 A/B 实测（定位 Turnstile 600010 已消除但 Pixelscan `Masking detected` / CreepJS `2% rgba noise` 仍由像素读回破坏已知像素不变量触发，明确列为默认关闭的高风险可选项），设计并落地「不删必带系统字体的 Apple MobileAsset 可选字体子集（6 组 66 族）+ SKU Retina 屏幕/工作区联动（`screen` 与 CSS `matchMedia` 同源）」，完成 Audio/MediaDevices/ClientRects 风险评估，导出新补丁 `patches/159-stage368-multi-profile-r1`（707 文件，fuzz-0 重放通过）并构建独立发布态候选 `artifacts/engine-159-stage368-r1`（未覆盖已公证的 `artifacts/engine-159-release-r1`），4 档多配置本地/重启与 3 档外部全站（Turnstile 双模式 / Pixelscan / Iphey / BrowserScan / CreepJS / 抖音 / B站）全部 0 失败通过。生产配置、真实 Profile、seed、Cookie 未改；未推送或打标签发布。
 
 ## #231 最终候选与交接（2026-12-16 00:40）
 
@@ -928,3 +928,81 @@ bash /Volumes/TabhouseBuild/tabhouse-engine/scripts/run-recorded.sh final-rust-u
 - 本阶段构建的 `artifacts/engine-159-stage367-r1` 为本地 ad-hoc 签名候选（`spctl_ok=False`），未覆盖已公证的 `artifacts/engine-159-release-r1`，等 #368/#369 收口后再统一做 Developer ID 签名与 Apple 公证。
 - 已记录用户的防打扰约定：后续测试脚本非视觉检查一律 `--headless`，必须有窗口的外部检测站优先采用 `open -n -g -j` 后台隐藏运行（已实测 Pixelscan 完整出结果且不抢桌面焦点）或在独立闲置桌面（如桌面 8）执行。
 - 本阶段未改生产真实 Profile/seed/Cookie，未推送或打标签发布。
+
+## #368 低破绽多号伪装策略与检测站过盾 A/B 实测（2026-12-23）
+
+### 1. #231 新版 Canvas 扰动 A/B 实测与根因定位
+
+- **测试方式**：脚本 `/Volumes/TabhouseBuild/tabhouse-engine/scripts/stage368-canvas-ab.py`（日志 `logs/20261223-124834-stage368-canvas-ab.zopbEE`、`logs/20261223-125238-stage368-turnstile-ab.kICaCs`；证据 `evidence/stage368-canvas-ab-20261223-124835/`、`evidence/stage368-turnstile-ab-r1/`）。全程使用隔离 `donut-proxy` 桥接本地 IPFoxy LA（`127.0.0.1:17892`，凭据仅经环境变量注入且不落盘）+ `open -n -g -j` 后台隐藏启动（零弹窗、零抢焦点）；A/B 两组固定同一 SKU（`apple-m4-pro` / `14c` / `16GB` / `seed=230368`），仅切换 `--disable-spoofing=canvas`。
+
+| 检测项 / 站点 | Group A（`canvas_off`，默认） | Group B（`canvas_on`，#231 新版） |
+| --- | --- | --- |
+| `ip.net.coffee/cloudflare/` Turnstile 非交互 | **PASS ✅（46 ms）** | **PASS ✅（54 ms）**（600010 已消失） |
+| `ip.net.coffee/cloudflare/` Turnstile 托管 | **PASS ✅（45 ms）** | **PASS ✅（61 ms）** |
+| `pixelscan.net/fingerprint-check` | **`consistent` / `No masking detected`** | **`inconsistent` / `Masking detected`** |
+| `iphey.com/` | `100 MX SCORE` / `Trustworthy` | `100 MX SCORE` / `Trustworthy` |
+| `browserscan.net/` | `100%` | `100%` |
+| `abrahamjuliot.github.io/creepjs/` | 干净（`rendering:` 空，0 Canvas Lies） | **`2% rgba noise`** + `getImageData: pixel data modified` |
+| 抖音 / B站（首页与创作者中心登录页） | 正常渲染无阻断 | 正常渲染无阻断 |
+| 本地纯色读回探针（64×64 纯色 + 1×1 `(100,150,200)`） | `solidChanged=0`、`pixel1x1_tampered=false` | `solidChanged=11`、`origin3x3Changed=7`、`[101,151,201,255]` |
+
+- **根因定位与定性**：
+  - #231 修复 `measureText` 宽度归零与读回分块/不透明语义后，Cloudflare Turnstile 600010 已不再触发；
+  - 但 `StaticBitmapImage::ShuffleSubchannelColorData` 仍会在 `getImageData` 读回时改写非纯黑/非纯白像素（含 3×3 原点锚定区），破坏 Canvas2D「写入已知像素后读回精确相等」的基本不变量，直接命中 CreepJS `getPixelMods()`（20×20 已知随机 RGB 读回）与 `KnownImageData.BLINK`（2×2 弧线抗锯齿查表）以及 Pixelscan 同类像素完整性探针；
+  - 任何对 `getImageData`/导出像素注入读回扰动的做法都会在已知像素/低熵几何校验上留下可测信号。因此 **维持默认关闭（`canvasNoise: false` / `--disable-spoofing=canvas`），并在 #369 中明确归类为「高风险可选项」**（需提示可能触发 Pixelscan Masking detected / CreepJS Lies）。
+
+### 2. 低破绽多号差异化维度评估与最终策略
+
+| 维度 | 评估结论与依据 | 本阶段实现 |
+| --- | --- | --- |
+| **真实 Mac SKU 硬件联动**（#367） | 46 档 M1–M5 × Base/Pro/Max，CPU / `deviceMemory` / HTTP CH / WebGL1-2 / WebGPU 全链路自洽，0 Lies | 已落地并保留 |
+| **可选字体子集（不删必带系统字体）** | 经本机 CoreText 逐目录核查：`/System/Library/Fonts/`（38 族）+ `Supplemental/`（138 族，含 `Arial Unicode MS` / `Songti`）+ `Reserved`（`PingFang` 4 族）共 180 族为必带字体（CreepJS 18 项 `MacOSFonts` 全部位于其中，绝不可动）；`/System/Library/AssetsV2/com_apple_MobileAsset_Font8/` 中有 **66 族纯按需下载 Apple 官方 CJK 可选字体**，与 180 族必带字体 100% 不相交且 **0 前缀冲突**。不同真实 Mac 按语言包自然拥有其不同子集 | **已实装**：`--fingerprint-font-subset=<0..63>` 控制 6 组 66 族 Apple MobileAsset 可选字体（SC 书刊/艺术、TC 书刊/艺术、JP、KR），宿主持久化 `optionalFontMask`（16 种真实组合），绝不触碰必带系统字体 |
+| **屏幕与工作区规格** | #367 已持久化 5 档 Retina 逻辑分辨率（`1440×900`/`1470×956`/`1512×982`/`1710×1107`/`1728×1117`）。核查 Blink 源码确认 `Screen::GetRect` 与 `MediaValues::CalculateDeviceWidth/Height` 均在 web 暴露层读取尺寸；在不改写 `WidgetBase::screen_infos_`（不破坏合成器/原生弹窗）的前提下，两处共享同一开关解析器即可实现 `window.screen` 与 CSS `matchMedia('(device-width/height)')` 100% 一致，且按真实 MacBook 刘海（37px）/非刘海（25px）与 Dock（0/56/66/74px）生成 `availTop`/`availHeight`（恒满足 `availHeight < height`，不触发 CreepJS `noTaskbar`），`devicePixelRatio` 保持真实不造假 | **已实装**：`--fingerprint-screen-width` / `--fingerprint-screen-height` / `--fingerprint-screen-avail-top` / `--fingerprint-screen-avail-height`，宿主持久化 `screenAvailTop`/`screenAvailHeight`，旧配置无字段时不传开关 |
+| **Audio（`OfflineAudioContext`）** | CreepJS `hasFakeAudio()` 校验静音恒零、`AnalyserNode` 校验未连接恒 `-Infinity`、`binsSample === copySample` 且 `sampleSum` 校验物理一致性；注噪有直接触发音频篡改检测风险 | **保持原生**（不注入合成 Audio 噪声） |
+| **MediaDevices（`enumerateDevices`）** | Chromium 159 授权前已按规范折叠为每类至多 1 台（`audioinput`/`videoinput`/`audiooutput`）且 ID/label 为空，恰好符合所有 MacBook 内置麦/摄/扬声器；授权后 `deviceId`/`groupId` 由各 Profile 独立 `Preferences` 中的 `media_device_id_salt` 自动隔离且跨重启稳定 | **保持原生**（无需人为增删设备数） |
+| **ClientRects** | 随机坐标偏移直接触发 CreepJS `Element.getClientRects: ["unknown ghost dimensions"]`（Lies=1） | **明确不重新引入**（维持同平台关闭） |
+
+### 3. 代码改动、补丁导出与候选产物
+
+- **宿主改动**（`src-tauri/src/mac_sku.rs`、`src-tauri/src/engine.rs`、`src/types.ts`）：
+  - `mac_sku.rs` 新增 `mac_screen_workspace_for_seed`（按非刘海 25px / 刘海 37px 菜单栏 + 4 档真实 Dock 高度生成 `availTop`/`availHeight`）与 `select_optional_font_mask_for_seed`（16 种真实 Apple MobileAsset 可选字体组合，0..63）；
+  - `engine.rs` 在新建 macOS 配置时持久化 `screenAvailWidth`/`screenAvailTop`/`screenAvailHeight`/`optionalFontMask`，并在 `launch_switches` 仅当存在对应字段时输出 `--fingerprint-screen-*` 与 `--fingerprint-font-subset`（旧配置无字段完全透传原生，方便 #369 区分「纯净模式」与「多号伪装模式」）；`src/types.ts` 同步补充字段类型。
+- **内核改动**（基于 `patches/159-stage367-mac-sku-r1`，同一 `feb46ee8` / V8 `f2f87d77`）：
+  - `components/ungoogled/ungoogled_switches.{h,cc}`、`content/browser/renderer_host/render_process_host_impl.cc`：新增并透传 `--fingerprint-screen-avail-top`、`--fingerprint-screen-avail-height`、`--fingerprint-font-subset`，提供共享解析器 `GetFingerprintScreenOverride()` 与 `GetFingerprintFontSubsetMask()`（均受 `--disable-spoofing` 门控）；
+  - `third_party/blink/renderer/core/frame/screen.cc`、`third_party/blink/renderer/core/css/media_values.cc`：同源接入 `GetFingerprintScreenOverride()`；
+  - `third_party/blink/renderer/platform/fonts/font_cache.cc`：新增 macOS 同平台可选 MobileAsset 字体过滤表 `GetMacOptionalFontPackBit`（6 组 66 族，不碰必带字体）。
+- **补丁与候选产物**：
+  - 新补丁：`patches/159-stage368-multi-profile-r1/`（707 文件，SHA256 `edb090efd7d55467fedec48d54f4827eda0645f1e95cfa5e9091a9bdd3490c87`），fuzz-0 干净重放 `all_target_bytes_equal=true`（`logs/20261223-130603-engine368-export-port.5C2MCw` exit 0），`apply-ported-source.py --verify-only` exit 0（`logs/20261223-130605-engine368-apply-verify.K3mHQP`），`inputs/manifest.json` 已更新指向该补丁；
+  - 增量构建与独立候选：`logs/20261223-130207-chromium-release-build-stage368.1gJo8A`（2m51s，exit 0）、`sign-engine-release.py --ad-hoc` exit 0、`evidence/engine368-release-artifact.json`（489 文件 / 5 符号链接 / `executable_sha256=619e3c13fe9abf33e118a78bd40330c7e14847aabfe5dc78c849d9076b4e7685`）、独立候选 `artifacts/engine-159-stage368-r1`（`engine-manifest.json` SHA256 `02cd1a1e409d19d04f0086d8418c94d04439f80c9337f300401ebf5c8d87b110`；已公证的 `artifacts/engine-159-release-r1` 保持不动）。
+
+### 4. 多配置两两对比、重启稳定性与全套验证台账（#368，原始退出码）
+
+- **4 档多配置两两对比 + 同 SKU 对照 + 重启 + 外部全站终验**：脚本 `scripts/stage368-multi-profile-verify.py`，日志 `logs/20261223-131109-stage368-multi-profile-final.Z097J7`，证据 `evidence/stage368-verify-final/summary.json`，**原始退出码 `0`、`failures=[]`**：
+  - **本地 6 组用例（`--headless=new`）**：`p1_m1_air`（M1 / 1440×900 / ah=809 / mask=0x00）、`p2_m2_air`（M2 / 1470×956 / ah=863 / mask=0x03）、`p3_m4pro_14`（M4 Pro / 1512×982 / ah=879 / mask=0x10）、`p3b_m4pro_14_alt`（同 M4 Pro SKU / ah=945 / mask=0x00）、`p4_m5max_16`（M5 Max / 1728×1117 / ah=1080 / mask=0x33）、`legacy_native`（原生直通）：
+    - 全部达成 `CreepJS totalLies=0`、`fakeShadowRoot=false`、`clientRects.lied=false`、`screen.lied=false`、`fonts.lied=false`、`MacOSFonts=18/18`、`audio noise=0`、`matchMedia(device-width/height/resolution)=true`、Sannysoft 0 失败、BotD `bot=false`；
+    - 4 档主配置产生 **4 个两两不同的 FingerprintJS `visitorId`**（`b36e96bc...` / `16884fb5...` / `5c185071...` / `11df3e84...`），且同 SKU 对照组 `p3` vs `p3b` 同样产生不同 `visitorId`（`5c185071...` vs `094d3aa5...`）；
+    - `p1_m1_air` 与 `p3_m4pro_14` 重启前后 `visitorId`、CreepJS screen/WebGL/navigator hash 与可选字体命中数 100% 精确一致。
+  - **外部 3 档配置实测（隔离 `donut-proxy` + IPFoxy LA，`open -n -g -j` 后台隐藏零弹窗）**：
+
+| 配置 | Turnstile（非交互+托管） | Pixelscan | Iphey | BrowserScan（真实度 / 屏幕 / 可用区 / GPU / 字体数） | CreepJS 上游（`FP ID` / 状态） |
+| --- | --- | --- | --- | --- | --- |
+| `p1_m1_air`（mask=0x00） | **2/2 PASS ✅**（无 600010） | **`consistent` / `No masking detected`** | **100 / Trustworthy** | **100%** / `2880×1800` / `1440×809` / `Apple M1` / `339` | `94a96c1f...`（0% headless / 0% stealth / 18/51） |
+| `p3_m4pro_14`（mask=0x10） | **2/2 PASS ✅**（无 600010） | **`consistent` / `No masking detected`** | **100 / Trustworthy** | **100%** / `3024×1964` / `1512×879` / `Apple M4 Pro` / `339` | `dd822de9...`（0% headless / 0% stealth / 18/51） |
+| `p4_m5max_16`（mask=0x33） | **2/2 PASS ✅**（无 600010） | **`consistent` / `No masking detected`** | **100 / Trustworthy** | **100%** / `3456×2234` / `1728×1080` / `Apple M5 Max` / `342` | `6f640f56...`（0% headless / 0% stealth / 18/51） |
+
+  - **国内平台**（`p3_m4pro_14`）：`bilibili.com`、`member.bilibili.com`、`douyin.com`、`creator.douyin.com` 均正常加载渲染无阻断。
+
+| 项目验证项 | 原始退出码 | 说明 |
+| --- | --- | --- |
+| Canvas A/B 实测（`stage368-canvas-ab.py` + `stage368-turnstile-ab-r1`） | 0 / 0 | 完整实证 `canvas_on` 过 Turnstile 但触发 Pixelscan Masking + CreepJS `2% rgba noise` |
+| 多配置终验 `stage368-multi-profile-verify.py --label stage368-verify-final` | 0 | 6 本地 + 2 重启 + 3 外部全站 + 4 国内站全过，`failures=[]`（首轮 `stage368-verify-20261223-130645` 退出码 2 仅因脚本 Turnstile 判定未等 `校验中` 结束，修正等待条件后复跑全绿） |
+| Rust 单元单测 `mac_sku` (6) + `engine::tests` (49) | 0 | 55 passed / 0 failed |
+| `pnpm format && pnpm lint && git diff --check`（含 biome / tsrs / clippy / typos） | 0 | 全通过 |
+| 隔离 HOME `cargo test --lib`（去代理环境） | 101 | 2073 passed / 1 failed（既有 TUN 环境 `dialer::tests::a_real_unreachable_first_address_does_not_use_the_whole_limit`）/ 6 ignored |
+| `pnpm test` | 1 | 唯一失败仍为既有 `src-tauri/download-xray.test.mjs` portable license 断言；其余全部套件通过 |
+
+### 交接边界与留给 #369 的事项
+
+- 候选产物 `artifacts/engine-159-stage368-r1` 为本地 ad-hoc 签名候选（`spctl_ok=False`），已公证的 `artifacts/engine-159-release-r1` 未被覆写；#369 接入配置级伪装模式分级 UI/API 后，应基于最终补丁统一执行 Developer ID 签名与 Apple 公证。
+- 配置级模式分级已具备完整底层开关边界：「高风控纯净模式」仅不传 `--fingerprint-gpu`/`--fingerprint-device-memory`/`--fingerprint-screen-*`/`--fingerprint-font-subset` 并传 `--disable-spoofing=canvas`（与旧配置兼容路径一致）；「同平台多号伪装模式」启用完整 SKU + 屏幕工作区 + 可选字体子集（默认仍关 `canvasNoise`）；`canvasNoise` 仅作为带明确风险警示的高级可选项暴露。
+- 本阶段未碰生产真实 Profile/seed/Cookie，未推送或打标签发布。

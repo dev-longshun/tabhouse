@@ -649,9 +649,11 @@ export interface WayfernFingerprintConfig {
   screenWidth?: number;
   screenHeight?: number;
   screenAvailWidth?: number;
+  screenAvailTop?: number;
   screenAvailHeight?: number;
   screenColorDepth?: number;
   screenPixelDepth?: number;
+  optionalFontMask?: number;
   devicePixelRatio?: number;
 
   // Window
