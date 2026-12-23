@@ -296,7 +296,9 @@
       "delayDescription": "複数のプロファイルを起動するとき、次のプロファイルを起動するまで Tabhouse が待つ時間です。",
       "concurrency": "同時に起動するプロファイル数",
       "concurrencyDescription": "同時に起動できるプロファイルの数です。数が少ないほどコンピューターの負荷が下がります。",
-      "seconds": "{{value}} 秒"
+      "seconds": "{{value}} 秒",
+      "defaultSpoofingMode": "デフォルトの偽装モード",
+      "defaultSpoofingModeDescription": "新規プロファイル作成時に適用されます。既存プロファイルのデバイス指紋は手動変更しない限り維持されます。"
     },
     "network": {
       "title": "ネットワーク"
@@ -1582,7 +1584,7 @@
     "webgl2ShaderPrecisionFormats": "WebGL2 シェーダー精度フォーマット",
     "canvasFingerprint": "Canvas Fingerprint",
     "canvasNoise": "Canvas ノイズ",
-    "canvasNoiseDescription": "Canvas の読み取り結果にプロファイルごとのノイズを加えます。Cloudflare Turnstile はこれを検出し、操作不要の検証が失敗します（エラー 600010）。オフにすると Canvas はこの Mac の実際の描画になり、この Mac のすべてのプロファイルや同じチップ・macOS の他の Mac と同じになります。",
+    "canvasNoiseDescription": "Canvas 読み戻し結果にプロファイル固有のピクセルノイズを加えます。デフォルトオフ：Cloudflare Turnstile は通過しますが、Pixelscan「Masking detected」や CreepJS 2% rgba noise が引き続き検出されます。",
     "canvasNoiseSeed": "Canvas ノイズシード",
     "canvasNoiseSeedDescription": "このシードは一貫性がありながらもユニークなCanvasフィンガープリントを生成するために使用されます。各プロファイルには異なるシードを設定してください。",
     "fonts": "フォント",
@@ -1622,7 +1624,28 @@
     "localeNotApplied": "{{profile}} の言語とタイムゾーンは保存されていますが、ブラウザーに反映されていません：{{details}}",
     "localeUnverified": "{{profile}} でブラウザーが実際に使っている言語とタイムゾーンを確認できませんでした：{{reason}}",
     "locationFilled": "{{profile}} にはタイムゾーンと言語がなかったため、出口に合わせて設定しました：{{timezone}}、{{language}}",
-    "readingDevice": "このプロファイルのフィンガープリントを読み込んでいます…"
+    "readingDevice": "このプロファイルのフィンガープリントを読み込んでいます…",
+    "spoofingMode": {
+      "label": "フィンガープリント偽装モード",
+      "description": "マルチアカウント向けの公式 Mac SKU 偽装と、高リスクサイト向けのネイティブ純粋モードを切り替えます。",
+      "multiAccountTitle": "同プラットフォーム複数アカウント偽装（推奨）",
+      "multiAccountShort": "複数アカウント",
+      "multiAccountDescription": "実在する Apple Silicon Mac 公式 SKU・Retina 作業領域・Apple MobileAsset オプションフォント群を連動させ、Canvas ノイズはデフォルトでオフにします。",
+      "pureTitle": "高リスク向け純粋モード",
+      "pureShort": "純粋モード",
+      "pureDescription": "GPU・メモリ・画面・フォントの偽装スイッチを渡さず、この Mac 本来のハードウェア情報をそのまま提示します。Claude や ChatGPT などの厳格な単一アカウントに最適です。",
+      "legacyNotice": "この既存プロファイルは、モード切替または SKU 再抽選を行うまで元のパススルー指紋を維持します。",
+      "macSkuLabel": "公式 Apple Silicon Mac SKU",
+      "macSkuAuto": "公式 Mac SKU を自動選択",
+      "rerollSku": "SKU を再抽選",
+      "skuModel": "モデル",
+      "skuHardware": "ハードウェア",
+      "skuScreen": "Retina 画面",
+      "skuFontMask": "オプションフォントマスク"
+    },
+    "canvasNoiseRiskBadge": "高リスク・検出対象",
+    "canvasNoiseRecommendedOff": "オフ推奨",
+    "canvasNoiseRiskWarning": "Canvas ノイズが有効です。ピクセル読み戻し摂動により Pixelscan「Masking detected」および CreepJS 2% rgba noise が発生します。厳格なサイトではオフを推奨します。"
   },
   "warnings": {
     "windowResizeTitle": "カスタムウィンドウサイズ",
@@ -3053,7 +3076,9 @@
     "strategyTooLong": "その戦略は長すぎます。",
     "strategyChanged": "開いた後に戦略が変更されました。保存する前に開き直してください。",
     "strategyVersionNotFound": "そのバージョンはもう存在しません。",
-    "strategySaveFailed": "戦略を保存できませんでした: {{detail}}"
+    "strategySaveFailed": "戦略を保存できませんでした: {{detail}}",
+    "spoofingModeInvalid": "無効な偽装モードです。純粋モードまたは複数アカウントモードを選択してください。",
+    "invalidMacSku": "不明な Apple Silicon Mac SKU です。公式カタログから選択してください。"
   },
   "rail": {
     "profiles": "プロファイル",

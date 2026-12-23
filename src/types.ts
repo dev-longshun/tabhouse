@@ -584,6 +584,24 @@ export type WayfernOS = "windows" | "macos" | "linux" | "android" | "ios";
 
 export type WebRtcMode = "auto" | "tcp_only" | "block";
 
+export type SpoofingMode = "pure" | "multi_account";
+
+/** Official Apple Silicon MacBook SKU metadata from `list_mac_skus`. */
+export interface MacSkuInfo {
+  id: string;
+  model: string;
+  chip: string;
+  gpu_slug: string;
+  apple_gpu_family: number;
+  webgl_max_samples: number;
+  hardware_concurrency: number;
+  unified_memory_gb: number;
+  device_memory: number;
+  screen_width: number;
+  screen_height: number;
+  device_pixel_ratio: number;
+}
+
 /** One row of the browser's "Fill with generated" menu. */
 export interface PersonaField {
   id: string;
@@ -624,10 +642,16 @@ export interface WayfernConfig {
   identity_id?: string; // Internal: UUID the device is derived from on browsers with the identity API
   identity_overrides?: string; // JSON object of the user's own edits to an identity-backed device
   location?: string; // JSON object of the exit-derived location fields (timezone, language, coordinates)
+  spoofing_mode?: SpoofingMode; // Profile-level spoofing mode ("pure" | "multi_account")
+  hardware_sku?: string; // Pinned official Apple Silicon Mac SKU id in macOS multi_account mode
+  canvas_noise?: boolean; // Advanced opt-in Canvas readback noise toggle (default false)
 }
 
 // Wayfern fingerprint config - matches the blob the browser accepts
 export interface WayfernFingerprintConfig {
+  // Spoofing tier
+  spoofingMode?: SpoofingMode;
+
   // User agent and platform
   userAgent?: string;
   platform?: string;

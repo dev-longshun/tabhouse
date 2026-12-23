@@ -296,7 +296,9 @@
       "delayDescription": "Thời gian Tabhouse chờ trước khi khởi chạy hồ sơ tiếp theo khi bạn khởi chạy nhiều hồ sơ.",
       "concurrency": "Số hồ sơ khởi chạy cùng lúc",
       "concurrencyDescription": "Số hồ sơ có thể khởi chạy cùng lúc. Số nhỏ hơn giúp máy tính đỡ tải hơn.",
-      "seconds": "{{value}} giây"
+      "seconds": "{{value}} giây",
+      "defaultSpoofingMode": "Chế độ giả lập mặc định",
+      "defaultSpoofingModeDescription": "Áp dụng khi tạo hồ sơ mới. Các hồ sơ hiện có giữ nguyên dấu vân tay thiết bị cho đến khi bạn thay đổi."
     },
     "network": {
       "title": "Mạng"
@@ -1582,7 +1584,7 @@
     "webgl2ShaderPrecisionFormats": "Độ chính xác shader WebGL2",
     "canvasFingerprint": "Vân tay Canvas",
     "canvasNoise": "Nhiễu canvas",
-    "canvasNoiseDescription": "Thêm nhiễu riêng cho từng hồ sơ khi đọc canvas. Cloudflare Turnstile nhận ra nhiễu này và bước xác minh ẩn sẽ thất bại (lỗi 600010). Khi tắt, canvas là kết quả vẽ thật của máy Mac này: giống nhau ở mọi hồ sơ trên máy và ở các máy Mac khác cùng chip và macOS.",
+    "canvasNoiseDescription": "Thêm nhiễu điểm ảnh riêng cho từng hồ sơ khi đọc canvas. Mặc định tắt: dù vượt qua Cloudflare Turnstile nhưng vẫn kích hoạt Pixelscan \"Masking detected\" và CreepJS 2% rgba noise.",
     "canvasNoiseSeed": "Hạt giống nhiễu Canvas",
     "canvasNoiseSeedDescription": "Hạt giống này được dùng để tạo vân tay canvas nhất quán nhưng độc đáo. Mỗi profile nên có hạt giống khác nhau.",
     "fonts": "Phông chữ",
@@ -1622,7 +1624,28 @@
     "localeNotApplied": "Ngôn ngữ và múi giờ của {{profile}} đã được lưu nhưng trình duyệt không áp dụng: {{details}}",
     "localeUnverified": "Không thể xác nhận ngôn ngữ và múi giờ trình duyệt đang dùng cho {{profile}}: {{reason}}",
     "locationFilled": "{{profile}} chưa có múi giờ và ngôn ngữ, đã đặt theo điểm ra: {{timezone}}, {{language}}",
-    "readingDevice": "Đang đọc vân tay của hồ sơ này…"
+    "readingDevice": "Đang đọc vân tay của hồ sơ này…",
+    "spoofingMode": {
+      "label": "Chế độ giả lập dấu vân tay",
+      "description": "Chọn giữa giả lập SKU Mac chính hãng cho nhiều tài khoản và chế độ phần cứng gốc thuần túy.",
+      "multiAccountTitle": "Giả lập đa tài khoản cùng nền tảng (Khuyên dùng)",
+      "multiAccountShort": "Đa tài khoản",
+      "multiAccountDescription": "Liên kết SKU Mac Apple Silicon chính hãng, vùng làm việc Retina thực tế và tập con phông chữ tùy chọn Apple MobileAsset với nhiễu Canvas mặc định tắt.",
+      "pureTitle": "Chế độ thuần túy cho rủi ro cao",
+      "pureShort": "Chế độ thuần",
+      "pureDescription": "Không truyền cờ giả lập GPU, bộ nhớ, màn hình hay phông chữ, giữ nguyên phần cứng thật của máy Mac này. Phù hợp cho Claude, ChatGPT và tài khoản đơn nghiêm ngặt.",
+      "legacyNotice": "Hồ sơ cũ này vẫn giữ nguyên dấu vân tay ban đầu cho đến khi bạn đổi chế độ hoặc chọn lại SKU.",
+      "macSkuLabel": "SKU Mac Apple Silicon chính hãng",
+      "macSkuAuto": "Tự động chọn SKU Mac chính hãng",
+      "rerollSku": "Chọn ngẫu nhiên SKU",
+      "skuModel": "Mẫu máy",
+      "skuHardware": "Phần cứng",
+      "skuScreen": "Màn hình Retina",
+      "skuFontMask": "Mặt nạ phông tùy chọn"
+    },
+    "canvasNoiseRiskBadge": "Rủi ro cao · Dễ bị phát hiện",
+    "canvasNoiseRecommendedOff": "Khuyên tắt",
+    "canvasNoiseRiskWarning": "Nhiễu canvas đang bật. Nhiễu đọc điểm ảnh vẫn kích hoạt Pixelscan \"Masking detected\" và CreepJS 2% rgba noise. Nên tắt với các trang kiểm soát rủi ro nghiêm ngặt."
   },
   "warnings": {
     "windowResizeTitle": "Kích thước cửa sổ tùy chỉnh",
@@ -3053,7 +3076,9 @@
     "strategyTooLong": "Chiến lược này quá dài.",
     "strategyChanged": "Chiến lược đã thay đổi từ khi bạn mở. Hãy mở lại trước khi lưu.",
     "strategyVersionNotFound": "Phiên bản này không còn nữa.",
-    "strategySaveFailed": "Không thể lưu chiến lược: {{detail}}"
+    "strategySaveFailed": "Không thể lưu chiến lược: {{detail}}",
+    "spoofingModeInvalid": "Chế độ giả lập không hợp lệ. Hãy chọn chế độ thuần túy hoặc đa tài khoản.",
+    "invalidMacSku": "SKU Mac Apple Silicon không hợp lệ. Hãy chọn mẫu máy từ danh mục chính hãng."
   },
   "rail": {
     "profiles": "Profile",

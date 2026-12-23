@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuLoaderCircle } from "react-icons/lu";
+import { LuLoaderCircle, LuRefreshCw, LuTriangleAlert } from "react-icons/lu";
 import { LoadingButton } from "@/components/loading-button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -11,6 +11,7 @@ import {
   AnimatedTabsList,
   AnimatedTabsTrigger,
 } from "@/components/ui/animated-tabs";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -39,12 +40,28 @@ import { translateBackendError } from "@/lib/backend-errors";
 import { getEntitlements } from "@/lib/entitlements";
 import { formatLanguageList, parseLanguageList } from "@/lib/language-list";
 import type {
+  MacSkuInfo,
   PersonaField,
+  SpoofingMode,
   WayfernConfig,
   WayfernFingerprintConfig,
   WayfernOS,
   WebRtcMode,
 } from "@/types";
+
+let macSkuCatalogPromise: Promise<MacSkuInfo[]> | null = null;
+
+export function loadMacSkuCatalog(): Promise<MacSkuInfo[]> {
+  if (!macSkuCatalogPromise) {
+    macSkuCatalogPromise = invoke<MacSkuInfo[]>("list_mac_skus").catch(
+      (error) => {
+        macSkuCatalogPromise = null;
+        throw error;
+      },
+    );
+  }
+  return macSkuCatalogPromise;
+}
 
 /**
  * Whether a profile reopens the windows and tabs it was closed with. A plain
@@ -304,6 +321,8 @@ export function WayfernConfigForm({
   const [currentOS] = useState<WayfernOS>(getCurrentOS);
   const [isGeneratingFingerprint, setIsGeneratingFingerprint] = useState(false);
   const [isRegenerateConfirmOpen, setIsRegenerateConfirmOpen] = useState(false);
+  const [macSkus, setMacSkus] = useState<MacSkuInfo[]>([]);
+  const [isUpdatingSpoofing, setIsUpdatingSpoofing] = useState(false);
   // The device an identity-backed profile presents, read from the browser,
   // and the identity it was read for. Shown, never stored.
   const [device, setDevice] = useState<{
@@ -382,6 +401,21 @@ export function WayfernConfigForm({
   };
 
   const selectedOS = config.os || nativeOS || currentOS;
+
+  useEffect(() => {
+    if (selectedOS !== "macos") return;
+    let cancelled = false;
+    void loadMacSkuCatalog()
+      .then((catalog) => {
+        if (!cancelled) setMacSkus(catalog);
+      })
+      .catch((error) => {
+        console.error("Failed to load Mac SKU catalog:", error);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedOS]);
 
   useEffect(() => {
     if (isCreating && typeof window !== "undefined") {
@@ -544,6 +578,80 @@ export function WayfernConfigForm({
 
   const isEditingDisabled = isFingerprintEditingDisabled(config) || readOnly;
 
+  const explicitSpoofingMode =
+    config.spoofing_mode ?? fingerprintConfig.spoofingMode;
+  const isLegacyProfile =
+    !isCreating && explicitSpoofingMode == null && Boolean(config.fingerprint);
+  const hasMacSpoofFields = Boolean(
+    fingerprintConfig.hardwareSku ||
+      fingerprintConfig.gpuProfile ||
+      fingerprintConfig.screenWidth ||
+      fingerprintConfig.optionalFontMask !== undefined,
+  );
+  const effectiveSpoofingMode: SpoofingMode =
+    explicitSpoofingMode ??
+    (isCreating
+      ? "multi_account"
+      : hasMacSpoofFields
+        ? "multi_account"
+        : "pure");
+  const effectiveCanvasNoise =
+    config.canvas_noise ??
+    (isCreating ? false : fingerprintConfig.canvasNoise !== false);
+  const activeSkuId =
+    effectiveSpoofingMode === "multi_account"
+      ? (fingerprintConfig.hardwareSku ?? config.hardware_sku ?? undefined)
+      : undefined;
+  const activeSkuInfo = activeSkuId
+    ? macSkus.find((sku) => sku.id === activeSkuId)
+    : undefined;
+
+  const applySpoofingPreview = async (
+    nextMode: SpoofingMode,
+    skuId?: string,
+    excludeSkuId?: string,
+    nextCanvasNoise?: boolean,
+  ) => {
+    setIsUpdatingSpoofing(true);
+    try {
+      const noise = nextCanvasNoise ?? effectiveCanvasNoise;
+      if (!config.fingerprint && isCreating && skuId !== "random") {
+        onConfigChange("spoofing_mode", nextMode);
+        onConfigChange(
+          "hardware_sku",
+          nextMode === "multi_account" ? skuId : undefined,
+        );
+        if (nextCanvasNoise !== undefined) {
+          onConfigChange("canvas_noise", nextCanvasNoise);
+        }
+        return;
+      }
+      const previewJson = await invoke<string>("preview_mac_sku_device", {
+        os: selectedOS,
+        version: profileVersion ?? "159.0.8154.59",
+        spoofingMode: nextMode,
+        skuId: skuId ?? null,
+        excludeSkuId: excludeSkuId ?? null,
+        canvasNoise: noise,
+        existingFingerprint: config.fingerprint ?? null,
+      });
+      const parsed = JSON.parse(previewJson) as WayfernFingerprintConfig;
+      onConfigChange("spoofing_mode", nextMode);
+      onConfigChange(
+        "hardware_sku",
+        nextMode === "multi_account" ? parsed.hardwareSku : undefined,
+      );
+      onConfigChange("canvas_noise", parsed.canvasNoise ?? noise);
+      if (!config.identity_id) {
+        onConfigChange("fingerprint", previewJson);
+      }
+    } catch (error) {
+      console.error("Failed to preview spoofing settings:", error);
+    } finally {
+      setIsUpdatingSpoofing(false);
+    }
+  };
+
   /** For an identity-backed profile these fields have no stored value to show,
    * and editing them by hand produces an inconsistent device. Hidden rather
    * than rendered blank-and-disabled, because a blank box reads as data loss
@@ -610,6 +718,176 @@ export function WayfernConfigForm({
           )}
         </div>
       )}
+
+      {/* Profile-level Spoofing Mode & Official Mac SKU */}
+      <div
+        data-slot="spoofing-mode-card"
+        className="space-y-4 rounded-lg bg-foreground/5 p-4"
+      >
+        <div className="space-y-1">
+          <Label htmlFor="spoofing-mode-select" className="font-medium">
+            {t("fingerprint.spoofingMode.label")}
+          </Label>
+          <p className="text-xs text-muted-foreground">
+            {t("fingerprint.spoofingMode.description")}
+          </p>
+        </div>
+
+        <Select
+          value={effectiveSpoofingMode}
+          onValueChange={(value: SpoofingMode) => {
+            void applySpoofingPreview(
+              value,
+              value === "multi_account" ? activeSkuId : undefined,
+            );
+          }}
+          disabled={isEditingDisabled || isUpdatingSpoofing}
+        >
+          <SelectTrigger id="spoofing-mode-select">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="multi_account">
+              {t("fingerprint.spoofingMode.multiAccountTitle")}
+            </SelectItem>
+            <SelectItem value="pure">
+              {t("fingerprint.spoofingMode.pureTitle")}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+
+        <p className="text-xs text-muted-foreground">
+          {effectiveSpoofingMode === "pure"
+            ? t("fingerprint.spoofingMode.pureDescription")
+            : t("fingerprint.spoofingMode.multiAccountDescription")}
+        </p>
+
+        {isLegacyProfile && (
+          <p className="rounded-md bg-foreground/5 px-3 py-2 text-xs text-muted-foreground">
+            {t("fingerprint.spoofingMode.legacyNotice")}
+          </p>
+        )}
+
+        {effectiveSpoofingMode === "multi_account" &&
+          selectedOS === "macos" && (
+            <div className="space-y-3 border-t border-foreground/8 pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label htmlFor="mac-sku-select" className="text-xs font-medium">
+                  {t("fingerprint.spoofingMode.macSkuLabel")}
+                </Label>
+                <Button
+                  type="button"
+                  variant="soft"
+                  size="sm"
+                  className="h-7 gap-1.5 px-2.5 text-xs"
+                  disabled={isEditingDisabled || isUpdatingSpoofing}
+                  onClick={() => {
+                    void applySpoofingPreview(
+                      "multi_account",
+                      "random",
+                      activeSkuId,
+                    );
+                  }}
+                >
+                  <LuRefreshCw className="size-3.5" aria-hidden="true" />
+                  {t("fingerprint.spoofingMode.rerollSku")}
+                </Button>
+              </div>
+
+              <Select
+                value={activeSkuId ?? "__auto__"}
+                onValueChange={(value) => {
+                  if (value === "__auto__") {
+                    onConfigChange("hardware_sku", undefined);
+                    return;
+                  }
+                  void applySpoofingPreview("multi_account", value);
+                }}
+                disabled={isEditingDisabled || isUpdatingSpoofing}
+              >
+                <SelectTrigger id="mac-sku-select">
+                  <SelectValue
+                    placeholder={t("fingerprint.spoofingMode.macSkuAuto")}
+                  />
+                </SelectTrigger>
+                <SelectContent>
+                  {isCreating && (
+                    <SelectItem value="__auto__">
+                      {t("fingerprint.spoofingMode.macSkuAuto")}
+                    </SelectItem>
+                  )}
+                  {macSkus.map((sku) => (
+                    <SelectItem key={sku.id} value={sku.id}>
+                      {sku.model} · {sku.hardware_concurrency}C ·{" "}
+                      {sku.unified_memory_gb}GB · {sku.screen_width}×
+                      {sku.screen_height}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              {(activeSkuInfo || fingerprintConfig.hardwareModel) && (
+                <div className="grid grid-cols-1 gap-2 rounded-md bg-background/60 p-3 text-xs @md:grid-cols-2">
+                  <div>
+                    <span className="text-muted-foreground">
+                      {t("fingerprint.spoofingMode.skuModel")}:{" "}
+                    </span>
+                    <span className="font-medium text-foreground">
+                      {fingerprintConfig.hardwareModel ?? activeSkuInfo?.model}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">
+                      {t("fingerprint.spoofingMode.skuHardware")}:{" "}
+                    </span>
+                    <span className="font-medium text-foreground">
+                      {fingerprintConfig.hardwareChip ?? activeSkuInfo?.chip} ·{" "}
+                      {fingerprintConfig.hardwareConcurrency ??
+                        activeSkuInfo?.hardware_concurrency}
+                      C ·{" "}
+                      {fingerprintConfig.unifiedMemoryGb ??
+                        activeSkuInfo?.unified_memory_gb}
+                      GB (deviceMemory{" "}
+                      {fingerprintConfig.deviceMemory ??
+                        activeSkuInfo?.device_memory}
+                      GB)
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">
+                      {t("fingerprint.spoofingMode.skuScreen")}:{" "}
+                    </span>
+                    <span className="font-medium text-foreground">
+                      {fingerprintConfig.screenWidth ??
+                        activeSkuInfo?.screen_width}
+                      ×
+                      {fingerprintConfig.screenHeight ??
+                        activeSkuInfo?.screen_height}
+                      {fingerprintConfig.screenAvailTop !== undefined &&
+                      fingerprintConfig.screenAvailHeight !== undefined
+                        ? ` (top ${fingerprintConfig.screenAvailTop}, avail ${fingerprintConfig.screenAvailHeight})`
+                        : ""}
+                    </span>
+                  </div>
+                  {fingerprintConfig.optionalFontMask !== undefined && (
+                    <div>
+                      <span className="text-muted-foreground">
+                        {t("fingerprint.spoofingMode.skuFontMask")}:{" "}
+                      </span>
+                      <span className="font-mono font-medium text-foreground">
+                        0x
+                        {fingerprintConfig.optionalFontMask
+                          .toString(16)
+                          .toUpperCase()
+                          .padStart(2, "0")}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+      </div>
 
       {/* Randomize Fingerprint Option */}
       <div className="space-y-3 rounded-lg bg-foreground/5 p-4">
@@ -1447,15 +1725,33 @@ export function WayfernConfigForm({
           )}
 
           {/* Canvas Noise Seed */}
-          <div className="space-y-3">
-            <Label>{t("fingerprint.canvasFingerprint")}</Label>
+          <div className="space-y-3 rounded-lg bg-foreground/5 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Label>{t("fingerprint.canvasFingerprint")}</Label>
+              <Badge
+                variant="soft"
+                className={
+                  effectiveCanvasNoise
+                    ? "bg-warning/15 text-warning-text"
+                    : undefined
+                }
+              >
+                {effectiveCanvasNoise
+                  ? t("fingerprint.canvasNoiseRiskBadge")
+                  : t("fingerprint.canvasNoiseRecommendedOff")}
+              </Badge>
+            </div>
             <div className="space-y-2">
               <div className="flex items-center gap-x-2">
                 <Checkbox
                   id="canvas-noise"
-                  checked={fingerprintConfig.canvasNoise !== false}
+                  checked={effectiveCanvasNoise}
                   onCheckedChange={(checked) => {
-                    updateFingerprintConfig("canvasNoise", checked === true);
+                    const next = checked === true;
+                    onConfigChange("canvas_noise", next);
+                    if (config.fingerprint || !isCreating) {
+                      updateFingerprintConfig("canvasNoise", next);
+                    }
                   }}
                 />
                 <Label htmlFor="canvas-noise">
@@ -1465,6 +1761,15 @@ export function WayfernConfigForm({
               <p className="text-sm text-muted-foreground">
                 {t("fingerprint.canvasNoiseDescription")}
               </p>
+              {effectiveCanvasNoise && (
+                <div className="flex items-start gap-2 rounded-md bg-warning/10 px-3 py-2 text-xs text-warning-text">
+                  <LuTriangleAlert
+                    className="mt-0.5 size-3.5 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>{t("fingerprint.canvasNoiseRiskWarning")}</span>
+                </div>
+              )}
             </div>
             <div className="space-y-2">
               <Label htmlFor="canvas-noise-seed">
@@ -1784,6 +2089,187 @@ export function WayfernConfigForm({
                     </AlertDescription>
                   </Alert>
                 )}
+              </div>
+
+              {/* Profile-level Spoofing Mode & Official Mac SKU */}
+              <div
+                data-slot="spoofing-mode-card"
+                className="space-y-4 rounded-lg bg-foreground/5 p-4"
+              >
+                <div className="space-y-1">
+                  <Label htmlFor="spoofing-mode-select" className="font-medium">
+                    {t("fingerprint.spoofingMode.label")}
+                  </Label>
+                  <p className="text-xs text-muted-foreground">
+                    {t("fingerprint.spoofingMode.description")}
+                  </p>
+                </div>
+
+                <Select
+                  value={effectiveSpoofingMode}
+                  onValueChange={(value: SpoofingMode) => {
+                    void applySpoofingPreview(
+                      value,
+                      value === "multi_account" ? activeSkuId : undefined,
+                    );
+                  }}
+                  disabled={isEditingDisabled || isUpdatingSpoofing}
+                >
+                  <SelectTrigger id="spoofing-mode-select">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="multi_account">
+                      {t("fingerprint.spoofingMode.multiAccountTitle")}
+                    </SelectItem>
+                    <SelectItem value="pure">
+                      {t("fingerprint.spoofingMode.pureTitle")}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+
+                <p className="text-xs text-muted-foreground">
+                  {effectiveSpoofingMode === "pure"
+                    ? t("fingerprint.spoofingMode.pureDescription")
+                    : t("fingerprint.spoofingMode.multiAccountDescription")}
+                </p>
+
+                {isLegacyProfile && (
+                  <p className="rounded-md bg-foreground/5 px-3 py-2 text-xs text-muted-foreground">
+                    {t("fingerprint.spoofingMode.legacyNotice")}
+                  </p>
+                )}
+
+                {effectiveSpoofingMode === "multi_account" &&
+                  selectedOS === "macos" && (
+                    <div className="space-y-3 border-t border-foreground/8 pt-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <Label
+                          htmlFor="mac-sku-select"
+                          className="text-xs font-medium"
+                        >
+                          {t("fingerprint.spoofingMode.macSkuLabel")}
+                        </Label>
+                        <Button
+                          type="button"
+                          variant="soft"
+                          size="sm"
+                          className="h-7 gap-1.5 px-2.5 text-xs"
+                          disabled={isEditingDisabled || isUpdatingSpoofing}
+                          onClick={() => {
+                            void applySpoofingPreview(
+                              "multi_account",
+                              "random",
+                              activeSkuId,
+                            );
+                          }}
+                        >
+                          <LuRefreshCw
+                            className="size-3.5"
+                            aria-hidden="true"
+                          />
+                          {t("fingerprint.spoofingMode.rerollSku")}
+                        </Button>
+                      </div>
+
+                      <Select
+                        value={activeSkuId ?? "__auto__"}
+                        onValueChange={(value) => {
+                          if (value === "__auto__") {
+                            onConfigChange("hardware_sku", undefined);
+                            return;
+                          }
+                          void applySpoofingPreview("multi_account", value);
+                        }}
+                        disabled={isEditingDisabled || isUpdatingSpoofing}
+                      >
+                        <SelectTrigger id="mac-sku-select">
+                          <SelectValue
+                            placeholder={t(
+                              "fingerprint.spoofingMode.macSkuAuto",
+                            )}
+                          />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {isCreating && (
+                            <SelectItem value="__auto__">
+                              {t("fingerprint.spoofingMode.macSkuAuto")}
+                            </SelectItem>
+                          )}
+                          {macSkus.map((sku) => (
+                            <SelectItem key={sku.id} value={sku.id}>
+                              {sku.model} · {sku.hardware_concurrency}C ·{" "}
+                              {sku.unified_memory_gb}GB · {sku.screen_width}×
+                              {sku.screen_height}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+
+                      {(activeSkuInfo || fingerprintConfig.hardwareModel) && (
+                        <div className="grid grid-cols-1 gap-2 rounded-md bg-background/60 p-3 text-xs @md:grid-cols-2">
+                          <div>
+                            <span className="text-muted-foreground">
+                              {t("fingerprint.spoofingMode.skuModel")}:{" "}
+                            </span>
+                            <span className="font-medium text-foreground">
+                              {fingerprintConfig.hardwareModel ??
+                                activeSkuInfo?.model}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-muted-foreground">
+                              {t("fingerprint.spoofingMode.skuHardware")}:{" "}
+                            </span>
+                            <span className="font-medium text-foreground">
+                              {fingerprintConfig.hardwareChip ??
+                                activeSkuInfo?.chip}{" "}
+                              ·{" "}
+                              {fingerprintConfig.hardwareConcurrency ??
+                                activeSkuInfo?.hardware_concurrency}
+                              C ·{" "}
+                              {fingerprintConfig.unifiedMemoryGb ??
+                                activeSkuInfo?.unified_memory_gb}
+                              GB (deviceMemory{" "}
+                              {fingerprintConfig.deviceMemory ??
+                                activeSkuInfo?.device_memory}
+                              GB)
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-muted-foreground">
+                              {t("fingerprint.spoofingMode.skuScreen")}:{" "}
+                            </span>
+                            <span className="font-medium text-foreground">
+                              {fingerprintConfig.screenWidth ??
+                                activeSkuInfo?.screen_width}
+                              ×
+                              {fingerprintConfig.screenHeight ??
+                                activeSkuInfo?.screen_height}
+                              {fingerprintConfig.screenAvailTop !== undefined &&
+                              fingerprintConfig.screenAvailHeight !== undefined
+                                ? ` (top ${fingerprintConfig.screenAvailTop}, avail ${fingerprintConfig.screenAvailHeight})`
+                                : ""}
+                            </span>
+                          </div>
+                          {fingerprintConfig.optionalFontMask !== undefined && (
+                            <div>
+                              <span className="text-muted-foreground">
+                                {t("fingerprint.spoofingMode.skuFontMask")}:{" "}
+                              </span>
+                              <span className="font-mono font-medium text-foreground">
+                                0x
+                                {fingerprintConfig.optionalFontMask
+                                  .toString(16)
+                                  .toUpperCase()
+                                  .padStart(2, "0")}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
               </div>
 
               {/* Randomize Fingerprint Option */}

@@ -245,6 +245,7 @@ fn tool_hints(name: &str) -> Option<ToolHints> {
     | "list_vpn_configs"
     | "get_vpn_status"
     | "get_profile_fingerprint"
+    | "list_mac_skus"
     | "get_dns_blocklist_status"
     | "list_extensions"
     | "list_extension_groups"
@@ -5326,6 +5327,19 @@ impl McpServer {
             "dns_server": {
               "type": "string",
               "description": "Optional. DNS server the profile resolves names with, through its own proxy or VPN: https://host/path (DNS over HTTPS), tls://host[:port] (DNS over TLS), tcp://host[:port] (plain DNS) or a bare host[:port]. A bare address of a well-known public resolver such as 1.1.1.1 uses its DNS over HTTPS endpoint. If the server does not answer, connections fail instead of falling back to the proxy's resolver. Omit it to let the proxy resolve names."
+            },
+            "spoofing_mode": {
+              "type": "string",
+              "enum": ["pure", "multi_account"],
+              "description": "Optional profile-level spoofing mode. 'pure': native host hardware (omits GPU, memory, screen, and font spoofing; ideal for strict single-account sites like Claude or ChatGPT). 'multi_account': authentic Mac SKU + Retina workspace + Apple MobileAsset optional font subset (default follows app settings)."
+            },
+            "hardware_sku": {
+              "type": "string",
+              "description": "Optional official Apple Silicon Mac SKU id from list_mac_skus when creating a macOS multi_account profile. Omit to draw one automatically."
+            },
+            "canvas_noise": {
+              "type": "boolean",
+              "description": "Advanced option (default: false). Enabling adds per-profile Canvas readback noise, which triggers Pixelscan Masking detected and CreepJS 2% rgba noise; keep false unless specifically needed."
             }
           },
           "required": ["name", "browser"]
@@ -5531,7 +5545,7 @@ impl McpServer {
             },
             "patch": {
               "type": "object",
-              "description": "The change. Keys: status_id, tags_add, tags_remove, note, group_id, extension_group_id, dns_blocklist, dns_server, proxy_bypass_rules, start_urls, launch_hook, clear_on_close, randomize_fingerprint_on_launch, webrtc_mode (auto|tcp_only|block), block_images, block_webgl, restore_session, new_device (true makes the next launch generate a new device)."
+              "description": "The change. Keys: status_id, tags_add, tags_remove, note, group_id, extension_group_id, dns_blocklist, dns_server, proxy_bypass_rules, start_urls, launch_hook, clear_on_close, randomize_fingerprint_on_launch, webrtc_mode (auto|tcp_only|block), block_images, block_webgl, restore_session, spoofing_mode (pure|multi_account), canvas_noise (boolean, default false), new_device (true makes the next launch generate a new device)."
             }
           },
           "required": ["profile_ids", "patch"]
@@ -5939,8 +5953,18 @@ impl McpServer {
       },
       // Fingerprint management tools
       McpTool {
+        name: "list_mac_skus".to_string(),
+        description: "List all 46 official Apple Silicon MacBook SKUs (M1-M5 Base/Pro/Max) available for macOS multi_account spoofing mode, including CPU cores, unified memory/deviceMemory, GPU slug, WebGL MAX_SAMPLES, and Retina logical resolution."
+          .to_string(),
+        input_schema: serde_json::json!({
+          "type": "object",
+          "properties": {},
+          "required": []
+        }),
+      },
+      McpTool {
         name: "get_profile_fingerprint".to_string(),
-        description: "Get the fingerprint configuration for a Wayfern profile. `fingerprint` is the device the profile presents, as a JSON string, or null when there is none to show."
+        description: "Get the fingerprint configuration for a Wayfern profile, including spoofing_mode, hardware_sku, canvas_noise, and `fingerprint` (JSON string of the device the profile presents, or null when there is none to show)."
           .to_string(),
         input_schema: serde_json::json!({
           "type": "object",
@@ -5956,7 +5980,7 @@ impl McpServer {
       McpTool {
         name: "update_profile_fingerprint".to_string(),
         description:
-          "Update the fingerprint configuration for a Wayfern profile. Requires an active Pro subscription."
+          "Update the fingerprint and spoofing mode configuration for a Wayfern profile. Supports switching between 'pure' (native hardware) and 'multi_account' (official Mac SKU + workspace + optional font subset), pinning or re-rolling ('random') a Mac SKU, and toggling advanced canvas_noise."
             .to_string(),
         input_schema: serde_json::json!({
           "type": "object",
@@ -5964,6 +5988,19 @@ impl McpServer {
             "profile_id": {
               "type": "string",
               "description": "The UUID of the profile to update"
+            },
+            "spoofing_mode": {
+              "type": "string",
+              "enum": ["pure", "multi_account"],
+              "description": "Profile-level spoofing mode: 'pure' (native host hardware; omits GPU/memory/screen/font spoofing) or 'multi_account' (official Mac SKU + Retina workspace + Apple MobileAsset optional font subset)"
+            },
+            "hardware_sku": {
+              "type": "string",
+              "description": "Official Mac SKU id from list_mac_skus, or 'random' to re-roll a different official SKU"
+            },
+            "canvas_noise": {
+              "type": "boolean",
+              "description": "Advanced Canvas readback noise toggle (default: false). Enabling triggers Pixelscan Masking detected and CreepJS 2% rgba noise."
             },
             "fingerprint": {
               "type": "string",
@@ -7926,6 +7963,7 @@ impl McpServer {
       // Fingerprint management — viewing is free everywhere (matches the REST
       // API and the get_profile tool, which already expose the config); only
       // editing requires a paid plan.
+      "list_mac_skus" => self.handle_list_mac_skus(),
       "get_profile_fingerprint" => self.handle_get_profile_fingerprint(arguments).await,
       "update_profile_fingerprint" => {
         Self::require_capability(
@@ -8901,6 +8939,47 @@ impl McpServer {
         .and_then(serde_json::Value::as_bool)
         .unwrap_or(false);
 
+    let spoofing_mode = match arguments.get("spoofing_mode").and_then(|v| v.as_str()) {
+      Some(raw) => Some(
+        crate::engine::SpoofingMode::parse(raw).ok_or_else(|| McpError {
+          code: -32602,
+          message: format!("Unknown spoofing_mode {raw:?}; expected pure or multi_account"),
+          data: None,
+        })?,
+      ),
+      None => None,
+    };
+    let hardware_sku = arguments
+      .get("hardware_sku")
+      .and_then(|v| v.as_str())
+      .map(str::trim)
+      .filter(|s| !s.is_empty())
+      .map(str::to_string);
+    if let Some(ref sku) = hardware_sku {
+      if !sku.eq_ignore_ascii_case("random") && crate::mac_sku::find_mac_sku(sku).is_none() {
+        return Err(McpError {
+          code: -32602,
+          message: format!("Unknown hardware_sku {sku:?}; call list_mac_skus for valid ids"),
+          data: None,
+        });
+      }
+    }
+    let canvas_noise = arguments
+      .get("canvas_noise")
+      .and_then(serde_json::Value::as_bool);
+
+    let initial_wayfern_config =
+      if spoofing_mode.is_some() || hardware_sku.is_some() || canvas_noise.is_some() {
+        Some(crate::wayfern_manager::WayfernConfig {
+          spoofing_mode,
+          hardware_sku,
+          canvas_noise,
+          ..Default::default()
+        })
+      } else {
+        None
+      };
+
     let mut profile = ProfileManager::instance()
       .create_profile_with_group(
         &app_handle,
@@ -8910,7 +8989,7 @@ impl McpServer {
         "stable",
         proxy_id,
         None,
-        None,
+        initial_wayfern_config,
         group_id,
         ephemeral,
         None,
@@ -10628,6 +10707,14 @@ impl McpServer {
   }
 
   // Fingerprint management handlers
+  fn handle_list_mac_skus(&self) -> Result<serde_json::Value, McpError> {
+    let skus = crate::mac_sku::list_mac_skus();
+    Self::json_content(&serde_json::json!({
+      "total": skus.len(),
+      "skus": skus,
+    }))
+  }
+
   async fn handle_get_profile_fingerprint(
     &self,
     arguments: &serde_json::Value,
@@ -10672,6 +10759,9 @@ impl McpServer {
         serde_json::json!({
           "browser": "wayfern",
           "fingerprint": fingerprint,
+          "spoofing_mode": config.effective_spoofing_mode().map(|m| m.as_str()),
+          "hardware_sku": config.effective_hardware_sku(),
+          "canvas_noise": config.effective_canvas_noise(),
           "identity_id": config.identity_id,
           "identity_overrides": config.identity_overrides,
           "location": config.location,
@@ -10724,6 +10814,34 @@ impl McpServer {
       })?;
 
     let fingerprint = arguments.get("fingerprint").and_then(|v| v.as_str());
+    let spoofing_mode = match arguments.get("spoofing_mode").and_then(|v| v.as_str()) {
+      Some(raw) => Some(
+        crate::engine::SpoofingMode::parse(raw).ok_or_else(|| McpError {
+          code: -32602,
+          message: format!("Unknown spoofing_mode {raw:?}; expected pure or multi_account"),
+          data: None,
+        })?,
+      ),
+      None => None,
+    };
+    let hardware_sku = arguments
+      .get("hardware_sku")
+      .and_then(|v| v.as_str())
+      .map(str::trim)
+      .filter(|s| !s.is_empty())
+      .map(str::to_string);
+    if let Some(ref sku) = hardware_sku {
+      if !sku.eq_ignore_ascii_case("random") && crate::mac_sku::find_mac_sku(sku).is_none() {
+        return Err(McpError {
+          code: -32602,
+          message: format!("Unknown hardware_sku {sku:?}; call list_mac_skus for valid ids"),
+          data: None,
+        });
+      }
+    }
+    let canvas_noise = arguments
+      .get("canvas_noise")
+      .and_then(serde_json::Value::as_bool);
     let os = arguments.get("os").and_then(|v| v.as_str());
     let restore_session = arguments
       .get("restore_session")
@@ -10802,6 +10920,15 @@ impl McpServer {
         let mut config = profile.wayfern_config.as_ref().cloned().unwrap_or_default();
         if let Some(fp) = fingerprint {
           config.fingerprint = Some(fp.to_string());
+        }
+        if let Some(mode) = spoofing_mode {
+          config.spoofing_mode = Some(mode);
+        }
+        if let Some(sku) = hardware_sku {
+          config.hardware_sku = Some(sku);
+        }
+        if let Some(noise) = canvas_noise {
+          config.canvas_noise = Some(noise);
         }
         if let Some(os_val) = os {
           config.os = Some(os_val.to_string());
@@ -14411,7 +14538,7 @@ mod tests {
     // tool was added or removed on purpose.
     assert_eq!(
       tools.len(),
-      136,
+      137,
       "the tool list is a published contract; update this number deliberately"
     );
 
@@ -14431,6 +14558,7 @@ mod tests {
     let tool_names: Vec<&str> = tools.iter().map(|t| t.name.as_str()).collect();
     // Profile tools
     assert!(tool_names.contains(&"list_profiles"));
+    assert!(tool_names.contains(&"list_mac_skus"));
     assert!(tool_names.contains(&"get_profile"));
     assert!(tool_names.contains(&"run_profile"));
     assert!(tool_names.contains(&"kill_profile"));

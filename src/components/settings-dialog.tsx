@@ -99,7 +99,7 @@ import {
 } from "@/lib/themes";
 import { showErrorToast, showSuccessToast } from "@/lib/toast-utils";
 import { cn } from "@/lib/utils";
-import type { SetDefaultBrowserOutcome } from "@/types";
+import type { SetDefaultBrowserOutcome, SpoofingMode } from "@/types";
 
 /** The retention choices offered, in days. 0 turns the trash off. */
 const TRASH_RETENTION_DAYS = [0, 1, 7, 14, 30, 90] as const;
@@ -157,6 +157,7 @@ const SECTIONS: Array<{
     icon: <LuRocket />,
     search: [
       "settings.launches",
+      "fingerprint.spoofingMode",
       "settings.privacy.requireRoute",
       "settings.privacy.requireRouteDescription",
       "settings.privacy.askRoute",
@@ -1194,6 +1195,54 @@ export function SettingsDialog({
                       }
                     />
                   </SettingRow>
+                  <SettingBlock
+                    target="spoofing-mode"
+                    label={t("settings.launches.defaultSpoofingMode")}
+                    description={t(
+                      "settings.launches.defaultSpoofingModeDescription",
+                    )}
+                  >
+                    <ChoiceGroup
+                      value={settings.default_spoofing_mode ?? "multi_account"}
+                      onValueChange={(value) => {
+                        if (value === "pure" || value === "multi_account") {
+                          update({
+                            default_spoofing_mode: value as SpoofingMode,
+                          });
+                        }
+                      }}
+                      label={t("settings.launches.defaultSpoofingMode")}
+                      slot="settings-default-spoofing-mode"
+                      className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+                    >
+                      <ChoiceCard
+                        value="multi_account"
+                        slot="settings-spoofing-mode-multi-account"
+                        className="flex flex-col gap-1 px-3 py-2.5 hover:bg-foreground/5"
+                      >
+                        <span className="text-sm font-medium">
+                          {t("fingerprint.spoofingMode.multiAccountTitle")}
+                        </span>
+                        <span className="text-xs leading-snug text-muted-foreground">
+                          {t(
+                            "fingerprint.spoofingMode.multiAccountDescription",
+                          )}
+                        </span>
+                      </ChoiceCard>
+                      <ChoiceCard
+                        value="pure"
+                        slot="settings-spoofing-mode-pure"
+                        className="flex flex-col gap-1 px-3 py-2.5 hover:bg-foreground/5"
+                      >
+                        <span className="text-sm font-medium">
+                          {t("fingerprint.spoofingMode.pureTitle")}
+                        </span>
+                        <span className="text-xs leading-snug text-muted-foreground">
+                          {t("fingerprint.spoofingMode.pureDescription")}
+                        </span>
+                      </ChoiceCard>
+                    </ChoiceGroup>
+                  </SettingBlock>
                   <SwitchRow
                     id="settings-require-route"
                     label={t("settings.privacy.requireRoute")}

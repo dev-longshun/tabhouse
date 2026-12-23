@@ -87,7 +87,10 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { WayfernConfigForm } from "@/components/wayfern-config-form";
+import {
+  loadMacSkuCatalog,
+  WayfernConfigForm,
+} from "@/components/wayfern-config-form";
 import { useBrowserDownload } from "@/hooks/use-browser-download";
 import { useGroupEvents } from "@/hooks/use-group-events";
 import { useMotionAllowed } from "@/hooks/use-motion-allowed";
@@ -106,8 +109,10 @@ import { cn } from "@/lib/utils";
 import type {
   BrowserReleaseTypes,
   BulkCreateResult,
+  MacSkuInfo,
   ProfileTemplate,
   ScreenSize,
+  SpoofingMode,
   TemplateSettings,
   WayfernConfig,
   WayfernOS,
@@ -131,8 +136,12 @@ const getCurrentOS = (): WayfernOS => {
   return "linux";
 };
 
-const defaultWayfernConfig = (): WayfernConfig => ({
+const defaultWayfernConfig = (
+  spoofingMode: SpoofingMode = "multi_account",
+): WayfernConfig => ({
   os: getCurrentOS(),
+  spoofing_mode: spoofingMode,
+  canvas_noise: false,
   screen_max_width:
     typeof window === "undefined" ? undefined : window.screen.width,
   screen_max_height:
@@ -204,6 +213,9 @@ export function CreateProfileDialog({
   const [dnsServerValid, setDnsServerValid] = useState(true);
   const [startPages, setStartPages] = useState("");
   const [launchHook, setLaunchHook] = useState("");
+  const [defaultSpoofingMode, setDefaultSpoofingMode] =
+    useState<SpoofingMode>("multi_account");
+  const [macSkus, setMacSkus] = useState<MacSkuInfo[]>([]);
   const [wayfernConfig, setWayfernConfig] =
     useState<WayfernConfig>(defaultWayfernConfig);
   const [isCreating, setIsCreating] = useState(false);
@@ -377,6 +389,21 @@ export function CreateProfileDialog({
   useEffect(() => {
     if (!isOpen) return;
     void loadReleaseTypes();
+    void invoke<{ default_spoofing_mode?: SpoofingMode }>("get_app_settings")
+      .then((settings) => {
+        const mode: SpoofingMode =
+          settings.default_spoofing_mode === "pure" ? "pure" : "multi_account";
+        setDefaultSpoofingMode(mode);
+        setWayfernConfig((prev) =>
+          prev.spoofing_mode === undefined
+            ? { ...prev, spoofing_mode: mode }
+            : prev,
+        );
+      })
+      .catch(() => {});
+    void loadMacSkuCatalog()
+      .then(setMacSkus)
+      .catch(() => setMacSkus([]));
     void invoke<{ id: string; name: string; extension_ids: string[] }[]>(
       "list_extension_groups",
     )
@@ -465,7 +492,7 @@ export function CreateProfileDialog({
     setReleaseTypes({});
     setIsLoadingReleaseTypes(false);
     setReleaseTypesError(false);
-    setWayfernConfig(defaultWayfernConfig());
+    setWayfernConfig(defaultWayfernConfig(defaultSpoofingMode));
     setEphemeral(false);
     setAppliedTemplate(null);
     setCount(1);
@@ -509,7 +536,7 @@ export function CreateProfileDialog({
         : (settings.proxy_ids?.[0] ?? settings.proxy_id ?? undefined),
     );
     setWayfernConfig({
-      ...defaultWayfernConfig(),
+      ...defaultWayfernConfig(defaultSpoofingMode),
       ...(settings.wayfern_config ?? {}),
     });
     setDnsBlocklist(settings.dns_blocklist ?? "");
@@ -1228,6 +1255,95 @@ export function CreateProfileDialog({
                 </Command>
               </PopoverContent>
             </Popover>
+          </motion.div>
+
+          {/* Profile-level spoofing mode selector */}
+          <motion.div
+            data-slot="create-spoofing-mode"
+            className="space-y-2 rounded-lg bg-foreground/5 p-3"
+            {...reveal}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-medium text-foreground">
+                {t("fingerprint.spoofingMode.label")}
+              </span>
+              <div className="inline-flex rounded-md bg-background/70 p-0.5">
+                {(["multi_account", "pure"] as SpoofingMode[]).map((mode) => {
+                  const active =
+                    (wayfernConfig.spoofing_mode ?? defaultSpoofingMode) ===
+                    mode;
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      disabled={isCreating}
+                      aria-pressed={active}
+                      onClick={() => {
+                        updateWayfernConfig("spoofing_mode", mode);
+                        if (mode === "pure") {
+                          updateWayfernConfig("hardware_sku", undefined);
+                        }
+                      }}
+                      className={cn(
+                        "rounded px-2.5 py-1 text-xs font-medium transition-colors",
+                        FOCUS_RING,
+                        active
+                          ? "bg-primary/15 text-foreground"
+                          : "text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      {mode === "multi_account"
+                        ? t("fingerprint.spoofingMode.multiAccountShort")
+                        : t("fingerprint.spoofingMode.pureShort")}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <p className="text-[11px] leading-snug text-muted-foreground">
+              {(wayfernConfig.spoofing_mode ?? defaultSpoofingMode) === "pure"
+                ? t("fingerprint.spoofingMode.pureDescription")
+                : t("fingerprint.spoofingMode.multiAccountDescription")}
+            </p>
+            {(wayfernConfig.spoofing_mode ?? defaultSpoofingMode) ===
+              "multi_account" &&
+              selectedOs === "macos" &&
+              macSkus.length > 0 && (
+                <div className="pt-0.5">
+                  <Select
+                    value={wayfernConfig.hardware_sku ?? "__auto__"}
+                    onValueChange={(value) => {
+                      updateWayfernConfig(
+                        "hardware_sku",
+                        value === "__auto__" ? undefined : value,
+                      );
+                    }}
+                    disabled={isCreating}
+                  >
+                    <SelectTrigger
+                      id="create-mac-sku-select"
+                      variant="soft"
+                      className="h-8 w-full text-xs"
+                    >
+                      <SelectValue
+                        placeholder={t("fingerprint.spoofingMode.macSkuAuto")}
+                      />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__auto__">
+                        {t("fingerprint.spoofingMode.macSkuAuto")}
+                      </SelectItem>
+                      {macSkus.map((sku) => (
+                        <SelectItem key={sku.id} value={sku.id}>
+                          {sku.model} · {sku.hardware_concurrency}C ·{" "}
+                          {sku.unified_memory_gb}GB · {sku.screen_width}×
+                          {sku.screen_height}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
           </motion.div>
 
           {(ephemeral || enablePassword) && <EphemeralStorageNotice />}

@@ -297,7 +297,9 @@
       "delayDescription": "Cuánto espera Tabhouse antes de iniciar el siguiente perfil cuando inicias varios.",
       "concurrency": "Perfiles que se inician a la vez",
       "concurrencyDescription": "Cuántos perfiles pueden iniciarse al mismo tiempo. Un número menor carga menos tu ordenador.",
-      "seconds": "{{value}} s"
+      "seconds": "{{value}} s",
+      "defaultSpoofingMode": "Modo de camuflaje predeterminado",
+      "defaultSpoofingModeDescription": "Se aplica al crear perfiles nuevos. Los perfiles existentes conservan su identidad actual hasta que la cambies."
     },
     "network": {
       "title": "Red"
@@ -1593,7 +1595,7 @@
     "webgl2ShaderPrecisionFormats": "Formatos de precisión de shader WebGL2",
     "canvasFingerprint": "Canvas Fingerprint",
     "canvasNoise": "Ruido de canvas",
-    "canvasNoiseDescription": "Añade ruido propio de cada perfil a la lectura del canvas. Cloudflare Turnstile lo reconoce y su verificación invisible falla (error 600010). Desactivado, el canvas muestra lo que este Mac dibuja de verdad: igual en todos sus perfiles y en otros Mac con el mismo chip y macOS.",
+    "canvasNoiseDescription": "Añade ruido de píxeles por perfil al leer el canvas. Desactivado por defecto: supera Cloudflare Turnstile, pero sigue activando Pixelscan «Masking detected» y CreepJS 2% rgba noise.",
     "canvasNoiseSeed": "Semilla de ruido de Canvas",
     "canvasNoiseSeedDescription": "Esta semilla se usa para generar una huella digital de Canvas consistente pero única. Cada perfil debe tener una semilla diferente.",
     "fonts": "Fuentes",
@@ -1633,7 +1635,28 @@
     "localeNotApplied": "El idioma y la zona horaria de {{profile}} están guardados, pero el navegador no los usa: {{details}}",
     "localeUnverified": "No se pudo confirmar el idioma y la zona horaria que usa el navegador para {{profile}}: {{reason}}",
     "locationFilled": "{{profile}} no tenía zona horaria ni idioma; se tomaron de su salida: {{timezone}}, {{language}}",
-    "readingDevice": "Leyendo la huella digital de este perfil…"
+    "readingDevice": "Leyendo la huella digital de este perfil…",
+    "spoofingMode": {
+      "label": "Modo de camuflaje de huella",
+      "description": "Elige entre camuflaje multicuentas con SKU reales de Mac o un entorno nativo puro.",
+      "multiAccountTitle": "Camuflaje multicuenta (Recomendado)",
+      "multiAccountShort": "Multicuenta",
+      "multiAccountDescription": "Vincula un SKU oficial de Mac con Apple Silicon, un área Retina realista y un subconjunto opcional de fuentes MobileAsset con el ruido de canvas desactivado.",
+      "pureTitle": "Modo puro de alto riesgo",
+      "pureShort": "Modo puro",
+      "pureDescription": "No envía parámetros de suplantación de GPU, memoria, pantalla ni fuentes, exponiendo el hardware real de este Mac. Ideal para Claude, ChatGPT y cuentas únicas estrictas.",
+      "legacyNotice": "Este perfil heredado mantiene su huella original sin cambios hasta que cambies de modo o sortees otro SKU.",
+      "macSkuLabel": "SKU oficial de Mac Apple Silicon",
+      "macSkuAuto": "Elegir SKU oficial de Mac automáticamente",
+      "rerollSku": "Sortear otro SKU",
+      "skuModel": "Modelo",
+      "skuHardware": "Hardware",
+      "skuScreen": "Pantalla Retina",
+      "skuFontMask": "Máscara de fuentes opcionales"
+    },
+    "canvasNoiseRiskBadge": "Alto riesgo · Detectable",
+    "canvasNoiseRecommendedOff": "Recomendado desactivado",
+    "canvasNoiseRiskWarning": "El ruido de canvas está activado. La perturbación de lectura de píxeles sigue disparando Pixelscan «Masking detected» y CreepJS 2% rgba noise. Desactívalo en sitios estrictos."
   },
   "warnings": {
     "windowResizeTitle": "Dimensiones de ventana personalizadas",
@@ -3073,7 +3096,9 @@
     "strategyTooLong": "Esa estrategia es demasiado larga.",
     "strategyChanged": "La estrategia cambió desde que la abriste. Ábrela de nuevo antes de guardar.",
     "strategyVersionNotFound": "Esa versión ya no existe.",
-    "strategySaveFailed": "No se pudo guardar la estrategia: {{detail}}"
+    "strategySaveFailed": "No se pudo guardar la estrategia: {{detail}}",
+    "spoofingModeInvalid": "Modo de camuflaje no válido. Elige el modo puro o multicuenta.",
+    "invalidMacSku": "SKU de Mac Apple Silicon desconocido. Elige un modelo del catálogo oficial."
   },
   "rail": {
     "profiles": "Perfiles",

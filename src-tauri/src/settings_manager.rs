@@ -421,6 +421,15 @@ pub struct AppSettings {
   /// value is read as `"ask"`. Written only by `set_close_action`.
   #[serde(default = "default_close_action")]
   pub close_action: String,
+  /// Default fingerprint spoofing mode for newly created profiles:
+  /// `"multi_account"` (recommended: real Mac SKU + workspace + optional font
+  /// subset, canvas noise off) or `"pure"` (native hardware, no GPU/memory/
+  /// screen/font spoofing). Unknown values fall back to `"multi_account"`.
+  #[serde(
+    default = "default_spoofing_mode",
+    deserialize_with = "deserialize_default_spoofing_mode"
+  )]
+  pub default_spoofing_mode: String,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Default)]
@@ -493,6 +502,27 @@ pub const CLOSE_ACTIONS: [&str; 3] = ["ask", "minimize", "quit"];
 
 fn default_close_action() -> String {
   "ask".to_string()
+}
+
+fn default_spoofing_mode() -> String {
+  crate::engine::SpoofingMode::MultiAccount
+    .as_str()
+    .to_string()
+}
+
+fn deserialize_default_spoofing_mode<'de, D>(deserializer: D) -> Result<String, D::Error>
+where
+  D: serde::Deserializer<'de>,
+{
+  let raw = Option::<String>::deserialize(deserializer)?;
+  Ok(
+    raw
+      .as_deref()
+      .and_then(crate::engine::SpoofingMode::parse)
+      .unwrap_or_default()
+      .as_str()
+      .to_string(),
+  )
 }
 
 /// The offered size nearest to `zoom`.
@@ -645,6 +675,7 @@ impl Default for AppSettings {
       reopen_running_profiles: false,
       interface_zoom: DEFAULT_INTERFACE_ZOOM,
       close_action: default_close_action(),
+      default_spoofing_mode: default_spoofing_mode(),
     }
   }
 }
@@ -715,6 +746,14 @@ impl SettingsManager {
     }
   }
 
+  pub fn default_spoofing_mode(&self) -> crate::engine::SpoofingMode {
+    self
+      .load_settings()
+      .ok()
+      .and_then(|s| crate::engine::SpoofingMode::parse(&s.default_spoofing_mode))
+      .unwrap_or_default()
+  }
+
   pub fn save_settings(&self, settings: &AppSettings) -> Result<(), Box<dyn std::error::Error>> {
     let settings_dir = self.get_settings_dir();
     create_dir_all(&settings_dir)?;
@@ -725,6 +764,11 @@ impl SettingsManager {
     // every caller that happens to hold such a struct.
     let mut on_disk = settings.clone();
     on_disk.mcp_remote_key = None;
+    on_disk.default_spoofing_mode =
+      crate::engine::SpoofingMode::parse(&on_disk.default_spoofing_mode)
+        .unwrap_or_default()
+        .as_str()
+        .to_string();
 
     let settings_file = self.get_settings_file();
     let json = serde_json::to_string_pretty(&on_disk)?;
@@ -2279,6 +2323,7 @@ mod tests {
       reopen_running_profiles: false,
       interface_zoom: DEFAULT_INTERFACE_ZOOM,
       close_action: default_close_action(),
+      default_spoofing_mode: default_spoofing_mode(),
     };
 
     let save_result = manager.save_settings(&test_settings);

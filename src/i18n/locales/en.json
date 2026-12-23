@@ -296,7 +296,9 @@
       "delayDescription": "How long Tabhouse waits before it starts the next profile when you launch several.",
       "concurrency": "Profiles starting at once",
       "concurrencyDescription": "How many profiles can start at the same time. A lower number puts less load on your computer.",
-      "seconds": "{{value}} s"
+      "seconds": "{{value}} s",
+      "defaultSpoofingMode": "Default spoofing mode",
+      "defaultSpoofingModeDescription": "Applied when creating new profiles. Existing profiles keep their current device identity until you change them."
     },
     "network": {
       "title": "Network"
@@ -1582,7 +1584,7 @@
     "webgl2ShaderPrecisionFormats": "WebGL2 Shader Precision Formats",
     "canvasFingerprint": "Canvas Fingerprint",
     "canvasNoise": "Canvas noise",
-    "canvasNoiseDescription": "Adds per-profile noise to canvas readback. Cloudflare Turnstile recognises it and fails its silent check (error 600010). Off, canvas shows what this Mac really draws, the same for every profile on it and for other Macs of the same chip and macOS.",
+    "canvasNoiseDescription": "Adds per-profile pixel noise to canvas readback. Off by default: Chromium 159's noise passes Cloudflare Turnstile, but still triggers Pixelscan \"Masking detected\" and CreepJS 2% rgba noise.",
     "canvasNoiseSeed": "Canvas Noise Seed",
     "canvasNoiseSeedDescription": "This seed is used to generate a consistent but unique canvas fingerprint. Each profile should have a different seed.",
     "fonts": "Fonts",
@@ -1622,7 +1624,28 @@
     "localeNotApplied": "Language and time zone for {{profile}} are saved but the browser is not using them: {{details}}",
     "localeUnverified": "Could not confirm the language and time zone the browser uses for {{profile}}: {{reason}}",
     "locationFilled": "{{profile}} had no time zone or language, so they were set from its exit: {{timezone}}, {{language}}",
-    "readingDevice": "Reading this profile's fingerprint…"
+    "readingDevice": "Reading this profile's fingerprint…",
+    "spoofingMode": {
+      "label": "Fingerprint spoofing mode",
+      "description": "Choose between authentic multi-account Mac hardware masking and a pure native host environment.",
+      "multiAccountTitle": "Multi-account masking (Recommended)",
+      "multiAccountShort": "Multi-account",
+      "multiAccountDescription": "Binds an official Apple Silicon Mac SKU, realistic Retina workspace, and Apple MobileAsset optional font subset with Canvas noise off.",
+      "pureTitle": "High-risk pure mode",
+      "pureShort": "Pure mode",
+      "pureDescription": "Sends no GPU, memory, screen, or font spoofing switches so the browser reports this Mac's authentic hardware. Best for Claude, ChatGPT, and strict single-account sites.",
+      "legacyNotice": "This legacy profile keeps its original pass-through fingerprint until you switch modes or re-roll a SKU.",
+      "macSkuLabel": "Official Apple Silicon Mac SKU",
+      "macSkuAuto": "Auto-pick official Mac SKU",
+      "rerollSku": "Re-roll SKU",
+      "skuModel": "Model",
+      "skuHardware": "Hardware",
+      "skuScreen": "Retina screen",
+      "skuFontMask": "Optional font mask"
+    },
+    "canvasNoiseRiskBadge": "High risk · Masking detectable",
+    "canvasNoiseRecommendedOff": "Recommended off",
+    "canvasNoiseRiskWarning": "Canvas noise is enabled. Pixel readback perturbation still triggers Pixelscan \"Masking detected\" and CreepJS 2% rgba noise. Turn off for strict risk-control sites."
   },
   "warnings": {
     "windowResizeTitle": "Custom Window Dimensions",
@@ -3053,7 +3076,9 @@
     "strategyTooLong": "That strategy is too long.",
     "strategyChanged": "The strategy changed since you opened it. Open it again before saving.",
     "strategyVersionNotFound": "That version no longer exists.",
-    "strategySaveFailed": "Could not save the strategy: {{detail}}"
+    "strategySaveFailed": "Could not save the strategy: {{detail}}",
+    "spoofingModeInvalid": "Unsupported spoofing mode. Choose either pure or multi-account mode.",
+    "invalidMacSku": "Unknown Apple Silicon Mac SKU. Choose a model from the official catalog."
   },
   "rail": {
     "profiles": "Profiles",

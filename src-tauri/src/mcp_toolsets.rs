@@ -129,7 +129,11 @@ pub const TOOLSETS: &[(&str, &[&str])] = &[
   ),
   (
     "fingerprint",
-    &["get_profile_fingerprint", "update_profile_fingerprint"],
+    &[
+      "get_profile_fingerprint",
+      "update_profile_fingerprint",
+      "list_mac_skus",
+    ],
   ),
   (
     "extensions",

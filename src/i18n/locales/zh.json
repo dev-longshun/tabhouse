@@ -296,7 +296,9 @@
       "delayDescription": "同时启动多个配置文件时，Tabhouse 在启动下一个之前等待的时间。",
       "concurrency": "同时启动的配置文件数",
       "concurrencyDescription": "可以同时启动的配置文件数量。数量越少，电脑负载越低。",
-      "seconds": "{{value}} 秒"
+      "seconds": "{{value}} 秒",
+      "defaultSpoofingMode": "新建配置默认伪装模式",
+      "defaultSpoofingModeDescription": "仅作用于之后新建的配置；已有旧配置会保持原有设备指纹不被静默改写。"
     },
     "network": {
       "title": "网络"
@@ -1582,7 +1584,7 @@
     "webgl2ShaderPrecisionFormats": "WebGL2 着色器精度格式",
     "canvasFingerprint": "Canvas 指纹",
     "canvasNoise": "Canvas 噪声",
-    "canvasNoiseDescription": "给 canvas 读取结果加上每个配置各自的噪声。Cloudflare Turnstile 能识别它，无感验证会失败（错误 600010）。关闭后 canvas 是这台 Mac 的真实绘制结果：本机所有关闭噪声的配置都一样，也和同芯片、同系统的其他 Mac 一样。",
+    "canvasNoiseDescription": "给 canvas 读回结果加上配置专属像素噪声。默认关闭：虽然新版已可通过 Cloudflare Turnstile（无 600010），但仍会稳定触发 Pixelscan Masking detected 与 CreepJS 2% rgba noise。",
     "canvasNoiseSeed": "Canvas 噪声种子",
     "canvasNoiseSeedDescription": "此种子用于生成一致但唯一的 Canvas 指纹。每个配置文件应使用不同的种子。",
     "fonts": "字体",
@@ -1622,7 +1624,28 @@
     "localeNotApplied": "{{profile}} 的语言和时区已保存，但浏览器实际未生效：{{details}}",
     "localeUnverified": "无法确认 {{profile}} 的浏览器实际使用的语言和时区：{{reason}}",
     "locationFilled": "{{profile}} 之前没有时区和语言，已按出口补上：{{timezone}}，{{language}}",
-    "readingDevice": "正在读取此配置文件的指纹…"
+    "readingDevice": "正在读取此配置文件的指纹…",
+    "spoofingMode": {
+      "label": "配置伪装模式",
+      "description": "按账号风控场景选择「同平台多号伪装」或「高风控纯净模式」。",
+      "multiAccountTitle": "同平台多号伪装模式（默认推荐）",
+      "multiAccountShort": "多号伪装",
+      "multiAccountDescription": "联动抽签真实 Apple Silicon Mac 官方 SKU、Retina 屏幕/工作区与 Apple MobileAsset 可选字体子集，默认关闭 Canvas 噪声。",
+      "pureTitle": "高风控纯净模式",
+      "pureShort": "纯净模式",
+      "pureDescription": "不传 GPU、内存、屏幕与字体伪装开关，全真本机硬件直通，适合 Claude、ChatGPT 等强风控单号场景。",
+      "legacyNotice": "当前为旧版配置，仍保持原有指纹直通状态；仅在你手动切换模式或重新抽签 SKU 后才会更新。",
+      "macSkuLabel": "官方 Apple Silicon Mac SKU 档位",
+      "macSkuAuto": "自动抽签官方 Mac SKU",
+      "rerollSku": "重新抽签 SKU",
+      "skuModel": "机型",
+      "skuHardware": "硬件规格",
+      "skuScreen": "Retina 屏幕",
+      "skuFontMask": "可选字体掩码"
+    },
+    "canvasNoiseRiskBadge": "高风险 · 可被检测",
+    "canvasNoiseRecommendedOff": "建议关闭",
+    "canvasNoiseRiskWarning": "已开启 Canvas 噪声：像素读回扰动会稳定触发 Pixelscan「Masking detected」与 CreepJS「2% rgba noise」，强风控站点建议保持关闭。"
   },
   "warnings": {
     "windowResizeTitle": "自定义窗口尺寸",
@@ -3053,7 +3076,9 @@
     "strategyTooLong": "这条策略太长了。",
     "strategyChanged": "打开后这条策略被改过了。请重新打开再保存。",
     "strategyVersionNotFound": "这个版本已经不存在了。",
-    "strategySaveFailed": "策略保存失败：{{detail}}"
+    "strategySaveFailed": "策略保存失败：{{detail}}",
+    "spoofingModeInvalid": "不支持的伪装模式，请选择纯净模式或同平台多号伪装模式。",
+    "invalidMacSku": "无效的官方 Mac SKU 档位，请从官方档位列表中选择。"
   },
   "rail": {
     "profiles": "配置文件",

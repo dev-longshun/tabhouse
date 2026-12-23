@@ -8,6 +8,7 @@ import {
   applySoundSettings,
   type SoundSettings as SoundFields,
 } from "@/lib/ui-sounds";
+import type { SpoofingMode } from "@/types";
 
 export interface AppSettings extends SoundFields {
   set_as_default_browser: boolean;
@@ -29,6 +30,7 @@ export interface AppSettings extends SoundFields {
   system_notifications?: boolean;
   launch_at_login?: boolean;
   reopen_running_profiles?: boolean;
+  default_spoofing_mode?: SpoofingMode;
 }
 
 /** Edits close together (a slider drag, color picks) go out as one save. */

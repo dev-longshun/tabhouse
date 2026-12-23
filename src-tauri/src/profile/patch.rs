@@ -59,6 +59,12 @@ pub struct ProfilePatch {
   /// Drop the stored device, so the next launch generates a new one.
   #[serde(default)]
   pub new_device: bool,
+  /// Profile-level spoofing mode: `"pure"` or `"multi_account"`.
+  #[serde(default)]
+  pub spoofing_mode: Option<String>,
+  /// Advanced Canvas readback noise toggle (`false` recommended).
+  #[serde(default)]
+  pub canvas_noise: Option<bool>,
 }
 
 fn code(code: &str) -> String {
@@ -143,6 +149,11 @@ impl ProfilePatch {
     if let Some(rules) = self.proxy_bypass_rules.take() {
       self.proxy_bypass_rules = Some(crate::bypass_rules::checked(rules)?);
     }
+    if let Some(mode) = self.spoofing_mode.take() {
+      let parsed =
+        crate::engine::SpoofingMode::parse(&mode).ok_or_else(|| code("SPOOFING_MODE_INVALID"))?;
+      self.spoofing_mode = Some(parsed.as_str().to_string());
+    }
     self.tags_add = tidy_tags(std::mem::take(&mut self.tags_add));
     self.tags_remove = tidy_tags(std::mem::take(&mut self.tags_remove));
     Ok(self)
@@ -212,9 +223,14 @@ impl ProfilePatch {
       || self.block_images.is_some()
       || self.block_webgl.is_some()
       || self.restore_session.is_some()
-      || self.new_device;
+      || self.new_device
+      || self.spoofing_mode.is_some()
+      || self.canvas_noise.is_some();
     if touches_device {
+      let native_os = profile.native_os();
+      let version = profile.version.clone();
       let config = profile.wayfern_config.get_or_insert_with(Default::default);
+      let previous = config.clone();
       if let Some(randomize) = self.randomize_fingerprint_on_launch {
         config.randomize_fingerprint_on_launch = Some(randomize);
       }
@@ -232,11 +248,24 @@ impl ProfilePatch {
       if let Some(restore) = self.restore_session {
         config.restore_session = Some(restore);
       }
+      if let Some(mode) = self
+        .spoofing_mode
+        .as_deref()
+        .and_then(crate::engine::SpoofingMode::parse)
+      {
+        config.spoofing_mode = Some(mode);
+      }
+      if let Some(noise) = self.canvas_noise {
+        config.canvas_noise = Some(noise);
+      }
       if self.new_device {
         config.fingerprint = None;
         config.identity_id = None;
         config.identity_baseline = None;
         config.identity_overrides = None;
+        config.hardware_sku = None;
+      } else if self.spoofing_mode.is_some() || self.canvas_noise.is_some() {
+        let _ = config.reconcile_spoofing_fields(&native_os, &version, Some(&previous));
       }
     }
 

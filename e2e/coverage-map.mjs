@@ -273,6 +273,8 @@ export const commandCoverage = {
       "ensure_active_browsers_downloaded",
       "update_wayfern_config",
       "generate_sample_fingerprint",
+      "list_mac_skus",
+      "preview_mac_sku_device",
       "wayfern_manager::get_wayfern_screen_options",
       "wayfern_manager::release_wayfern_screen_helper",
       "get_profile_fingerprint",

@@ -296,7 +296,9 @@
       "delayDescription": "Wie lange Tabhouse wartet, bevor es das nächste Profil startet, wenn du mehrere startest.",
       "concurrency": "Gleichzeitig startende Profile",
       "concurrencyDescription": "Wie viele Profile gleichzeitig starten können. Eine kleinere Zahl belastet deinen Computer weniger.",
-      "seconds": "{{value}} s"
+      "seconds": "{{value}} s",
+      "defaultSpoofingMode": "Standard-Tarnmodus",
+      "defaultSpoofingModeDescription": "Gilt für neu erstellte Profile. Bestehende Profile behalten ihre aktuelle Geräteidentität, bis Sie sie ändern."
     },
     "network": {
       "title": "Netzwerk"
@@ -1582,7 +1584,7 @@
     "webgl2ShaderPrecisionFormats": "WebGL2-Shader-Präzisionsformate",
     "canvasFingerprint": "Canvas-Fingerprint",
     "canvasNoise": "Canvas-Rauschen",
-    "canvasNoiseDescription": "Fügt dem Auslesen des Canvas ein Rauschen pro Profil hinzu. Cloudflare Turnstile erkennt es, und die unsichtbare Prüfung schlägt fehl (Fehler 600010). Ohne Rauschen zeigt das Canvas, was dieser Mac wirklich zeichnet: gleich für jedes Profil darauf und für andere Macs mit gleichem Chip und macOS.",
+    "canvasNoiseDescription": "Fügt dem Canvas-Auslesen profilspezifisches Pixelrauschen hinzu. Standardmäßig aus: Besteht zwar Cloudflare Turnstile, löst aber weiterhin Pixelscan „Masking detected“ und CreepJS 2% rgba noise aus.",
     "canvasNoiseSeed": "Canvas-Rausch-Seed",
     "canvasNoiseSeedDescription": "Mit diesem Seed wird ein konsistenter, aber eindeutiger Canvas-Fingerprint erzeugt. Jedes Profil sollte einen anderen Seed haben.",
     "fonts": "Schriftarten",
@@ -1622,7 +1624,28 @@
     "localeNotApplied": "Sprache und Zeitzone für {{profile}} sind gespeichert, werden vom Browser aber nicht verwendet: {{details}}",
     "localeUnverified": "Sprache und Zeitzone, die der Browser für {{profile}} verwendet, konnten nicht bestätigt werden: {{reason}}",
     "locationFilled": "{{profile}} hatte keine Zeitzone und Sprache; sie wurden vom Ausgang übernommen: {{timezone}}, {{language}}",
-    "readingDevice": "Fingerprint dieses Profils wird gelesen…"
+    "readingDevice": "Fingerprint dieses Profils wird gelesen…",
+    "spoofingMode": {
+      "label": "Fingerprint-Tarnmodus",
+      "description": "Wählen Sie zwischen authentischer Mac-SKU-Tarnung für mehrere Konten und einer reinen nativen Host-Umgebung.",
+      "multiAccountTitle": "Multi-Account-Tarnung (Empfohlen)",
+      "multiAccountShort": "Multi-Account",
+      "multiAccountDescription": "Bindet eine offizielle Apple-Silicon-Mac-SKU, einen realistischen Retina-Arbeitsbereich und eine optionale Apple-MobileAsset-Schriftauswahl bei deaktiviertem Canvas-Rauschen.",
+      "pureTitle": "Reiner Hochsicherheitsmodus",
+      "pureShort": "Reiner Modus",
+      "pureDescription": "Sendet keine GPU-, Speicher-, Bildschirm- oder Schrift-Spoofing-Schalter, sodass die echte Hardware dieses Macs gemeldet wird. Ideal für Claude, ChatGPT und strenge Einzelkonten.",
+      "legacyNotice": "Dieses ältere Profil behält seinen ursprünglichen Fingerprint unverändert bei, bis Sie den Modus wechseln oder eine neue SKU auswürfeln.",
+      "macSkuLabel": "Offizielle Apple-Silicon-Mac-SKU",
+      "macSkuAuto": "Offizielle Mac-SKU automatisch wählen",
+      "rerollSku": "SKU neu auswürfeln",
+      "skuModel": "Modell",
+      "skuHardware": "Hardware",
+      "skuScreen": "Retina-Bildschirm",
+      "skuFontMask": "Optionale Schriftmaske"
+    },
+    "canvasNoiseRiskBadge": "Hohes Risiko · Erkennbar",
+    "canvasNoiseRecommendedOff": "Aus empfohlen",
+    "canvasNoiseRiskWarning": "Canvas-Rauschen ist aktiviert. Die Pixelabweichung löst weiterhin Pixelscan „Masking detected“ und CreepJS 2% rgba noise aus. Für strenge Seiten deaktivieren."
   },
   "warnings": {
     "windowResizeTitle": "Benutzerdefinierte Fenstergröße",
@@ -3053,7 +3076,9 @@
     "strategyTooLong": "Diese Strategie ist zu lang.",
     "strategyChanged": "Die Strategie wurde seit dem Öffnen geändert. Öffne sie erneut, bevor du speicherst.",
     "strategyVersionNotFound": "Diese Version gibt es nicht mehr.",
-    "strategySaveFailed": "Strategie konnte nicht gespeichert werden: {{detail}}"
+    "strategySaveFailed": "Strategie konnte nicht gespeichert werden: {{detail}}",
+    "spoofingModeInvalid": "Nicht unterstützter Tarnmodus. Wählen Sie den reinen Modus oder den Multi-Account-Modus.",
+    "invalidMacSku": "Unbekannte Apple-Silicon-Mac-SKU. Wählen Sie ein Modell aus dem offiziellen Katalog."
   },
   "rail": {
     "profiles": "Profile",

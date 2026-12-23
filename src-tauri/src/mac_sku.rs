@@ -9,6 +9,26 @@
 //! profiles never produce impossible hardware combinations (such as an Apple M5
 //! with 8 CPU cores or 8 GB RAM, or a 14-core Mac with 8 GB RAM).
 
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Map, Value};
+
+/// Serializable official Apple Silicon Mac SKU summary for UI, REST API, and MCP.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
+pub struct MacSkuInfo {
+  pub id: String,
+  pub model: String,
+  pub chip: String,
+  pub gpu_slug: String,
+  pub apple_gpu_family: u8,
+  pub webgl_max_samples: u32,
+  pub hardware_concurrency: u32,
+  pub unified_memory_gb: u32,
+  pub device_memory: u32,
+  pub screen_width: u32,
+  pub screen_height: u32,
+  pub device_pixel_ratio: u32,
+}
+
 /// One official Apple Silicon Mac hardware SKU.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MacSiliconSku {
@@ -846,9 +866,112 @@ pub fn select_mac_sku_for_seed(seed: u32) -> &'static MacSiliconSku {
 }
 
 /// Finds a SKU by its persisted `hardwareSku` id.
-#[allow(dead_code)]
 pub fn find_mac_sku(id: &str) -> Option<&'static MacSiliconSku> {
-  MAC_SILICON_SKUS.iter().find(|sku| sku.id == id)
+  let id = id.trim();
+  MAC_SILICON_SKUS
+    .iter()
+    .find(|sku| sku.id.eq_ignore_ascii_case(id))
+}
+
+/// Returns the full catalog of authentic Apple Silicon Mac SKUs.
+pub fn list_mac_skus() -> Vec<MacSkuInfo> {
+  MAC_SILICON_SKUS
+    .iter()
+    .map(|sku| MacSkuInfo {
+      id: sku.id.to_string(),
+      model: sku.model.to_string(),
+      chip: sku.chip.to_string(),
+      gpu_slug: sku.gpu_slug.to_string(),
+      apple_gpu_family: sku.apple_gpu_family,
+      webgl_max_samples: sku.webgl_max_samples,
+      hardware_concurrency: sku.hardware_concurrency,
+      unified_memory_gb: sku.unified_memory_gb,
+      device_memory: sku.device_memory,
+      screen_width: sku.screen_width,
+      screen_height: sku.screen_height,
+      device_pixel_ratio: sku.device_pixel_ratio,
+    })
+    .collect()
+}
+
+/// Deterministically picks an authentic Apple Silicon Mac SKU different from
+/// `exclude_id` (when given) for explicit SKU re-rolls.
+pub fn select_mac_sku_excluding(seed: u32, exclude_id: Option<&str>) -> &'static MacSiliconSku {
+  let Some(excluded) = exclude_id.map(str::trim).filter(|s| !s.is_empty()) else {
+    return select_mac_sku_for_seed(seed);
+  };
+  let total_weight: u32 = MAC_SILICON_SKUS
+    .iter()
+    .filter(|s| !s.id.eq_ignore_ascii_case(excluded))
+    .map(|s| s.weight)
+    .sum();
+  if total_weight == 0 {
+    return select_mac_sku_for_seed(seed);
+  }
+  let mut cursor = mix_seed(seed) % total_weight;
+  for sku in MAC_SILICON_SKUS {
+    if sku.id.eq_ignore_ascii_case(excluded) {
+      continue;
+    }
+    if cursor < sku.weight {
+      return sku;
+    }
+    cursor -= sku.weight;
+  }
+  select_mac_sku_for_seed(seed)
+}
+
+/// Writes all linked hardware, Retina screen workspace, and optional font mask
+/// fields of `sku` into a fingerprint JSON object.
+pub fn apply_sku_to_device(device: &mut Map<String, Value>, sku: &MacSiliconSku, seed: u32) {
+  let (avail_top, avail_height) = mac_screen_workspace_for_seed(sku, seed);
+  let optional_font_mask = select_optional_font_mask_for_seed(seed);
+  device.insert("hardwareSku".into(), json!(sku.id));
+  device.insert("hardwareModel".into(), json!(sku.model));
+  device.insert("hardwareChip".into(), json!(sku.chip));
+  device.insert("gpuProfile".into(), json!(sku.gpu_slug));
+  device.insert(
+    "hardwareConcurrency".into(),
+    json!(sku.hardware_concurrency),
+  );
+  device.insert("unifiedMemoryGb".into(), json!(sku.unified_memory_gb));
+  device.insert("deviceMemory".into(), json!(sku.device_memory));
+  device.insert("webglVendor".into(), json!(sku.webgl_vendor()));
+  device.insert("webglRenderer".into(), json!(sku.webgl_renderer()));
+  device.insert("webglMaxSamples".into(), json!(sku.webgl_max_samples));
+  device.insert("screenWidth".into(), json!(sku.screen_width));
+  device.insert("screenHeight".into(), json!(sku.screen_height));
+  device.insert("screenAvailWidth".into(), json!(sku.screen_width));
+  device.insert("screenAvailTop".into(), json!(avail_top));
+  device.insert("screenAvailHeight".into(), json!(avail_height));
+  device.insert("devicePixelRatio".into(), json!(sku.device_pixel_ratio));
+  device.insert("optionalFontMask".into(), json!(optional_font_mask));
+}
+
+/// Removes spoofed hardware/screen/font fields from a fingerprint JSON object
+/// when switching a profile into high-risk pure (native hardware) mode.
+pub fn clear_sku_from_device(device: &mut Map<String, Value>) {
+  for key in [
+    "hardwareSku",
+    "hardwareModel",
+    "hardwareChip",
+    "gpuProfile",
+    "hardwareConcurrency",
+    "unifiedMemoryGb",
+    "deviceMemory",
+    "webglVendor",
+    "webglRenderer",
+    "webglMaxSamples",
+    "screenWidth",
+    "screenHeight",
+    "screenAvailWidth",
+    "screenAvailTop",
+    "screenAvailHeight",
+    "devicePixelRatio",
+    "optionalFontMask",
+  ] {
+    device.remove(key);
+  }
 }
 
 /// Validates a `--fingerprint-gpu` slug against the Apple Silicon SKU catalog.

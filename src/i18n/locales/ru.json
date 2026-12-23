@@ -298,7 +298,9 @@
       "delayDescription": "Сколько Tabhouse ждёт перед запуском следующего профиля, когда вы запускаете несколько.",
       "concurrency": "Профилей запускается одновременно",
       "concurrencyDescription": "Сколько профилей может запускаться одновременно. Меньшее число снижает нагрузку на компьютер.",
-      "seconds": "{{value}} с"
+      "seconds": "{{value}} с",
+      "defaultSpoofingMode": "Режим маскировки по умолчанию",
+      "defaultSpoofingModeDescription": "Применяется при создании новых профилей. Существующие профили сохраняют текущий отпечаток до ручного изменения."
     },
     "network": {
       "title": "Сеть"
@@ -1604,7 +1606,7 @@
     "webgl2ShaderPrecisionFormats": "Форматы точности шейдера WebGL2",
     "canvasFingerprint": "Отпечаток Canvas",
     "canvasNoise": "Шум canvas",
-    "canvasNoiseDescription": "Добавляет к чтению canvas шум, свой для каждого профиля. Cloudflare Turnstile распознаёт его, и невидимая проверка не проходит (ошибка 600010). Без шума canvas показывает то, что на самом деле рисует этот Mac: одинаково для всех его профилей и для других Mac с тем же чипом и macOS.",
+    "canvasNoiseDescription": "Добавляет уникальный пиксельный шум при чтении canvas. По умолчанию выключен: проходит Cloudflare Turnstile, но по-прежнему вызывает Pixelscan «Masking detected» и CreepJS 2% rgba noise.",
     "canvasNoiseSeed": "Сид шума Canvas",
     "canvasNoiseSeedDescription": "Это зерно используется для генерации постоянного, но уникального отпечатка Canvas. У каждого профиля должно быть своё зерно.",
     "fonts": "Шрифты",
@@ -1644,7 +1646,28 @@
     "localeNotApplied": "Язык и часовой пояс для {{profile}} сохранены, но браузер их не применяет: {{details}}",
     "localeUnverified": "Не удалось проверить язык и часовой пояс, которые браузер использует для {{profile}}: {{reason}}",
     "locationFilled": "У {{profile}} не было часового пояса и языка, они взяты по выходному узлу: {{timezone}}, {{language}}",
-    "readingDevice": "Читаем отпечаток этого профиля…"
+    "readingDevice": "Читаем отпечаток этого профиля…",
+    "spoofingMode": {
+      "label": "Режим маскировки отпечатка",
+      "description": "Выберите между маскировкой под официальный SKU Mac для мультиаккаунтов и чистым нативным режимом.",
+      "multiAccountTitle": "Мультиаккаунтная маскировка (Рекомендуется)",
+      "multiAccountShort": "Мультиаккаунт",
+      "multiAccountDescription": "Связывает официальный SKU Mac на Apple Silicon, реалистичную рабочую область Retina и набор опциональных шрифтов MobileAsset с выключенным шумом canvas.",
+      "pureTitle": "Чистый режим высокого риска",
+      "pureShort": "Чистый режим",
+      "pureDescription": "Не передаёт параметры подмены GPU, памяти, экрана и шрифтов, показывая реальное железо этого Mac. Подходит для Claude, ChatGPT и строгих одиночных аккаунтов.",
+      "legacyNotice": "Этот ранее созданный профиль сохраняет прежний отпечаток без изменений, пока вы не смените режим или не перевыберете SKU.",
+      "macSkuLabel": "Официальный SKU Mac Apple Silicon",
+      "macSkuAuto": "Автовыбор официального SKU Mac",
+      "rerollSku": "Случайный SKU",
+      "skuModel": "Модель",
+      "skuHardware": "Железо",
+      "skuScreen": "Экран Retina",
+      "skuFontMask": "Маска доп. шрифтов"
+    },
+    "canvasNoiseRiskBadge": "Высокий риск · Обнаруживается",
+    "canvasNoiseRecommendedOff": "Рекомендуется выкл.",
+    "canvasNoiseRiskWarning": "Шум canvas включён. Искажение пикселей при чтении всё ещё вызывает Pixelscan «Masking detected» и CreepJS 2% rgba noise. Отключите для строгих сайтов."
   },
   "warnings": {
     "windowResizeTitle": "Пользовательские размеры окна",
@@ -3093,7 +3116,9 @@
     "strategyTooLong": "Стратегия слишком длинная.",
     "strategyChanged": "Стратегию изменили после того, как вы её открыли. Откройте её снова перед сохранением.",
     "strategyVersionNotFound": "Этой версии больше нет.",
-    "strategySaveFailed": "Не удалось сохранить стратегию: {{detail}}"
+    "strategySaveFailed": "Не удалось сохранить стратегию: {{detail}}",
+    "spoofingModeInvalid": "Неподдерживаемый режим маскировки. Выберите чистый или мультиаккаунтный режим.",
+    "invalidMacSku": "Неизвестный SKU Mac Apple Silicon. Выберите модель из официального каталога."
   },
   "rail": {
     "profiles": "Профили",

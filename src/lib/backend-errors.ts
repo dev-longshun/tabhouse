@@ -104,6 +104,8 @@ export type BackendErrorCode =
   | "SYNC_LOCKED_BY_PROFILE"
   | "SYNC_NOT_CONFIGURED"
   | "FINGERPRINT_REQUIRES_PRO"
+  | "SPOOFING_MODE_INVALID"
+  | "INVALID_MAC_SKU"
   | "WAYFERN_LAUNCH_ARGS_REQUIRES_PRO"
   | "WAYFERN_LAUNCH_ARG_INVALID"
   | "WAYFERN_LAUNCH_ARG_RESERVED"
@@ -752,6 +754,10 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       return t("backendErrors.syncNotConfigured");
     case "FINGERPRINT_REQUIRES_PRO":
       return t("backendErrors.fingerprintRequiresPro");
+    case "SPOOFING_MODE_INVALID":
+      return t("backendErrors.spoofingModeInvalid");
+    case "INVALID_MAC_SKU":
+      return t("backendErrors.invalidMacSku");
     case "WAYFERN_LAUNCH_ARGS_REQUIRES_PRO":
       return t("backendErrors.wayfernLaunchArgsRequiresPro");
     case "WAYFERN_LAUNCH_ARG_INVALID":

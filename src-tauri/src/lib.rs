@@ -2187,6 +2187,43 @@ async fn generate_sample_fingerprint(
   }
 }
 
+/// Official Apple Silicon MacBook SKU catalog for multi-account spoofing mode.
+#[tauri::command]
+fn list_mac_skus() -> Vec<crate::mac_sku::MacSkuInfo> {
+  crate::mac_sku::list_mac_skus()
+}
+
+/// Preview or re-roll a fingerprint JSON object for a chosen spoofing mode,
+/// optional official Mac SKU (or `"random"` to re-roll), and Canvas noise
+/// setting without mutating any saved profile on disk.
+#[tauri::command]
+fn preview_mac_sku_device(
+  os: String,
+  version: String,
+  spoofing_mode: String,
+  sku_id: Option<String>,
+  exclude_sku_id: Option<String>,
+  canvas_noise: Option<bool>,
+  existing_fingerprint: Option<String>,
+) -> Result<String, String> {
+  let mode = crate::engine::SpoofingMode::parse(&spoofing_mode)
+    .ok_or_else(|| crate::backend_error("SPOOFING_MODE_INVALID"))?;
+  let mut obj = existing_fingerprint
+    .as_deref()
+    .and_then(crate::wayfern_manager::WayfernManager::fingerprint_object)
+    .unwrap_or_default();
+  crate::engine::apply_spoofing_settings_to_device(
+    &mut obj,
+    &os,
+    &version,
+    Some(mode),
+    sku_id.as_deref(),
+    exclude_sku_id.as_deref(),
+    canvas_noise,
+  )?;
+  serde_json::to_string(&obj).map_err(|e| crate::backend_error_with_detail("INTERNAL_ERROR", e))
+}
+
 /// The device the fingerprint form shows for a saved profile, as a JSON
 /// object string, or `None` when there is none to show.
 #[tauri::command]
@@ -3733,6 +3770,8 @@ pub fn run_with_builder(
       import_proxies_from_parsed,
       update_wayfern_config,
       generate_sample_fingerprint,
+      list_mac_skus,
+      preview_mac_sku_device,
       wayfern_manager::get_wayfern_screen_options,
       wayfern_manager::release_wayfern_screen_helper,
       get_profile_fingerprint,

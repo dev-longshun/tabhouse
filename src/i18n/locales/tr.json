@@ -296,7 +296,9 @@
       "delayDescription": "Birden çok profil başlattığınızda Tabhouse'un bir sonraki profili başlatmadan önce beklediği süre.",
       "concurrency": "Aynı anda başlayan profil sayısı",
       "concurrencyDescription": "Aynı anda kaç profilin başlayabileceği. Daha düşük bir sayı bilgisayarınızı daha az yorar.",
-      "seconds": "{{value}} sn"
+      "seconds": "{{value}} sn",
+      "defaultSpoofingMode": "Varsayılan gizleme modu",
+      "defaultSpoofingModeDescription": "Yeni profiller oluşturulurken uygulanır. Mevcut profiller siz değiştirene kadar mevcut cihaz kimliğini korur."
     },
     "network": {
       "title": "Ağ"
@@ -1582,7 +1584,7 @@
     "webgl2ShaderPrecisionFormats": "WebGL2 Gölgelendirici Hassasiyet Biçimleri",
     "canvasFingerprint": "Canvas Parmak İzi",
     "canvasNoise": "Canvas gürültüsü",
-    "canvasNoiseDescription": "Canvas okumasına profile özgü gürültü ekler. Cloudflare Turnstile bunu tanır ve görünmez doğrulama başarısız olur (hata 600010). Kapalıyken canvas bu Mac'in gerçekte çizdiğini gösterir: bu Mac'teki her profilde ve aynı çip ile macOS'a sahip diğer Mac'lerde aynıdır.",
+    "canvasNoiseDescription": "Canvas okumasına profile özgü piksel gürültüsü ekler. Varsayılan olarak kapalıdır: Cloudflare Turnstile'ı geçse de Pixelscan \"Masking detected\" ve CreepJS 2% rgba noise uyarısını tetikler.",
     "canvasNoiseSeed": "Canvas Gürültü Tohumu",
     "canvasNoiseSeedDescription": "Bu tohum, tutarlı ama benzersiz bir canvas parmak izi oluşturmak için kullanılır. Her profilin farklı bir tohumu olmalıdır.",
     "fonts": "Yazı Tipleri",
@@ -1622,7 +1624,28 @@
     "localeNotApplied": "{{profile}} için dil ve saat dilimi kaydedildi ancak tarayıcı bunları kullanmıyor: {{details}}",
     "localeUnverified": "{{profile}} için tarayıcının kullandığı dil ve saat dilimi doğrulanamadı: {{reason}}",
     "locationFilled": "{{profile}} için saat dilimi ve dil yoktu; çıkışa göre ayarlandı: {{timezone}}, {{language}}",
-    "readingDevice": "Bu profilin parmak izi okunuyor…"
+    "readingDevice": "Bu profilin parmak izi okunuyor…",
+    "spoofingMode": {
+      "label": "Parmak izi gizleme modu",
+      "description": "Çoklu hesaplar için gerçek Mac SKU gizlemesi ile saf yerel donanım ortamı arasında seçim yapın.",
+      "multiAccountTitle": "Çoklu hesap gizleme (Önerilen)",
+      "multiAccountShort": "Çoklu hesap",
+      "multiAccountDescription": "Resmi bir Apple Silicon Mac SKU, gerçekçi Retina çalışma alanı ve Apple MobileAsset isteğe bağlı yazı tipi alt kümesini Canvas gürültüsü kapalı olarak bağlar.",
+      "pureTitle": "Yüksek riskli saf mod",
+      "pureShort": "Saf mod",
+      "pureDescription": "GPU, bellek, ekran veya yazı tipi gizleme anahtarı göndermez; bu Mac'in gerçek donanımını kullanır. Claude, ChatGPT ve sıkı tek hesaplı siteler için idealdir.",
+      "legacyNotice": "Bu eski profil, modu değiştirene veya yeni bir SKU çekene kadar mevcut parmak izini değiştirmeden korur.",
+      "macSkuLabel": "Resmi Apple Silicon Mac SKU",
+      "macSkuAuto": "Resmi Mac SKU'yu otomatik seç",
+      "rerollSku": "SKU'yu yeniden çek",
+      "skuModel": "Model",
+      "skuHardware": "Donanım",
+      "skuScreen": "Retina ekran",
+      "skuFontMask": "İsteğe bağlı yazı tipi maskesi"
+    },
+    "canvasNoiseRiskBadge": "Yüksek risk · Tespit edilebilir",
+    "canvasNoiseRecommendedOff": "Kapalı önerilir",
+    "canvasNoiseRiskWarning": "Canvas gürültüsü etkin. Piksel okuma sapması hâlâ Pixelscan \"Masking detected\" ve CreepJS 2% rgba noise tetikler. Sıkı sitelerde kapalı tutun."
   },
   "warnings": {
     "windowResizeTitle": "Özel Pencere Boyutları",
@@ -3053,7 +3076,9 @@
     "strategyTooLong": "Bu strateji çok uzun.",
     "strategyChanged": "Strateji açtığından beri değişti. Kaydetmeden önce yeniden aç.",
     "strategyVersionNotFound": "Bu sürüm artık yok.",
-    "strategySaveFailed": "Strateji kaydedilemedi: {{detail}}"
+    "strategySaveFailed": "Strateji kaydedilemedi: {{detail}}",
+    "spoofingModeInvalid": "Desteklenmeyen gizleme modu. Saf mod veya çoklu hesap modunu seçin.",
+    "invalidMacSku": "Bilinmeyen Apple Silicon Mac SKU. Resmi katalogdan bir model seçin."
   },
   "rail": {
     "profiles": "Profiller",

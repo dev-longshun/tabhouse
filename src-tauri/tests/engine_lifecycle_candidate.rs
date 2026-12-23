@@ -379,7 +379,7 @@ fn signature_and_compatibility_report_on_real_candidate() {
   );
   assert_eq!(
     manifest.executable_sha256,
-    "9ec42a34f0926daf0eacc0f4f95e04bd43f5873b9cb6f6a6b309aaba1358ef0b"
+    "bb4c992d6aa594294befb329ae283d42a7c0272580bfcb0a850e15111b3fd95e"
   );
   eprintln!(
     "real_candidate_ok version={} manifest_sha256={} files={} symlinks={} notarized={}",
@@ -408,7 +408,7 @@ fn real_candidate_installs_into_managed_root_and_rolls_back() {
   assert_eq!(installed.version, manifest.version);
   assert_eq!(
     installed.manifest_sha256,
-    "96c516e5b36bff6b270f0d03d33ac5cd38bf1961f7f32d7b3f2622749cacce65"
+    "e4368af29111f0e57b1d1fa4d47febb7e3dfadc65ebb2c075c13a2a1e542878c"
   );
   let target = dest.path().join(&manifest.version);
   let (stored, _) = load_verified_manifest(&target).unwrap();

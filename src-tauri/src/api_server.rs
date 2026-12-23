@@ -84,6 +84,17 @@ pub struct ApiProfile {
   /// reports to sites; `host_os` is the machine the profile was created on and
   /// is a different thing.
   pub fingerprint_os: Option<String>,
+  /// Effective profile-level spoofing mode (`"pure"` or `"multi_account"`), or
+  /// `null` when the profile has no Wayfern device config yet.
+  pub spoofing_mode: Option<String>,
+  /// Active official Apple Silicon Mac SKU id (e.g. `"mbp14-m4pro-14c-24g"`)
+  /// when running in macOS `multi_account` mode, or `null` in `pure` mode /
+  /// legacy profiles.
+  pub hardware_sku: Option<String>,
+  /// Effective Canvas readback noise setting (`false` by default). Enabling it
+  /// adds per-profile pixel noise that triggers Pixelscan Masking detected and
+  /// CreepJS `2% rgba noise`.
+  pub canvas_noise: Option<bool>,
 }
 
 impl From<&crate::profile::types::BrowserProfile> for ApiProfile {
@@ -91,6 +102,7 @@ impl From<&crate::profile::types::BrowserProfile> for ApiProfile {
   /// at three call sites, which is how `sync_mode` came to be settable but not
   /// readable: a field added to the struct had to be remembered three times.
   fn from(profile: &crate::profile::types::BrowserProfile) -> Self {
+    let wayfern = profile.wayfern_config.as_ref();
     Self {
       id: profile.id.to_string(),
       name: profile.name.clone(),
@@ -117,7 +129,12 @@ impl From<&crate::profile::types::BrowserProfile> for ApiProfile {
       cloud_sync_enabled: profile.is_sync_enabled(),
       host_os: profile.resolved_os().map(|os| os.to_string()),
       is_cross_os: profile.is_cross_os(),
-      fingerprint_os: profile.wayfern_config.as_ref().and_then(|c| c.os.clone()),
+      fingerprint_os: wayfern.and_then(|c| c.os.clone()),
+      spoofing_mode: wayfern
+        .and_then(|c| c.effective_spoofing_mode())
+        .map(|m| m.as_str().to_string()),
+      hardware_sku: wayfern.and_then(|c| c.effective_hardware_sku()),
+      canvas_noise: wayfern.and_then(|c| c.effective_canvas_noise()),
     }
   }
 }
@@ -139,6 +156,56 @@ pub struct ApiProfileFingerprintResponse {
   /// `wayfern_config.fingerprint` takes on create. `null` when there is none
   /// to show.
   pub fingerprint: Option<String>,
+  /// Effective profile-level spoofing mode (`"pure"` or `"multi_account"`).
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub spoofing_mode: Option<String>,
+  /// Active official Apple Silicon Mac SKU id in `multi_account` mode.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub hardware_sku: Option<String>,
+  /// Effective Canvas readback noise setting (`false` recommended).
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub canvas_noise: Option<bool>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Default, ToSchema)]
+pub struct UpdateProfileFingerprintRequest {
+  /// Profile-level spoofing mode: `"pure"` (native hardware, no GPU/memory/
+  /// screen/font spoofing; suited for strict single-account sites like Claude
+  /// or ChatGPT) or `"multi_account"` (authentic Mac SKU + Retina workspace +
+  /// Apple MobileAsset optional font subset).
+  #[serde(default)]
+  pub spoofing_mode: Option<String>,
+  /// Official Apple Silicon Mac SKU id from `GET /v1/mac-skus`, or `"random"`
+  /// to re-roll a different official Mac SKU and workspace. Ignored in `"pure"`
+  /// mode (invalid ids still return 400).
+  #[serde(default)]
+  pub hardware_sku: Option<String>,
+  /// Advanced Canvas readback noise toggle (defaults to `false`). Enabling
+  /// adds per-profile pixel noise that triggers Pixelscan Masking detected and
+  /// CreepJS `2% rgba noise`.
+  #[serde(default)]
+  pub canvas_noise: Option<bool>,
+  /// Operating system claim (`"windows"`, `"macos"`, `"linux"`, `"android"`, `"ios"`).
+  #[serde(default)]
+  pub os: Option<String>,
+  /// WebRTC policy: `"auto"`, `"tcp_only"`, or `"block"`.
+  #[serde(default)]
+  pub webrtc_mode: Option<String>,
+  /// Reopen windows and tabs from the previous interactive session.
+  #[serde(default)]
+  pub restore_session: Option<bool>,
+  /// Generate a fresh fingerprint on every launch.
+  #[serde(default)]
+  pub randomize_fingerprint_on_launch: Option<bool>,
+  /// Raw fingerprint JSON string override.
+  #[serde(default)]
+  pub fingerprint: Option<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct ApiMacSkusResponse {
+  pub skus: Vec<crate::mac_sku::MacSkuInfo>,
+  pub total: usize,
 }
 
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
@@ -227,6 +294,18 @@ pub struct UpdateProfileRequest {
   /// Replaces the start pages; an empty list removes them. Omitted or `null`
   /// leaves them unchanged.
   pub start_urls: Option<Vec<String>>,
+  /// Profile-level spoofing mode (`"pure"` or `"multi_account"`). Omitted or
+  /// `null` leaves the current mode unchanged.
+  #[serde(default)]
+  pub spoofing_mode: Option<String>,
+  /// Official Apple Silicon Mac SKU id (see `GET /v1/mac-skus`), or `"random"`
+  /// to re-roll. Omitted or `null` leaves the current SKU unchanged.
+  #[serde(default)]
+  pub hardware_sku: Option<String>,
+  /// Advanced Canvas readback noise toggle (`false` recommended). Omitted or
+  /// `null` leaves the current setting unchanged.
+  #[serde(default)]
+  pub canvas_noise: Option<bool>,
 }
 
 #[derive(Clone)]
@@ -805,6 +884,8 @@ struct ImportProxiesResponse {
     get_profiles,
     get_profile,
     get_profile_fingerprint_api,
+    update_profile_fingerprint_api,
+    get_mac_skus,
     create_profile,
     update_profile,
     delete_profile,
@@ -896,6 +977,9 @@ struct ImportProxiesResponse {
     ApiProfilesResponse,
     ApiProfileResponse,
     ApiProfileFingerprintResponse,
+    UpdateProfileFingerprintRequest,
+    ApiMacSkusResponse,
+    crate::mac_sku::MacSkuInfo,
     CreateProfileRequest,
     UpdateProfileRequest,
     ApiGroupResponse,
@@ -1281,7 +1365,11 @@ fn build_v1_router() -> Router<ApiServerState> {
   let (routes, _) = OpenApiRouter::new()
     .routes(routes!(get_profiles, create_profile))
     .routes(routes!(get_profile, update_profile, delete_profile))
-    .routes(routes!(get_profile_fingerprint_api))
+    .routes(routes!(
+      get_profile_fingerprint_api,
+      update_profile_fingerprint_api
+    ))
+    .routes(routes!(get_mac_skus))
     .routes(routes!(run_profile))
     .routes(routes!(run_profile_remote))
     // One `routes!` per PATH, not per handler: the GET and the DELETE share
@@ -1842,11 +1930,180 @@ async fn get_profile_fingerprint_api(
     .into_iter()
     .find(|p| p.id.to_string() == id)
     .ok_or((StatusCode::NOT_FOUND, "profile not found".to_string()))?;
+  let wayfern = profile.wayfern_config.as_ref();
   crate::wayfern_manager::WayfernManager::instance()
     .profile_fingerprint(&profile)
     .await
-    .map(|fingerprint| Json(ApiProfileFingerprintResponse { fingerprint }))
+    .map(|fingerprint| {
+      Json(ApiProfileFingerprintResponse {
+        fingerprint,
+        spoofing_mode: wayfern
+          .and_then(|c| c.effective_spoofing_mode())
+          .map(|m| m.as_str().to_string()),
+        hardware_sku: wayfern.and_then(|c| c.effective_hardware_sku()),
+        canvas_noise: wayfern.and_then(|c| c.effective_canvas_noise()),
+      })
+    })
     .map_err(manager_error_response)
+}
+
+/// Update a profile's fingerprint spoofing mode, official Mac SKU, Canvas noise
+/// flag, or raw Wayfern fingerprint settings.
+///
+/// - `spoofing_mode`: `"pure"` (native hardware, omits GPU/memory/screen/font
+///   spoofing switches) or `"multi_account"` (authentic Apple Silicon Mac SKU +
+///   Retina workspace + Apple MobileAsset optional font subset).
+/// - `hardware_sku`: one of the 46 ids returned by `GET /v1/mac-skus`, or
+///   `"random"` to re-roll a different official SKU.
+/// - `canvas_noise`: defaults to `false`. Enabling adds per-profile pixel noise
+///   that triggers Pixelscan Masking detected and CreepJS `2% rgba noise`.
+/// - Refused with 409 if the profile is currently running.
+#[utoipa::path(
+  put,
+  path = "/v1/profiles/{id}/fingerprint",
+  params(
+    ("id" = String, Path, description = "Profile ID")
+  ),
+  request_body = UpdateProfileFingerprintRequest,
+  responses(
+    (status = 200, description = "Fingerprint settings updated", body = ApiProfileFingerprintResponse),
+    (status = 400, description = "Invalid spoofing_mode, hardware_sku, webrtc_mode, or fingerprint JSON"),
+    (status = 401, description = "Unauthorized"),
+    (status = 402, description = "Requested OS requires Pro"),
+    (status = 404, description = "Profile not found"),
+    (status = 409, description = "Profile is currently running"),
+    (status = 500, description = "Internal server error")
+  ),
+  security(
+    ("bearer_auth" = [])
+  ),
+  tag = "profiles"
+)]
+async fn update_profile_fingerprint_api(
+  Path(id): Path<String>,
+  State(state): State<ApiServerState>,
+  Json(request): Json<UpdateProfileFingerprintRequest>,
+) -> Result<Json<ApiProfileFingerprintResponse>, (StatusCode, String)> {
+  let profile_manager = ProfileManager::instance();
+  let profile = profile_manager
+    .list_profiles()
+    .map_err(manager_error_response)?
+    .into_iter()
+    .find(|p| p.id.to_string() == id)
+    .ok_or((StatusCode::NOT_FOUND, "profile not found".to_string()))?;
+
+  if profile.browser != "wayfern" {
+    return Err((
+      StatusCode::BAD_REQUEST,
+      "Fingerprint updates are only supported for Wayfern profiles".to_string(),
+    ));
+  }
+
+  let parsed_mode = match request.spoofing_mode.as_deref() {
+    Some(raw) => Some(crate::engine::SpoofingMode::parse(raw).ok_or_else(|| {
+      (
+        StatusCode::BAD_REQUEST,
+        crate::backend_error("SPOOFING_MODE_INVALID"),
+      )
+    })?),
+    None => None,
+  };
+  if let Some(sku) = request
+    .hardware_sku
+    .as_deref()
+    .map(str::trim)
+    .filter(|s| !s.is_empty() && !s.eq_ignore_ascii_case("random"))
+  {
+    if crate::mac_sku::find_mac_sku(sku).is_none() {
+      return Err((
+        StatusCode::BAD_REQUEST,
+        crate::backend_error("INVALID_MAC_SKU"),
+      ));
+    }
+  }
+  let parsed_webrtc = match request.webrtc_mode.as_deref() {
+    Some(mode) => Some(
+      crate::wayfern_manager::WebRtcMode::parse(mode)
+        .ok_or_else(|| {
+          (
+            StatusCode::BAD_REQUEST,
+            crate::backend_error("WEBRTC_MODE_INVALID"),
+          )
+        })?
+        .switch_value()
+        .to_string(),
+    ),
+    None => None,
+  };
+  if let Some(ref raw_fp) = request.fingerprint {
+    if serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(raw_fp).is_err() {
+      return Err((
+        StatusCode::BAD_REQUEST,
+        "Invalid fingerprint JSON object".to_string(),
+      ));
+    }
+  }
+
+  let mut config = profile.wayfern_config.clone().unwrap_or_default();
+  if let Some(fp) = request.fingerprint {
+    config.fingerprint = Some(fp);
+  }
+  if let Some(os) = request.os {
+    config.os = Some(os);
+  }
+  if let Some(mode) = parsed_mode {
+    config.spoofing_mode = Some(mode);
+  }
+  if let Some(sku) = request.hardware_sku {
+    config.hardware_sku = Some(sku);
+  }
+  if let Some(noise) = request.canvas_noise {
+    config.canvas_noise = Some(noise);
+  }
+  if let Some(mode) = parsed_webrtc {
+    config.webrtc_mode = Some(mode);
+    config.block_webrtc = None;
+  }
+  if let Some(restore) = request.restore_session {
+    config.restore_session = Some(restore);
+  }
+  if let Some(randomize) = request.randomize_fingerprint_on_launch {
+    config.randomize_fingerprint_on_launch = Some(randomize);
+  }
+
+  profile_manager
+    .update_wayfern_config(state.app_handle.clone(), &id, config)
+    .await
+    .map_err(|e| {
+      let msg = e.to_string();
+      if msg.contains("PROFILE_RUNNING") {
+        (StatusCode::CONFLICT, msg)
+      } else {
+        manager_error_response(msg)
+      }
+    })?;
+
+  get_profile_fingerprint_api(Path(id)).await
+}
+
+/// List all 46 authentic Apple Silicon Mac official SKU profiles supported by
+/// macOS multi-account spoofing mode.
+#[utoipa::path(
+  get,
+  path = "/v1/mac-skus",
+  responses(
+    (status = 200, description = "Official Apple Silicon Mac SKU catalog", body = ApiMacSkusResponse),
+    (status = 401, description = "Unauthorized")
+  ),
+  security(
+    ("bearer_auth" = [])
+  ),
+  tag = "profiles"
+)]
+async fn get_mac_skus() -> Json<ApiMacSkusResponse> {
+  let skus = crate::mac_sku::list_mac_skus();
+  let total = skus.len();
+  Json(ApiMacSkusResponse { skus, total })
 }
 
 /// Create a profile.
@@ -1862,6 +2119,13 @@ async fn get_profile_fingerprint_api(
 ///   `"linux"`, `"android"`, `"ios"`). Omit it to match the host. Any other
 ///   OS is cross-OS spoofing and needs an active Pro plan; 402 otherwise.
 ///   A `wayfern_config` that fails to parse is a 400, never a silent default.
+/// - `wayfern_config.spoofing_mode` picks the profile spoofing tier: `"pure"`
+///   (native hardware, no GPU/memory/screen/font spoofing) or `"multi_account"`
+///   (authentic Mac SKU + Retina workspace + Apple MobileAsset optional font
+///   subset; default follows app settings). Optional `wayfern_config.hardware_sku`
+///   pins a specific official Mac SKU id from `GET /v1/mac-skus`, and optional
+///   `wayfern_config.canvas_noise` (defaults to `false`) toggles Canvas readback
+///   noise.
 /// - `wayfern_config.launch_args` accepts up to 64 `--name` or
 ///   `--name=value` strings on plans with browser automation (402 otherwise).
 ///   Each string is one argument. Only supported switches are accepted (for
@@ -2128,6 +2392,28 @@ async fn update_profile(
     crate::profile::manager::checked_start_urls(start_urls.clone())
       .map_err(manager_error_response)?;
   }
+  let parsed_spoofing_mode = match request.spoofing_mode.as_deref() {
+    Some(raw) => Some(crate::engine::SpoofingMode::parse(raw).ok_or_else(|| {
+      (
+        StatusCode::BAD_REQUEST,
+        crate::backend_error("SPOOFING_MODE_INVALID"),
+      )
+    })?),
+    None => None,
+  };
+  if let Some(sku) = request
+    .hardware_sku
+    .as_deref()
+    .map(str::trim)
+    .filter(|s| !s.is_empty() && !s.eq_ignore_ascii_case("random"))
+  {
+    if crate::mac_sku::find_mac_sku(sku).is_none() {
+      return Err((
+        StatusCode::BAD_REQUEST,
+        crate::backend_error("INVALID_MAC_SKU"),
+      ));
+    }
+  }
 
   // Update profile fields
   if let Some(new_name) = request.name {
@@ -2265,6 +2551,43 @@ async fn update_profile(
     let status_id = Some(status_id).filter(|id| !id.is_empty());
     if let Err(e) = profile_manager.set_profiles_status(std::slice::from_ref(&id), status_id) {
       return Err(manager_error_response(e));
+    }
+  }
+
+  if parsed_spoofing_mode.is_some()
+    || request.hardware_sku.is_some()
+    || request.canvas_noise.is_some()
+  {
+    let current = profile_manager
+      .list_profiles()
+      .map_err(manager_error_response)?
+      .into_iter()
+      .find(|p| p.id.to_string() == id)
+      .ok_or_else(|| {
+        (
+          StatusCode::NOT_FOUND,
+          format!("Profile with ID '{id}' not found"),
+        )
+      })?;
+    let mut config = current.wayfern_config.unwrap_or_default();
+    if let Some(mode) = parsed_spoofing_mode {
+      config.spoofing_mode = Some(mode);
+    }
+    if let Some(sku) = request.hardware_sku {
+      config.hardware_sku = Some(sku);
+    }
+    if let Some(noise) = request.canvas_noise {
+      config.canvas_noise = Some(noise);
+    }
+    if let Err(e) = profile_manager
+      .update_wayfern_config(state.app_handle.clone(), &id, config)
+      .await
+    {
+      let msg = e.to_string();
+      if msg.contains("PROFILE_RUNNING") {
+        return Err((StatusCode::CONFLICT, msg));
+      }
+      return Err(manager_error_response(msg));
     }
   }
 
@@ -6853,6 +7176,15 @@ mod tests {
     for status in ["200", "404"] {
       assert!(get["responses"][status].is_object(), "{status} documented");
     }
+    let put = &spec["paths"]["/v1/profiles/{id}/fingerprint"]["put"];
+    for status in ["200", "400", "404", "409"] {
+      assert!(
+        put["responses"][status].is_object(),
+        "PUT fingerprint {status} documented"
+      );
+    }
+    let skus = &spec["paths"]["/v1/mac-skus"]["get"];
+    assert!(skus["responses"]["200"].is_object());
     let fingerprint =
       &spec["components"]["schemas"]["ApiProfileFingerprintResponse"]["properties"]["fingerprint"];
     assert_eq!(
@@ -6861,6 +7193,30 @@ mod tests {
       "the device is a JSON-encoded string, or null when there is none to show"
     );
     assert!(schema_required(&spec, "ApiProfileFingerprintResponse").is_empty());
+    assert!(schema_required(&spec, "UpdateProfileFingerprintRequest").is_empty());
+    for field in ["spoofing_mode", "hardware_sku", "canvas_noise"] {
+      assert!(
+        spec["components"]["schemas"]["ApiProfile"]["properties"][field].is_object(),
+        "ApiProfile.{field} documented"
+      );
+      assert!(
+        !schema_required(&spec, "ApiProfile")
+          .iter()
+          .any(|f| f == field),
+        "ApiProfile.{field} must be optional"
+      );
+      assert!(
+        !schema_required(&spec, "UpdateProfileRequest")
+          .iter()
+          .any(|f| f == field),
+        "UpdateProfileRequest.{field} must be optional"
+      );
+      assert!(
+        spec["components"]["schemas"]["UpdateProfileFingerprintRequest"]["properties"][field]
+          .is_object(),
+        "UpdateProfileFingerprintRequest.{field} documented"
+      );
+    }
   }
 
   #[test]

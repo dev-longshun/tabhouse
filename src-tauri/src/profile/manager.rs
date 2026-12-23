@@ -343,6 +343,19 @@ impl ProfileManager {
 
     if let Some(config) = wayfern_config.as_mut() {
       config.launch_args = config.checked_launch_args().await?;
+      if let Some(sku) = config
+        .hardware_sku
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty() && !s.eq_ignore_ascii_case("random"))
+      {
+        if crate::mac_sku::find_mac_sku(sku).is_none() {
+          return Err(crate::backend_error("INVALID_MAC_SKU").into());
+        }
+      }
+      if config.fingerprint.is_some() {
+        config.reconcile_spoofing_fields(&get_host_os(), version, None)?;
+      }
     }
 
     // Sync cloud proxy credentials if the profile uses a cloud or cloud-derived proxy
@@ -509,6 +522,19 @@ impl ProfileManager {
             } else {
               Some(generated.fingerprint)
             };
+            if let Some(obj) = config
+              .fingerprint
+              .as_deref()
+              .and_then(crate::wayfern_manager::WayfernManager::fingerprint_object)
+            {
+              config.spoofing_mode =
+                crate::engine::device_spoofing_mode(&obj).or(config.spoofing_mode);
+              config.hardware_sku = obj
+                .get("hardwareSku")
+                .and_then(serde_json::Value::as_str)
+                .map(str::to_string);
+              config.canvas_noise = obj.get("canvasNoise").and_then(serde_json::Value::as_bool);
+            }
             geolocation_applied = generated.geolocation_applied;
             fingerprint_source = "generated";
           }
@@ -1912,7 +1938,14 @@ impl ProfileManager {
       return Err(crate::backend_error("PROFILE_RUNNING").into());
     }
 
-    let config = merge_submitted_wayfern_config(profile.wayfern_config.as_ref(), config);
+    let mut config = merge_submitted_wayfern_config(profile.wayfern_config.as_ref(), config);
+    config
+      .reconcile_spoofing_fields(
+        &profile.native_os(),
+        &profile.version,
+        profile.wayfern_config.as_ref(),
+      )
+      .map_err(|e| -> Box<dyn std::error::Error + Send + Sync> { e.into() })?;
 
     let stored = profile.wayfern_config.as_ref();
     let fingerprint_changed = config.fingerprint.is_some()

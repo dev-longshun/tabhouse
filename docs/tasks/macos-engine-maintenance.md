@@ -1,6 +1,6 @@
 # 任务档案：Tabhouse 自维护 Mac 内核首版
 
-更新：2026-12-23 13:16。#230、#231、#235、#335、#343、#344、#363、#364、#367 均已完成；#368 已完成 #231 新版 Canvas 扰动在隔离 `donut-proxy` + IPFoxy LA 住宅出口下的完整 A/B 实测（定位 Turnstile 600010 已消除但 Pixelscan `Masking detected` / CreepJS `2% rgba noise` 仍由像素读回破坏已知像素不变量触发，明确列为默认关闭的高风险可选项），设计并落地「不删必带系统字体的 Apple MobileAsset 可选字体子集（6 组 66 族）+ SKU Retina 屏幕/工作区联动（`screen` 与 CSS `matchMedia` 同源）」，完成 Audio/MediaDevices/ClientRects 风险评估，导出新补丁 `patches/159-stage368-multi-profile-r1`（707 文件，fuzz-0 重放通过）并构建独立发布态候选 `artifacts/engine-159-stage368-r1`（未覆盖已公证的 `artifacts/engine-159-release-r1`），4 档多配置本地/重启与 3 档外部全站（Turnstile 双模式 / Pixelscan / Iphey / BrowserScan / CreepJS / 抖音 / B站）全部 0 失败通过。生产配置、真实 Profile、seed、Cookie 未改；未推送或打标签发布。
+更新：2026-12-23 14:17。#230、#231、#235、#335、#343、#344、#363、#364、#367、#368 均已完成；#369 已完成「配置级伪装模式分级」全栈产品化（`SpoofingMode::{Pure, MultiAccount}` + 官方 46 档 Mac SKU 查看/自选/重新抽签 + 带风险警示默认关闭的 `canvasNoise` 高级开关，接入宿主后端、设置/新建/编辑配置 UI、11 种语言文案、本地 REST API / OpenAPI、MCP 工具与批量编辑，且完整保护旧配置不静默改写），并基于 `patches/159-stage368-multi-profile-r1`（707 文件，SHA256 `edb090ef...`）完成 Developer ID 签名与 Apple 公证（Submission ID `2c3f7e4e-ce8c-4ebc-b00d-7fba70841696`，`spctl` `Notarized Developer ID`），产出独立公证发布态候选 `artifacts/engine-159-release-r2`（`manifest_sha256` `e4368af2...`，未覆写 `engine-159-release-r1`）并完成隔离宿主受管安装（`require_notarized=true`）与全套回归。生产配置、真实 Profile、seed、Cookie 未改；未推送或打标签发布。
 
 ## #231 最终候选与交接（2026-12-16 00:40）
 
@@ -1006,3 +1006,62 @@ bash /Volumes/TabhouseBuild/tabhouse-engine/scripts/run-recorded.sh final-rust-u
 - 候选产物 `artifacts/engine-159-stage368-r1` 为本地 ad-hoc 签名候选（`spctl_ok=False`），已公证的 `artifacts/engine-159-release-r1` 未被覆写；#369 接入配置级伪装模式分级 UI/API 后，应基于最终补丁统一执行 Developer ID 签名与 Apple 公证。
 - 配置级模式分级已具备完整底层开关边界：「高风控纯净模式」仅不传 `--fingerprint-gpu`/`--fingerprint-device-memory`/`--fingerprint-screen-*`/`--fingerprint-font-subset` 并传 `--disable-spoofing=canvas`（与旧配置兼容路径一致）；「同平台多号伪装模式」启用完整 SKU + 屏幕工作区 + 可选字体子集（默认仍关 `canvasNoise`）；`canvasNoise` 仅作为带明确风险警示的高级可选项暴露。
 - 本阶段未碰生产真实 Profile/seed/Cookie，未推送或打标签发布。
+
+## #369 配置级伪装模式分级产品化、正式公证与全套回归（2026-12-23）
+
+### 1. 配置级伪装模式分级数据模型与后端联动
+
+- **`src-tauri/src/engine.rs` & `src-tauri/src/mac_sku.rs`**：
+  - 新增 `SpoofingMode` 枚举（`pure` 高风控纯净模式 / `multi_account` 同平台多号伪装模式，默认推荐 `multi_account`）与 `MacSkuInfo` 序列化视图、`list_mac_skus()`、`select_mac_sku_excluding()`、`apply_sku_to_device()`、`clear_sku_from_device()`；
+  - `launch_switches_with_mode` 在 `pure` 模式下绝不发射 `--fingerprint-gpu` / `--fingerprint-device-memory` / `--fingerprint-screen-*` / `--fingerprint-font-subset`，并在同平台启动时将 `--fingerprint-hardware-concurrency` 锁定为本机真实逻辑核数（`host_cpu_cores()`），避免 Chromium 内核在带 `--fingerprint` 时回落 `((seed % 13) + 4) * 2` 伪造核数；`canvasNoise` 默认关闭（传 `--disable-spoofing=canvas`）且仍支持显式开启；
+  - `generate_device_with_options` 与 `apply_spoofing_settings_to_device` 支持按模式生成/切换、指定 46 档官方 SKU 或 `"random"` 重新抽签（保留 `timezone` / `language` / `languages` / 坐标与 `canvasNoise`），非法模式/SKU 返回结构化错误码 `SPOOFING_MODE_INVALID` / `INVALID_MAC_SKU`；
+  - **向后兼容**：旧版配置未写入 `spoofing_mode` 时，`WayfernConfig::reconcile_spoofing_fields` 在用户未主动修改伪装设置的情况下绝不改写其原有 `fingerprint` JSON，保护已登录配置指纹稳定。
+- **`src-tauri/src/wayfern_manager.rs` / `src-tauri/src/settings_manager.rs` / `src-tauri/src/profile/{manager,patch}.rs`**：
+  - `WayfernConfig` 新增可选字段 `spoofing_mode`、`hardware_sku`、`canvas_noise`，并同步进创建、更新与批量编辑（`ProfilePatch`）；
+  - `AppSettings` 新增 `default_spoofing_mode`（默认 `"multi_account"`，反序列化与保存时自动归一化），作为新建配置的默认模式；
+  - 新增只读 Tauri 命令 `list_mac_skus` 与 `preview_mac_sku_device`，同步登记至 `src-tauri/src/lib.rs` 与 `e2e/coverage-map.mjs`（两命令均为只读，不改动团队数据，故不在 `team_roles.rs::TEAM_DATA_COMMANDS` 中）。
+
+### 2. 本地 REST API / OpenAPI、MCP 工具与多语言 UI
+
+- **REST API & OpenAPI（`src-tauri/src/api_server.rs`）**：
+  - `ApiProfile` 与 `ApiProfileFingerprintResponse` 新增可选字段 `spoofing_mode`、`hardware_sku`、`canvas_noise`；
+  - `POST /v1/profiles`（`wayfern_config`）与 `PUT /v1/profiles/{id}` 均支持 `spoofing_mode` / `hardware_sku` / `canvas_noise`；
+  - 新增 `PUT /v1/profiles/{id}/fingerprint`（`UpdateProfileFingerprintRequest`，支持切换模式、指定/随机重抽 SKU、开关 `canvas_noise`，运行中返回 409、非法参数返回 400）与 `GET /v1/mac-skus`（`ApiMacSkusResponse`，返回 46 档官方 SKU），全部同步登记 `ApiDoc` 并扩充 `openapi_documents_the_profile_fingerprint` 回归单测。
+- **MCP 工具（`src-tauri/src/mcp_server.rs` & `src-tauri/src/mcp_toolsets.rs`）**：
+  - 新增只读工具 `list_mac_skus`（归入 `fingerprint` 工具集，工具总数契约更新为 137）；
+  - 扩展 `create_profile`、`get_profile_fingerprint`、`update_profile_fingerprint`、`bulk_update_profiles` 以完整支持 `spoofing_mode`、`hardware_sku`（含 `"random"`）与 `canvas_noise`。
+- **界面与 11 语言文案（`src/components/{settings-dialog,create-profile-dialog,wayfern-config-form}.tsx`、`src/types.ts`、`src/lib/backend-errors.ts`、`src/i18n/locales/*.json`）**：
+  - **设置页（Launches）**：新增「新建配置默认伪装模式」卡片（多号伪装推荐 vs 高风控纯净模式），自动保存；
+  - **新建配置弹窗**：主界面直接展示紧凑「配置伪装模式」切换器，多号模式下在 macOS 支持自动抽签或自选 46 档官方 Mac SKU；
+  - **编辑/指纹详情表单**（`WayfernConfigForm`，复用于 `ProfileInfoDialog` 与 `WayfernConfigDialog`）：顶部提供伪装模式切换、旧版配置直通提示、46 档官方 Mac SKU 下拉自选与「重新抽签 SKU」按钮及当前机型/硬件/Retina 工作区/可选字体掩码摘要；Canvas 噪声区域升级为默认关闭 + 明确的高风险警示（说明虽过 Turnstile 但仍会触发 Pixelscan Masking detected 与 CreepJS `2% rgba noise`）；
+  - 全部 11 种语言（`de`/`en`/`es`/`fr`/`ja`/`ko`/`pt`/`ru`/`tr`/`vi`/`zh`）同步补齐 24 条新键与 2 条错误码文案，`test:i18n-parity` 与 `test:backend-errors` 全通过。
+
+### 3. 正式 Developer ID 签名、Apple 公证与独立候选 `artifacts/engine-159-release-r2`
+
+- 本阶段内核无需额外源码改动，直接基于 `patches/159-stage368-multi-profile-r1`（707 文件，SHA256 `edb090efd7d55467fedec48d54f4827eda0645f1e95cfa5e9091a9bdd3490c87`）已编译的 `out/TabhouseRelease/Chromium.app` 执行正式签名与公证：
+  - `scripts/sign-engine-release.py`（日志 `logs/20261223-134950-engine369-release-sign-notarize.ievuex`，exit 0）：Developer ID + Hardened Runtime 签名全部 Mach-O 与子 Bundle，Apple 公证返回 **`Accepted`**（Submission ID `2c3f7e4e-ce8c-4ebc-b00d-7fba70841696`，日志 `evidence/notary-log-2c3f7e4e-ce8c-4ebc-b00d-7fba70841696.json`），`stapler staple/validate` 通过，`spctl --assess --type execute` 返回 `accepted / source=Notarized Developer ID`，`--version` 预检返回 `Chromium 159.0.8154.59`。
+  - `scripts/record-release-artifact.py`（`logs/20261223-135554-engine369-release-artifact.wmH3In`，exit 0）→ `evidence/engine369-release-artifact.json`：`files=489`、`symlinks=5`、`bytes=600338614`、`executable_sha256=bb4c992d6aa594294befb329ae283d42a7c0272580bfcb0a850e15111b3fd95e`、`spctl_ok=True`。
+  - `scripts/package-release-candidate.py`（`logs/20261223-135610-engine369-release-package.PKFmjh`，exit 0）→ 独立公证候选 **`artifacts/engine-159-release-r2`**（保留 `engine-159-release-r1` 未动）：`engine-manifest.json` SHA256 `e4368af29111f0e57b1d1fa4d47febb7e3dfadc65ebb2c075c13a2a1e542878c`，Ed25519 签名通过 `src-tauri/engine-release.pub` 校验，`codesign=ok`、`spctl_ok=True`。
+  - `src-tauri/tests/engine_lifecycle_candidate.rs` 更新为严格校验 `engine-159-release-r2`（`require_notarized = true`）。
+
+### 4. 全套回归验证台账（#369，原始退出码）
+
+| 验证项 | 原始退出码 | 证据 / 说明 |
+| --- | --- | --- |
+| `TABHOUSE_STAGE235_CANDIDATE=.../artifacts/engine-159-release-r2 cargo test --test engine_lifecycle_candidate` | 0 | 5/5 passed（`require_notarized=true`、`notarized=true`、`files=489`、`symlinks=5`、`manifest_sha256=e4368af2...`） |
+| `stage368-multi-profile-verify.py --label stage369-release-r2-final`（公证 `engine-159-release-r2`） | 0 | `logs/20261223-135838-engine369-release-r2-stage368-verify.T6YO01` / `evidence/stage369-release-r2-final/summary.json`：`failures=[]`，本地 6 组 + 2 组重启 + 外部 3 档（Turnstile 2/2 PASS、Pixelscan No masking detected、Iphey 100/Trustworthy、BrowserScan 100%、CreepJS 3 个不同 FP ID 且 0 rgba noise）+ 抖音/B站全绿（`open -n -g -j` 后台隐藏零弹窗） |
+| 隔离宿主 #369 模式分级端到端验证 `stage369-mode-verify.py` | 0 | `logs/20261223-141116-engine369-mode-verify.64XDZP`：验证 OpenAPI、`/v1/mac-skus` 46 档、Pure 模式原生直通（10 核/16GB/Apple M5）、Multi-Account 指定 `mbp14-m4pro-14c-24g`（14 核/16GB/Apple M4 Pro/1512×982）、模式切换与随机抽签、非法参数 400、测试后隔离宿主 0 Profile |
+| `stage367-sku-verify.py --test-root test-runs/engine230-q6AnYm` | 0 | `logs/20261223-141140-engine369-stage367-sku-verify.WvLENZ`（公证 `engine-159-release-r2` + 新宿主全过） |
+| `stage235-boundaries.py` | 0 | `logs/20261223-141215-engine369-stage235-boundaries.R43KDc` |
+| `engine231-runtime-audit.py --label release369` | 0 | `logs/20261223-141225-engine369-engine231-runtime.qhuK65` |
+| `engine231-identity-audit.py --headless` | 0 | `logs/20261223-141319-engine369-engine231-identity.VcibyS` |
+| `engine231-noise-runner.py`（首轮 / 复跑 1 / 复跑 2 / 复跑 3） | 2 / 2 / 2 / 2 | `logs/20261223-141334-*`、`141415-*`、`141449-*`、`141517-*`：**零语义失败**，全部仅 1–2 项 0.08–0.96ms 的 `perfRead`/`perfUrl` 微基准波动（在 5% 抖动阈值边沿） |
+| `pnpm format && pnpm lint && pnpm check-unused-commands && pnpm build` | 0 | biome / tsrs / clippy `-D warnings` / donut-sync clippy / typos / `test_no_unused_tauri_commands` / Vite 构建全通过 |
+| 前端与脚本全部 27 项单元测试（含 `test:i18n-parity`、`test:backend-errors`） | 0 | 27/27 套件全通过 |
+| `cargo test --test donut_proxy_integration && cargo test --test vpn_integration` + `donut-sync` | 0 | 25 + 15 + 110 全通过 |
+| 隔离 HOME 全量 `cargo test --lib`（去代理环境） | 101 | 2076 passed / 1 failed（既有 TUN 环境 `dialer::tests::a_real_unreachable_first_address_does_not_use_the_whole_limit`）/ 6 ignored |
+
+### 交接边界与发布门控
+
+- 本次未改动生产真实 Profile / seed / Cookie，隔离宿主验证结束后已归零并退出测试实例；
+- 本次仅做本地提交，未推送远端、未打 `v*` 标签或触发发布流水线，等待用户验收 UI/交互效果与公证候选后再决定发布时机。

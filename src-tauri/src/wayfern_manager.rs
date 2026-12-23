@@ -97,6 +97,21 @@ pub struct WayfernConfig {
   /// piece of device state an identity-backed profile persists.
   #[serde(default)]
   pub location: Option<String>,
+  /// Profile-level fingerprint spoofing tier: `"pure"` (high-risk native
+  /// hardware mode) or `"multi_account"` (authentic Mac SKU, Retina workspace,
+  /// and Apple MobileAsset optional font subset). `None` on legacy profiles
+  /// keeps their stored fingerprint behavior untouched.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub spoofing_mode: Option<crate::engine::SpoofingMode>,
+  /// Optional official Apple Silicon Mac SKU identifier (from `mac_sku::MAC_SILICON_SKUS`)
+  /// pinned when creating or updating a macOS `multi_account` profile.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub hardware_sku: Option<String>,
+  /// Advanced opt-in Canvas readback noise toggle (defaults to `false`).
+  /// Kept optional so legacy profiles without this field retain their original
+  /// `fingerprint.canvasNoise` behavior.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub canvas_noise: Option<bool>,
 }
 
 /// A claimed screen in CSS pixels.
@@ -127,6 +142,161 @@ fn add_screen(params: &mut serde_json::Value, screen: Option<ScreenSize>, os: &s
 }
 
 impl WayfernConfig {
+  /// Effective spoofing mode for reporting in UI, REST API, and MCP.
+  pub fn effective_spoofing_mode(&self) -> Option<crate::engine::SpoofingMode> {
+    if let Some(mode) = self.spoofing_mode {
+      return Some(mode);
+    }
+    self
+      .fingerprint
+      .as_deref()
+      .and_then(WayfernManager::fingerprint_object)
+      .map(|obj| crate::engine::effective_device_spoofing_mode(&obj))
+  }
+
+  /// Active official Mac SKU id reported by this profile (none in `pure` mode).
+  pub fn effective_hardware_sku(&self) -> Option<String> {
+    if self.effective_spoofing_mode() == Some(crate::engine::SpoofingMode::Pure) {
+      return None;
+    }
+    self
+      .fingerprint
+      .as_deref()
+      .and_then(WayfernManager::fingerprint_object)
+      .and_then(|obj| {
+        obj
+          .get("hardwareSku")
+          .and_then(serde_json::Value::as_str)
+          .map(str::trim)
+          .filter(|s| !s.is_empty())
+          .map(str::to_string)
+      })
+      .or_else(|| {
+        self
+          .hardware_sku
+          .as_deref()
+          .map(str::trim)
+          .filter(|s| !s.is_empty() && !s.eq_ignore_ascii_case("random"))
+          .map(str::to_string)
+      })
+  }
+
+  /// Effective Canvas noise flag for reporting in UI, REST API, and MCP.
+  pub fn effective_canvas_noise(&self) -> Option<bool> {
+    if let Some(noise) = self.canvas_noise {
+      return Some(noise);
+    }
+    self
+      .fingerprint
+      .as_deref()
+      .and_then(WayfernManager::fingerprint_object)
+      .map(|obj| crate::engine::canvas_noise(&obj))
+  }
+
+  /// Synchronizes `spoofing_mode`, `hardware_sku`, and `canvas_noise` with
+  /// `fingerprint` JSON when any of those fields changed or were set.
+  ///
+  /// When a legacy profile has none of these top-level fields set and none
+  /// changed, its stored `fingerprint` JSON is left completely untouched.
+  pub fn reconcile_spoofing_fields(
+    &mut self,
+    fallback_os: &str,
+    version: &str,
+    previous: Option<&WayfernConfig>,
+  ) -> Result<(), String> {
+    let os = self.os.as_deref().unwrap_or(fallback_os);
+    if let Some(ref sku) = self.hardware_sku {
+      let trimmed = sku.trim();
+      if !trimmed.is_empty()
+        && !trimmed.eq_ignore_ascii_case("random")
+        && crate::mac_sku::find_mac_sku(trimmed).is_none()
+      {
+        return Err(crate::backend_error("INVALID_MAC_SKU"));
+      }
+    }
+
+    let prev_mode = previous.and_then(|p| p.spoofing_mode);
+    let prev_sku = previous.and_then(|p| p.hardware_sku.as_deref());
+    let prev_noise = previous.and_then(|p| p.canvas_noise);
+    let prev_fp = previous.and_then(|p| p.fingerprint.as_deref());
+
+    let mode_changed = self.spoofing_mode != prev_mode;
+    let sku_changed = self.hardware_sku.as_deref() != prev_sku;
+    let noise_changed = self.canvas_noise != prev_noise;
+    let fp_changed = self.fingerprint.as_deref() != prev_fp;
+
+    if !mode_changed && !sku_changed && !noise_changed && !fp_changed {
+      return Ok(());
+    }
+
+    if let Some(raw_fp) = self.fingerprint.as_deref() {
+      if let Some(mut obj) = WayfernManager::fingerprint_object(raw_fp) {
+        // Keep top-level fields aligned with edits made directly inside `fingerprint` JSON.
+        if fp_changed && !mode_changed {
+          if let Some(fp_mode) = crate::engine::device_spoofing_mode(&obj) {
+            self.spoofing_mode = Some(fp_mode);
+          }
+        }
+        if fp_changed && !noise_changed {
+          if let Some(fp_noise) = obj.get("canvasNoise").and_then(serde_json::Value::as_bool) {
+            self.canvas_noise = Some(fp_noise);
+          }
+        }
+        if fp_changed && !sku_changed {
+          self.hardware_sku = obj
+            .get("hardwareSku")
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_string);
+        }
+
+        if mode_changed || sku_changed || noise_changed {
+          let prev_sku_in_fp = previous
+            .and_then(|p| p.fingerprint.as_deref())
+            .and_then(WayfernManager::fingerprint_object)
+            .and_then(|o| {
+              o.get("hardwareSku")
+                .and_then(serde_json::Value::as_str)
+                .map(str::to_string)
+            });
+          crate::engine::apply_spoofing_settings_to_device(
+            &mut obj,
+            os,
+            version,
+            if mode_changed {
+              self.spoofing_mode
+            } else {
+              None
+            },
+            if sku_changed {
+              self.hardware_sku.as_deref()
+            } else {
+              None
+            },
+            prev_sku_in_fp.as_deref(),
+            if noise_changed {
+              self.canvas_noise
+            } else {
+              None
+            },
+          )?;
+          self.fingerprint = serde_json::to_string(&obj).ok();
+          self.spoofing_mode = crate::engine::device_spoofing_mode(&obj).or(self.spoofing_mode);
+          self.hardware_sku = obj
+            .get("hardwareSku")
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_string);
+          self.canvas_noise = obj.get("canvasNoise").and_then(serde_json::Value::as_bool);
+        } else if self.spoofing_mode == Some(crate::engine::SpoofingMode::Pure) {
+          self.hardware_sku = None;
+        }
+      }
+    } else if self.spoofing_mode == Some(crate::engine::SpoofingMode::Pure) {
+      self.hardware_sku = None;
+    }
+
+    Ok(())
+  }
+
   pub async fn checked_launch_args(&self) -> Result<Vec<String>, String> {
     let has_args = self.launch_args.iter().any(|arg| !arg.trim().is_empty());
     let allowed = !has_args
@@ -2999,7 +3169,25 @@ impl WayfernManager {
 
     transport.shutdown().await;
 
-    let mut fingerprint = crate::engine::generate_device(os, &profile.version);
+    let mode = config.spoofing_mode.unwrap_or_else(|| {
+      crate::settings_manager::SettingsManager::instance().default_spoofing_mode()
+    });
+    let requested_sku = config
+      .hardware_sku
+      .as_deref()
+      .map(str::trim)
+      .filter(|s| !s.is_empty() && !s.eq_ignore_ascii_case("random"));
+    let canvas_noise = config.canvas_noise.unwrap_or(false);
+    let seed: u32 = rand::random::<u32>().max(1);
+    let mut fingerprint = crate::engine::generate_device_with_options(
+      os,
+      &profile.version,
+      seed,
+      mode,
+      requested_sku,
+      canvas_noise,
+    )
+    .map_err(|e| -> Box<dyn std::error::Error + Send + Sync> { e.into() })?;
     let geolocation_applied = match &exit_location {
       Some(geo) => {
         Self::write_geolocation(&mut fingerprint, geo);
@@ -3010,9 +3198,10 @@ impl WayfernManager {
     let fingerprint_json = serde_json::to_string(&fingerprint)
       .map_err(|e| format!("Failed to serialize fingerprint: {e}"))?;
     log::info!(
-      "Fingerprint generated profile={} os={os} engine={} geolocation={geolocation_applied}",
+      "Fingerprint generated profile={} os={os} engine={} mode={} geolocation={geolocation_applied}",
       profile.id,
-      crate::engine::ENGINE_NAME
+      crate::engine::ENGINE_NAME,
+      mode.as_str()
     );
 
     Ok(GeneratedFingerprint {
@@ -3601,9 +3790,10 @@ impl WayfernManager {
       .as_deref()
       .and_then(Self::fingerprint_object)
     {
-      args.extend(crate::engine::launch_switches(
+      args.extend(crate::engine::launch_switches_with_mode(
         &device,
         config.os.as_deref(),
+        config.spoofing_mode,
       ));
     }
     apply_launch_args(&mut args, &custom_launch_args);
