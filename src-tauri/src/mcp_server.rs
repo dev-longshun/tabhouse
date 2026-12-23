@@ -153,7 +153,7 @@ pub struct McpRequest {
 
 const PROTOCOL_VERSION: &str = "2025-11-25";
 
-const INITIALIZE_INSTRUCTIONS: &str = "Tabhouse MCP server: one dedicated browser profile per project, each with its own IP and fingerprint. Use tools/list to discover the tools. The person decides every change: before you create, change or delete a profile, proxy, fingerprint, extension or strategy, list exactly what you will change and wait until the person agrees; reading is always fine. Strategies (list_strategies, get_strategy) are the person's own notes on what a profile must reach and how to check it. To check a profile, open the sites its strategy names in that profile's own browser (run_profile, navigate) and read the result the site reports (get_page_content, screenshot); compare it with what the strategy says passes, and report each check as passed or failed with what the site showed. Do not judge a check yourself when a site can. When a page needs a person (a captcha, a sign-in), say so with request_human_help or ask_human instead of working around it. A person watches your work in Tabhouse: call get_human_updates when you start and between steps. A call refused with AGENT_PAUSED or PROFILE_HELD_BY_HUMAN means the person is in control; do not retry it until get_human_updates shows the pause or hold is gone.";
+const INITIALIZE_INSTRUCTIONS: &str = "Tabhouse MCP server: one dedicated browser profile per project, each with its own IP and fingerprint. Use tools/list to discover the tools. The person decides every change: before you create, change or delete a profile, proxy, fingerprint, extension or strategy, list exactly what you will change in your own conversation and wait until the person agrees; reading is always fine. Strategies (list_strategies, get_strategy) are the person's own notes on what a profile must reach and how to check it. To check a profile, open the sites its strategy names in that profile's own browser (run_profile, navigate) and read the result the site reports (get_page_content, screenshot); compare it with what the strategy says passes, and report each check as passed or failed with what the site showed. Do not judge a check yourself when a site can. When a page needs a person (a captcha, a sign-in), say so with request_human_help or ask_human instead of working around it. ask_human and request_human_help are only for a Tabhouse profile or page: they show up in the Tabhouse window, not in your own conversation, so ask anything else (your plan, approvals, code or config changes, which option to take in your task) in your own conversation. While you work with Tabhouse profiles, a person watches in Tabhouse: call get_human_updates when you start that work and between steps. A call refused with AGENT_PAUSED or PROFILE_HELD_BY_HUMAN means the person is in control; do not retry it until get_human_updates shows the pause or hold is gone.";
 
 /// Tools that send to Donut's servers. Tabhouse keeps no account there, so
 /// they are neither listed nor run.
@@ -7382,11 +7382,11 @@ impl McpServer {
       },
       McpTool {
         name: "ask_human".to_string(),
-        description: "Ask the person at this computer a question and wait for the answer. Use it when you are unsure what they want, need a value only they know (a code, an account choice), or before a step that cannot be undone. Offer choices when you can. Returns {status: \"answered\", answer}, or {status: \"pending\", request_id} when they have not answered within wait_seconds; then call wait_for_human.".to_string(),
+        description: "Ask the person at the Tabhouse window a question about a Tabhouse profile or page you are working in, and wait for the answer: which account or profile to use, a code only they have (sent to their phone or email), or whether to submit something on a page. Only for questions about a Tabhouse profile or page. The question shows up in the Tabhouse window, not in your own conversation, so ask anything else (your plan, approvals, code or config changes, which option to take in your task) in your own conversation instead. Offer choices when you can. Returns {status: \"answered\", answer}, or {status: \"pending\", request_id} when they have not answered within wait_seconds; then call wait_for_human.".to_string(),
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
-            "question": { "type": "string", "description": "One short, clear question" },
+            "question": { "type": "string", "description": "One short, clear question about a Tabhouse profile or page" },
             "choices": {
               "type": "array",
               "items": { "type": "string" },
@@ -7425,12 +7425,12 @@ impl McpServer {
       },
       McpTool {
         name: "get_human_updates".to_string(),
-        description: "Read what the person at this computer wants you to know: their notes to you, the profiles they have taken over, whether agents are paused, and outcomes of your earlier requests. Call it when you start, between steps of a long job, and whenever a tool is refused with AGENT_PAUSED or PROFILE_HELD_BY_HUMAN.".to_string(),
+        description: "Read what the person at the Tabhouse window wants you to know while you work with Tabhouse profiles: their notes to you, the profiles they have taken over, whether agents are paused, and outcomes of your earlier ask_human or request_human_help requests. Call it when you start working with Tabhouse profiles, between steps of a long browser job, and whenever a tool is refused with AGENT_PAUSED or PROFILE_HELD_BY_HUMAN. Work that does not use Tabhouse does not need it.".to_string(),
         input_schema: serde_json::json!({ "type": "object", "properties": {} }),
       },
       McpTool {
         name: "report_progress".to_string(),
-        description: "Tell the person what you are doing, in one short sentence, with done and total counts for a job over many items. It is shown next to your name in Donut. Call it when you start a job and every few items.".to_string(),
+        description: "Tell the person what you are doing, in one short sentence, with done and total counts for a job over many items. It is shown next to your name in Tabhouse. Call it when you start a job and every few items.".to_string(),
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
