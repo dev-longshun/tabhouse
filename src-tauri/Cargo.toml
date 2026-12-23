@@ -1,6 +1,6 @@
 [package]
 name = "donutbrowser"
-version = "1.1.0"
+version = "1.2.0"
 description = "The Most Private Anti-Detect Browser"
 authors = ["zhom@github"]
 edition = "2021"
